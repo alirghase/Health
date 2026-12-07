@@ -38,9 +38,18 @@ and one home-screen icon (`manifest.webmanifest`, scoped to the whole site) open
 - **Close the gap:** today, while protein is short of target, up to three one-tap options from foods you've
   eaten in the last 14 days that would close it (1–2 servings, or the grams of a by-weight food up to 400 g),
   preferring ones that fit the calories left.
+- **Macros:** under calories, a donut of where the day's calories come from (protein, carbs, fat) with grams of
+  each, and fibre against 30 g a day. Every built-in food has carbs, fat and fibre (typical UK label and USDA values,
+  checked against its protein and calories); your own foods count once they have them.
+- **Repeat a meal:** above Your usual, yesterday's meal for the slot you're adding to, and up to four meals you've
+  had in that slot in the last 30 days (most often first). One tap logs them again; Undo takes them all back.
 - **Repeat a day:** an empty day offers **Repeat my last logged day**, which copies every food from the
   most recent day you logged. Undo takes back the whole batch.
-- **Aldi rice pouches:** the eight Worldwide Foods 250 g pouches, one tap each.
+- **Aldi label figures (7 Dec 2026, aldi.co.uk):** porridge oats by dry weight with ½, 1 and 1½ mug buttons (a mug is
+  90 g until you set your own in the weigh box), the Worldwide Foods rice pouches (pilau, lime & coriander, coconut and
+  BBQ aren't published online, so they stay estimates), the three pasta pouches, Ashfields and Everyday Essentials
+  chicken breast exactly as labelled (raw, weigh before cooking) plus a cooked Ashfields entry at a 75% yield, and the
+  salmon range from each raw label at an 80% cooked yield (hot smoked and kiln roasted as labelled).
 - **Aldi range:** Aldi's salmon, trout, white fish, tuna, mackerel, chicken, turkey, beef and lamb, air-fried
   and weighed cooked (hot smoked fish is ready to eat). Each has quick buttons for 1 or 2 fillets or steaks
   at their typical cooked weight, so you can log without scales; weigh it for an exact figure.

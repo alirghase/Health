@@ -62,6 +62,29 @@ Live at **https://alirghase.github.io/protein-log/**.
 
 Add it to your home screen for an app icon (`manifest.webmanifest`).
 
+## Weight page
+
+**https://alirghase.github.io/protein-log/weight.html** does one thing: the morning weigh-in. Add it to
+your home screen on its own (`weight.webmanifest` opens straight to it).
+
+- **Log:** the box starts at your last weigh-in, so most mornings are a tap or two on − / + (hold to
+  keep stepping) and **Save**. Pick another date to fill in a missed day. A jump of more than 4 kg asks
+  you to tap Save again.
+- **Numbers:** the 7-day average (the trend, since single days swing with water), the rate in kg a week
+  (a least-squares line through the last 3 weeks, once there are 5 weigh-ins over 10+ days), kg to go,
+  and a bar from your first weigh-in to the goal. The goal is the target weight in Protein Log's
+  settings, or 78 kg until one is set. With a rate it gives a finish date and says whether the pace is
+  sensible (about 0.4–1.2% of body weight a week).
+- **Chart:** weigh-ins as dots, the 7-day average as a line and the goal as a dotted line, over 30 days,
+  90 days or all. Touch or hover for a day's numbers.
+- **History:** the last 14 weigh-ins with the change on the one before, **Edit** and **Delete** (tap twice).
+
+Weigh-ins are the same `weight` in the Body section's `body_measurements` rows, so they show up here
+and in Protein Log (and its real-burn check) alike. Saving reads the day's row first, so a waist or neck
+measured that day is kept. Signed in, it uses the same session as Protein Log on this browser; with no
+signal a weigh-in waits on the phone and uploads when the page next has signal. Signed out, it saves in
+the same browser store as Protein Log.
+
 ## Saving
 
 **Signed in** (email and password), the log is saved online in Supabase and shows up on any device

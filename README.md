@@ -1,9 +1,9 @@
-# Protein Log
+# Health
 
 Log protein and calories by meal through the day, against a protein target set from your target
 weight and an estimate of what you burn.
 
-Live at **https://alirghase.github.io/protein-log/**. It's the Food tab of one app, **Health**: the switcher at
+Live at **https://alirghase.github.io/Health/**. It's the Food tab of one app, **Health**: the switcher at
 the top moves between Food, [Weight](weight.html) and [Train](train.html),
 and one home-screen icon (`manifest.webmanifest`, scoped to the whole site) opens all three. Same account everywhere.
 
@@ -66,7 +66,7 @@ Add it to your home screen for an app icon (`manifest.webmanifest`).
 
 ## Weight page
 
-**https://alirghase.github.io/protein-log/weight.html** does one thing: the morning weigh-in. Add it to
+**https://alirghase.github.io/Health/weight.html** does one thing: the morning weigh-in. Add it to
 your home screen on its own (`weight.webmanifest` opens straight to it).
 
 - The number starts at your last weigh-in, so most mornings are a tap or two on − / + (hold to keep
@@ -82,7 +82,7 @@ later. Signed out, it saves in the same browser store as Protein Log.
 
 ## Train page
 
-**https://alirghase.github.io/protein-log/train.html** is the Train tab: eight bodyweight moves (push-ups, squats,
+**https://alirghase.github.io/Health/train.html** is the Train tab: eight bodyweight moves (push-ups, squats,
 reverse lunges, glute bridges, plank, side plank, superman hold, wall sit), one all-out set of each on Monday,
 Wednesday and Friday. Type the reps, or time the holds with the play button. Each move shows your best and the
 number to beat (+1 rep or +5 s). Signed in, a workout is one row in Gym Plan's `workouts` table with session

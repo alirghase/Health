@@ -70,6 +70,9 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .macros .fib .track { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
 .macros .fib .track span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 .macros .mnote { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.piece-set { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.piece-set input { width: 72px; padding: 6px 8px; font-size: 15px; background: var(--bg); border: 0; border-radius: 9px; text-align: center; }
+.piece-set small { flex-basis: 100%; font-size: 13px; }
 .mealrow { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .mealrow::-webkit-scrollbar { display: none; }
 .mealrow button { flex: none; max-width: 260px; text-align: left; border: 1.5px solid var(--line); background: transparent; border-radius: 14px; padding: 10px 12px; font-size: 14px; }
@@ -155,6 +158,7 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .grams input { width: 96px; text-align: right; background: var(--bg); }
 .weigh .out { font-family: var(--num); font-weight: 700; color: var(--acc-text); font-size: 17px; }
 .weigh .chips button { background: var(--bg); }
+.weigh .chips button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); }
 
 /* Last 7 days */
 .hist { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; padding-top: 6px; }
@@ -396,12 +400,17 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   // Calories are typical label values for the kind of food, not read off each pack.
   const PRESETS = [
     { group: "Staples", items: [
-      ["oats", "Porridge oats", "80 g, in water", 9, 300],
       ["honey", "Honey", "1 tsp", 0, 20],
       ["scoop", "Protein scoop", "1 scoop", 45, 225],
       ["yog", "Protein yoghurt", "1 pot", 50, 285],
       ["banana", "Banana", "1 medium", 1, 105],
       ["apple", "Apple", "1 medium", 0.5, 80],
+    ]},
+    // Aldi's porridge oats, weighed dry, from aldi.co.uk (7 Dec 2026). A mug is about 90 g loosely filled;
+    // weigh one mugful once and set your own in the weigh box.
+    { group: "Oats (by weight, dry)", per100: true, items: [
+      ["a-oats", "Harvest Morn porridge oats", "dry", 11.3, 359, ["mug", 90, [0.5, 1, 1.5]]],
+      ["a-oats-scot", "Harvest Morn Scottish oats", "dry", 12.3, 366, ["mug", 90, [0.5, 1, 1.5]]],
     ]},
     // Real Greek yoghurt, weighed. Per 100 g from each shop's product page (6 Nov 2026); a bowl is 300 g.
     // Left out on purpose: "Greek style" tubs, which have about 3 g protein per 100 g.
@@ -422,17 +431,28 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       ["y-mor-0", "Morrisons The Best Greek 0%", "tub", 9.8, 66, ["bowl", 300, [1]]],
       ["y-mor-10", "Morrisons The Best Greek 10%", "500 g tub", 6, 131, ["bowl", 300, [1]]],
     ]},
-    // Per pouch from the label's per-100 g figure; pilau, lime & coriander and coconut are estimates.
+    // Per pouch, from each pouch's per-100 g label on aldi.co.uk (7 Dec 2026). Aldi doesn't publish pilau,
+    // lime & coriander, coconut or BBQ online, so those four are still estimates.
     { group: "Aldi rice pouches", items: [
-      ["a-rice-long", "Long grain rice", "250 g pouch", 6.8, 375],
-      ["a-rice-basmati", "Basmati rice", "250 g pouch", 6.5, 380],
-      ["a-rice-whole", "Wholegrain rice", "250 g pouch", 11.1, 420],
-      ["a-rice-pilau", "Pilau rice", "250 g pouch", 6.5, 400],
-      ["a-rice-mex", "Mexican style rice", "250 g pouch", 6.1, 385],
-      ["a-rice-veg", "Vegetable rice", "250 g pouch", 7.5, 360],
-      ["a-rice-lime", "Lime & coriander rice", "250 g pouch", 6.5, 390],
-      ["a-rice-coconut", "Coconut rice", "250 g pouch", 6, 450],
-      ["a-rice-bbq", "Special BBQ rice", "250 g pouch", 7.3, 390],
+      ["a-rice-long", "Long grain rice", "250 g pouch", 6.8, 359],
+      ["a-rice-basmati", "Basmati rice", "250 g pouch", 6.5, 337],
+      ["a-rice-whole", "Wholegrain rice", "250 g pouch", 11.1, 423],
+      ["a-rice-veg", "Vegetable rice", "250 g pouch", 7.6, 379],
+      ["a-rice-mex", "Mexican style rice", "250 g pouch", 6.1, 373],
+      ["a-rice-steamed-basmati", "Steamed basmati rice", "280 g pouch", 7.6, 391],
+      ["a-rice-quinoa", "Wholegrain rice & quinoa", "250 g pouch", 9, 393],
+      ["a-rice-seeds", "Quinoa, pumpkin & sunflower seeds", "250 g pouch", 12.7, 418],
+      ["a-rice-wildred", "Wholegrain, wild & red rice", "250 g pouch", 10, 445],
+      ["a-rice-pilau", "Pilau rice", "250 g pouch, estimate", 6.5, 400],
+      ["a-rice-lime", "Lime & coriander rice", "250 g pouch, estimate", 6.5, 390],
+      ["a-rice-coconut", "Coconut rice", "250 g pouch, estimate", 6, 450],
+      ["a-rice-bbq", "Special BBQ rice", "250 g pouch, estimate", 7.3, 390],
+    ]},
+    // Worldwide Foods pasta pouches, per 200 g pouch from aldi.co.uk (7 Dec 2026).
+    { group: "Aldi pasta pouches", items: [
+      ["a-pasta-pesto", "Pesto pasta", "200 g pouch", 10.5, 300],
+      ["a-pasta-mac", "Macaroni cheese pasta", "200 g pouch", 7.6, 224],
+      ["a-pasta-tomato", "Tomato & basil fusilli", "200 g pouch", 6, 217],
     ]},
     { group: "Fish", items: [
       ["sardines", "Sardines", "1 can (~120 g)", 21, 200],
@@ -443,6 +463,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     // Foods in the Aldi range below aren't repeated here.
     { group: "Air-fried (by weight, cooked)", per100: true, items: [
       ["af-chicken", "Chicken breast fillet", "cooked", 31, 165],
+      // Ashfields label (raw 21.5 g protein, 115 kcal per 100 g) over a 75% cooked yield.
+      ["a-chicken-cooked", "Ashfields chicken breast fillets", "cooked, from Aldi's raw label", 28.6, 154, ["fillet", 120]],
       // Aldi Roosters, from the pack label (oven cooked): a 305 g pack is 2 servings of 144 g cooked.
       ["a-tenders-hot", "Roosters Hot & Spicy chicken tenders", "cooked", 23.3, 247, ["half pack", 144]],
     ]},
@@ -450,24 +472,37 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     { group: "By pack weight (raw)", per100: true, items: [
       ["raw-salmon", "Salmon fillet", "raw, pack weight", 20, 215, ["pack", 474, [1]]],
     ]},
+    // Aldi chicken breast, raw, exactly as the label on aldi.co.uk (7 Dec 2026). Weigh it before cooking.
+    { group: "Aldi chicken breast (raw, label)", per100: true, items: [
+      ["a-chk-ash", "Ashfields chicken breast fillets", "raw, 650 g / 1 kg pack", 21.5, 115, ["fillet", 160]],
+      ["a-chk-ash2", "Ashfields chicken breast fillets 2 pack", "raw, 300 g pack", 24, 106, ["fillet", 150]],
+      ["a-chk-ee", "Everyday Essentials chicken breast fillets", "raw, 1 kg bag", 25.9, 127, ["fillet", 130]],
+      ["a-chk-mini", "Ashfields chicken breast mini fillets", "raw", 24.2, 114, ["mini fillet", 35, [3, 4, 6]]],
+      ["a-chk-diced", "Ashfields diced chicken breast", "raw", 21.5, 105],
+    ]},
     // Aldi range, air-fried and weighed cooked (hot smoked fish is ready to eat, weighed as is).
     // The last field is one piece's typical cooked weight from the pack, for one-tap adds without scales
     // (optionally which counts to offer; 1 and 2 otherwise).
+    // Salmon: Aldi's raw labels from aldi.co.uk (7 Dec 2026) over an 80% cooked yield; hot smoked and kiln
+    // roasted are ready to eat, so they're the label as is. A fillet is the pack weight shared out, cooked.
+    // The joint and trout aren't on Aldi's site with nutrition, so they're still estimates.
     { group: "Aldi salmon & trout (air-fried)", per100: true, items: [
-      ["a-sal-scot", "Scottish salmon fillets", "cooked", 22, 205, ["fillet", 100]],
-      ["a-sal-boneless", "Boneless salmon fillets", "cooked", 22, 205, ["fillet", 100]],
-      ["a-sal-lsmoked", "Lightly smoked Scottish salmon", "cooked", 23, 210, ["fillet", 100]],
-      ["a-sal-gh", "Garlic & herb salmon fillets", "cooked", 21, 230, ["fillet", 100]],
-      ["a-sal-gh-inf", "Garlic & herb infused salmon", "cooked", 22, 215, ["fillet", 100]],
-      ["a-sal-swchilli", "Sweet chilli infused salmon", "cooked", 22, 220, ["fillet", 100]],
-      ["a-sal-gcl", "Ginger, chilli & lime infused salmon", "cooked", 21, 215, ["fillet", 100]],
-      ["a-sal-redthai", "Red Thai infused salmon", "cooked", 21, 215, ["fillet", 100]],
-      ["a-sal-joint", "Salmon fillet joint", "cooked", 22, 205, ["portion", 125]],
-      ["a-sal-pieces", "Salmon pieces", "cooked", 22, 205],
-      ["a-trout", "Trout fillets", "cooked", 23, 170, ["fillet", 100]],
-      ["a-sal-hs", "Hot smoked salmon fillets", "ready to eat", 24, 195, ["fillet", 90]],
-      ["a-sal-hs-swchilli", "Hot smoked sweet chilli salmon", "ready to eat", 23, 205, ["fillet", 90]],
-      ["a-sal-kiln", "Lemon & herb kiln roasted salmon", "ready to eat", 24, 200, ["fillet", 90]],
+      ["a-sal-scot", "Scottish salmon fillets", "cooked", 28.4, 273, ["fillet", 96]],
+      ["a-sal-boneless", "Boneless salmon fillets", "cooked", 30, 265, ["fillet", 96]],
+      ["a-sal-boneless4", "Boneless salmon fillets 4 pack", "cooked", 29.6, 250, ["fillet", 96]],
+      ["a-sal-lsmoked", "Lightly smoked Scottish salmon", "cooked", 28.4, 273, ["fillet", 96]],
+      ["a-sal-gh", "Garlic & herb salmon fillets", "cooked", 24.5, 288, ["fillet", 88]],
+      ["a-sal-gh-inf", "Garlic & herb infused salmon", "cooked", 24.5, 288, ["fillet", 88]],
+      ["a-sal-swchilli", "Sweet chilli infused salmon", "cooked", 24.7, 243, ["fillet", 88]],
+      ["a-sal-gcl", "Ginger, chilli & lime infused salmon", "cooked", 21.8, 256, ["fillet", 88]],
+      ["a-sal-redthai", "Red Thai infused salmon", "cooked", 22.3, 247, ["fillet", 88]],
+      ["a-sal-sockeye", "Sockeye salmon steak", "cooked", 32.9, 195, ["steak", 136, [1]]],
+      ["a-sal-joint", "Salmon fillet joint", "cooked, estimate", 22, 205, ["portion", 125]],
+      ["a-sal-pieces", "Salmon pieces (Everyday Essentials)", "cooked", 26.9, 257],
+      ["a-trout", "Trout fillets", "cooked, estimate", 23, 170, ["fillet", 100]],
+      ["a-sal-hs", "Hot smoked salmon fillets", "ready to eat", 25.7, 200, ["fillet", 90]],
+      ["a-sal-hs-swchilli", "Hot smoked sweet chilli salmon", "ready to eat", 26.1, 210, ["fillet", 90]],
+      ["a-sal-kiln", "Lemon & herb kiln roasted salmon", "ready to eat", 24.5, 222, ["fillet", 90]],
     ]},
     { group: "Aldi white fish, tuna & mackerel (air-fried)", per100: true, items: [
       ["a-cod", "Cod loins", "cooked", 22, 105, ["loin", 110]],
@@ -510,17 +545,21 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   // logged by weight). Typical UK label and USDA FoodData Central values for the kind of food, checked against
   // each food's protein and calories (4/4/9 kcal per g), not read off each pack. Meat and fish have no fibre.
   const MACRO_BY_ID = {
-    oats: [48, 6.4, 7.2], honey: [5.7, 0, 0], scoop: [5, 3, 0], yog: [18, 2, 0], banana: [27, 0.4, 3.1], apple: [19, 0.2, 3.6],
+    "a-oats": [60, 6, 9.8], "a-oats-scot": [60.5, 6.2, 9.7], honey: [5.7, 0, 0], scoop: [5, 3, 0], yog: [18, 2, 0], banana: [27, 0.4, 3.1], apple: [19, 0.2, 3.6],
     "y-aldi-0": [3.4, 0.2, 0], "y-aldi-honey": [12, 0.9, 0], "y-aldi-10": [3.5, 10.2, 0],
     "y-savers": [7.5, 1.2, 0], "y-aldi-ffgs": [8.5, 0.3, 0], "y-mor-ffgs": [8, 0.2, 0],
     "y-fage-0": [3, 0, 0], "y-fage-5": [3, 5, 0], "y-mor-0": [5.2, 0.5, 0], "y-mor-10": [4, 10, 0],
-    "a-rice-long": [74, 5, 1.5], "a-rice-basmati": [75, 5.5, 1.5], "a-rice-whole": [75, 8, 5], "a-rice-pilau": [76, 7, 2],
-    "a-rice-mex": [72, 6.5, 3], "a-rice-veg": [68, 5.5, 3.5], "a-rice-lime": [75, 6, 1.5], "a-rice-coconut": [70, 15, 2], "a-rice-bbq": [74, 5.5, 2.5],
+    "a-rice-long": [72.5, 4.1, 2.5], "a-rice-basmati": [66.1, 4.6, 2.5], "a-rice-whole": [71.4, 6.7, 16.5], "a-rice-veg": [75.8, 3.8, 5.4],
+    "a-rice-mex": [71.2, 5.8, 6.3], "a-rice-steamed-basmati": [72.4, 7.5, 1.7], "a-rice-quinoa": [73.3, 6, 4.6], "a-rice-seeds": [69.2, 8.5, 7],
+    "a-rice-wildred": [87.3, 5.3, 4], "a-rice-pilau": [76, 7, 2], "a-rice-lime": [75, 6, 1.5], "a-rice-coconut": [70, 15, 2], "a-rice-bbq": [74, 5.5, 2.5],
+    "a-pasta-pesto": [42, 9.1, 4.2], "a-pasta-mac": [33.9, 5.9, 2.5], "a-pasta-tomato": [33.8, 5.3, 4.9],
+    "a-chicken-cooked": [0, 4.4, 0], "a-chk-ash": [0, 3.3, 0], "a-chk-ash2": [0, 1.1, 0], "a-chk-ee": [0.2, 2.4, 0.1], "a-chk-mini": [0, 2, 0], "a-chk-diced": [0, 2.1, 0],
     sardines: [0, 13, 0], tuna: [0, 1, 0], "ee-battered": [17, 10, 1],
     "af-chicken": [0, 3.6, 0], "a-tenders-hot": [13, 11.5, 1], "raw-salmon": [0, 15, 0],
-    "a-sal-scot": [0, 13, 0], "a-sal-boneless": [0, 13, 0], "a-sal-lsmoked": [0, 13, 0], "a-sal-gh": [1.5, 15, 0], "a-sal-gh-inf": [1.5, 13.5, 0],
-    "a-sal-swchilli": [3, 13, 0], "a-sal-gcl": [2, 13, 0], "a-sal-redthai": [2, 13, 0], "a-sal-joint": [0, 13, 0], "a-sal-pieces": [0, 13, 0],
-    "a-trout": [0, 8.5, 0], "a-sal-hs": [0, 11, 0], "a-sal-hs-swchilli": [3, 11, 0], "a-sal-kiln": [1, 11, 0],
+    "a-sal-scot": [1.5, 17.1, 0], "a-sal-boneless": [0.1, 16, 0], "a-sal-boneless4": [0, 14.7, 0], "a-sal-lsmoked": [1.5, 17.1, 0],
+    "a-sal-gh": [2.8, 19.9, 0], "a-sal-gh-inf": [2.8, 19.9, 0], "a-sal-swchilli": [2.4, 15, 0], "a-sal-gcl": [3.4, 17.2, 0.3], "a-sal-redthai": [3.7, 15.9, 0],
+    "a-sal-sockeye": [0.8, 6.6, 0.6], "a-sal-joint": [0, 13, 0], "a-sal-pieces": [0.1, 16.5, 0.5],
+    "a-trout": [0, 8.5, 0], "a-sal-hs": [1.9, 9.9, 0.5], "a-sal-hs-swchilli": [2.8, 10.3, 0.6], "a-sal-kiln": [1.4, 13, 0.5],
     "a-cod": [0, 1, 0], "a-hake": [0, 1.5, 0], "a-haddock": [0, 0.8, 0], "a-tuna": [0, 1.5, 0], "a-yftuna": [0, 1.5, 0],
     "a-basa": [0, 5, 0], "a-sbasa": [0, 5, 0], "a-mack": [0, 25, 0], "a-mack-pep": [0, 25, 0], "a-mack-sweet": [4, 25, 0],
     "a-fil-scot": [0, 9, 0], "a-fil-brit-angus": [0, 9, 0], "a-fil-brit30": [0, 9, 0], "a-fil-ash": [0, 9, 0],
@@ -591,6 +630,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   function totalOf(list) { return list.reduce((s, e) => s + entryG(e), 0); }
   // Calories work the same way. Entries logged before calories were kept fall back to the built-in food's value.
   const PRESET_KCAL = new Map(PRESETS.flatMap(g => g.items.map(([, name, , , kcal]) => [name, kcal])));
+  PRESET_KCAL.set("Porridge oats", 300);
   const entryKcal = e => { const k = e.kcal ?? PRESET_KCAL.get(e.name); return k == null ? null : e.per100 ? k * e.grams / 100 : k * e.qty; };
   function kcalOf(list) {
     let sum = 0, missing = 0;
@@ -600,6 +640,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   const kc = n => Math.round(n).toLocaleString("en-GB");
   // Carbs, fat and fibre for an entry: its own values if it has them (your own foods), else the built-in food's.
   const PRESET_MACRO = new Map(PRESETS.flatMap(g => g.items.filter(([id]) => MACRO_BY_ID[id]).map(([id, name]) => [name, MACRO_BY_ID[id]])));
+  PRESET_MACRO.set("Porridge oats", [48, 6.4, 7.2]);   // the old 80 g serving, for days logged before oats went by weight
   function entryMacro(e) {
     const m = e.carbs != null ? [Number(e.carbs) || 0, Number(e.fat) || 0, Number(e.fibre) || 0] : PRESET_MACRO.get(e.name);
     if (!m) return null;
@@ -917,11 +958,16 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   // ---- weigh panel ----
   let weighing = null;   // { name, serving, protein, kcal?, piece? } while choosing grams
   function openWeigh(item) { weighing = item; renderWeigh(true); }
+  const PIECES = "protein-log:pieces";   // your own grams for a piece of a food: name -> g (this phone)
+  const readPieces = () => { try { return JSON.parse(localStorage.getItem(PIECES) || "{}") || {}; } catch { return {}; } };
+  const writePieces = v => { try { localStorage.setItem(PIECES, JSON.stringify(v)); } catch {} };
   function renderWeigh(focus = false) {
     const box = $("weigh");
     if (!weighing) { box.hidden = true; box.replaceChildren(); return; }
     const item = weighing;
-    const start = lastGrams(item.name, item.piece?.[1]);
+    // Your own weight for one piece (a mug of oats, a fillet), if you've set it.
+    const pieceG = item.piece ? (readPieces()[item.name] || item.piece[1]) : null;
+    const start = lastGrams(item.name, pieceG);
     const input = el("input", { class: "input", id: "weighGrams", type: "number", min: "5", max: "5000", step: "50", inputmode: "numeric", value: String(start), "aria-label": `Grams of ${item.name}` });
     const out = el("span", { class: "out" });
     const chips = el("div", { class: "chips" });
@@ -932,9 +978,10 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     };
     // Pieces first (e.g. 1 and 2 fillets at their typical cooked weight), then 50 g steps.
     if (item.piece) {
-      const [label, pg, counts = [1, 2]] = item.piece;
-      for (const n of counts) chips.append(el("button", { type: "button", "data-g": String(n * pg), onclick: () => { input.value = n * pg; sync(); } },
-        `${n} ${label}${n > 1 ? "s" : ""} · ${fmt(item.protein * n * pg / 100)}`));
+      const [label, , counts = [1, 2]] = item.piece, pg = pieceG;
+      const amount = n => n === 0.5 ? "½" : n === 1.5 ? "1½" : String(n);
+      for (const n of counts) chips.append(el("button", { type: "button", "data-g": String(Math.round(n * pg)), onclick: () => { input.value = Math.round(n * pg); sync(); } },
+        `${amount(n)} ${label}${n > 1 ? "s" : ""} · ${fmt(item.protein * n * pg / 100)}`));
     }
     for (const g of [50, 100, 150, 200, 250, 300, 350, 400, 450, 500]) chips.append(el("button", { type: "button", "data-g": String(g), onclick: () => { input.value = g; sync(); } }, `${g} g · ${fmt(item.protein * g / 100)}`));
     const add = () => {
@@ -948,9 +995,13 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
     box.replaceChildren(
       el("div", { class: "weigh-head" }, el("b", {}, `${item.name}: how much?`), el("span", { class: "note" },
-        `${fmt(item.protein)} g protein${item.kcal ? ` · ${item.kcal} kcal` : ""} per 100 g ${item.serving}${item.piece ? ` · 1 ${item.piece[0]} ≈ ${item.piece[1]} g` : ""}`)),
+        `${fmt(item.protein)} g protein${item.kcal ? ` · ${item.kcal} kcal` : ""} per 100 g ${item.serving}`)),
       el("div", { class: "weigh-row" }, el("span", { class: "grams" }, input, "g"), out),
       chips,
+      item.piece ? el("label", { class: "note piece-set" }, `Your 1 ${item.piece[0]} = `,
+        el("input", { class: "input", type: "number", min: "5", max: "1000", step: "5", inputmode: "numeric", value: String(pieceG), "aria-label": `Grams in one ${item.piece[0]}`,
+          onchange: ev => { const g = Math.round(Number(ev.target.value)); const all = readPieces(); if (g >= 5 && g <= 1000) all[item.name] = g; else delete all[item.name]; writePieces(all); renderWeigh(); } }),
+        " g", item.piece[0] === "mug" ? el("small", {}, "Weigh one mugful of dry oats once and type it here.") : null) : null,
       el("div", { class: "weigh-row" },
         el("button", { class: "primary", type: "button", onclick: add }, "Add"),
         el("button", { class: "secondary", type: "button", onclick: () => { weighing = null; renderWeigh(); } }, "Cancel")));

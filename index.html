@@ -56,6 +56,25 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .cal .bar { display: none; }
 .cal .note:empty { display: none; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* Macros: a donut of where today's calories come from, and fibre against 30 g. */
+.macros { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 18px; padding-top: 16px; border-top: .5px solid var(--line); }
+.macros svg { width: 84px; height: 84px; }
+.macros .mlist { display: grid; gap: 5px; font-size: 14px; }
+.macros .mrow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.macros .mrow i { width: 10px; height: 10px; border-radius: 3px; }
+.macros .mrow b { font-family: var(--num); font-weight: 700; font-variant-numeric: tabular-nums; }
+.macros .mrow small { color: var(--muted); font-weight: 500; margin-left: 4px; }
+.macros .fib { grid-column: 1 / -1; display: grid; gap: 6px; font-size: 14px; }
+.macros .fib div { display: flex; justify-content: space-between; color: var(--muted); }
+.macros .fib div b { color: var(--ink); font-family: var(--num); }
+.macros .fib .track { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.macros .fib .track span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.macros .mnote { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.mealrow { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.mealrow::-webkit-scrollbar { display: none; }
+.mealrow button { flex: none; max-width: 260px; text-align: left; border: 1.5px solid var(--line); background: transparent; border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+.mealrow button b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mealrow button small { color: var(--muted); font-size: 12px; }
 .chips button { border: 0; background: var(--fill); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; }
 .chips button:active { transform: scale(.97); }
 .chips button[aria-pressed="true"] { background: var(--acc); color: var(--acc-ink); }
@@ -243,6 +262,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       <div class="bar" id="kbar" role="img" aria-label="Calories against target"></div>
       <span class="note" id="kcalNote"></span>
     </div>
+    <div class="macros" id="macros" hidden></div>
   </section>
 
   <section class="meals" id="meals" aria-label="Meals"></section>
@@ -486,6 +506,31 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       ["a-lamb", "Lamb leg steaks", "cooked", 27, 210, ["steak", 115]],
     ]},
   ];
+  // Carbs, fat and fibre in grams, on the same basis as each food above (per serving, or per 100 g for foods
+  // logged by weight). Typical UK label and USDA FoodData Central values for the kind of food, checked against
+  // each food's protein and calories (4/4/9 kcal per g), not read off each pack. Meat and fish have no fibre.
+  const MACRO_BY_ID = {
+    oats: [48, 6.4, 7.2], honey: [5.7, 0, 0], scoop: [5, 3, 0], yog: [18, 2, 0], banana: [27, 0.4, 3.1], apple: [19, 0.2, 3.6],
+    "y-aldi-0": [3.4, 0.2, 0], "y-aldi-honey": [12, 0.9, 0], "y-aldi-10": [3.5, 10.2, 0],
+    "y-savers": [7.5, 1.2, 0], "y-aldi-ffgs": [8.5, 0.3, 0], "y-mor-ffgs": [8, 0.2, 0],
+    "y-fage-0": [3, 0, 0], "y-fage-5": [3, 5, 0], "y-mor-0": [5.2, 0.5, 0], "y-mor-10": [4, 10, 0],
+    "a-rice-long": [74, 5, 1.5], "a-rice-basmati": [75, 5.5, 1.5], "a-rice-whole": [75, 8, 5], "a-rice-pilau": [76, 7, 2],
+    "a-rice-mex": [72, 6.5, 3], "a-rice-veg": [68, 5.5, 3.5], "a-rice-lime": [75, 6, 1.5], "a-rice-coconut": [70, 15, 2], "a-rice-bbq": [74, 5.5, 2.5],
+    sardines: [0, 13, 0], tuna: [0, 1, 0], "ee-battered": [17, 10, 1],
+    "af-chicken": [0, 3.6, 0], "a-tenders-hot": [13, 11.5, 1], "raw-salmon": [0, 15, 0],
+    "a-sal-scot": [0, 13, 0], "a-sal-boneless": [0, 13, 0], "a-sal-lsmoked": [0, 13, 0], "a-sal-gh": [1.5, 15, 0], "a-sal-gh-inf": [1.5, 13.5, 0],
+    "a-sal-swchilli": [3, 13, 0], "a-sal-gcl": [2, 13, 0], "a-sal-redthai": [2, 13, 0], "a-sal-joint": [0, 13, 0], "a-sal-pieces": [0, 13, 0],
+    "a-trout": [0, 8.5, 0], "a-sal-hs": [0, 11, 0], "a-sal-hs-swchilli": [3, 11, 0], "a-sal-kiln": [1, 11, 0],
+    "a-cod": [0, 1, 0], "a-hake": [0, 1.5, 0], "a-haddock": [0, 0.8, 0], "a-tuna": [0, 1.5, 0], "a-yftuna": [0, 1.5, 0],
+    "a-basa": [0, 5, 0], "a-sbasa": [0, 5, 0], "a-mack": [0, 25, 0], "a-mack-pep": [0, 25, 0], "a-mack-sweet": [4, 25, 0],
+    "a-fil-scot": [0, 9, 0], "a-fil-brit-angus": [0, 9, 0], "a-fil-brit30": [0, 9, 0], "a-fil-ash": [0, 9, 0],
+    "a-rump-ash": [0, 8.5, 0], "a-rump-ss": [0, 8.5, 0], "a-rump-bigdaddy": [0, 8.5, 0], "a-ranch-brit": [0, 8, 0], "a-ranch-scot": [0, 8, 0],
+    "a-ee-steak": [0, 8.5, 0], "a-braising": [0, 8.7, 0], "a-sirloin": [0, 11, 0], "a-ribeye": [0, 18, 0], "a-ribeye-dry": [0, 18, 0],
+    "a-wag-fillet": [0, 14, 0], "a-wag-rump": [0, 13, 0], "a-wag-sirloin": [0, 19, 0], "a-wag-ribeye": [0, 25, 0],
+    "a-wag-flat": [0, 21, 0], "a-wag-denver": [0, 22, 0], "a-wag-picanha": [0, 23, 0], "a-lamb": [0, 11, 0],
+  };
+  const FIBRE_TARGET = 30;   // g a day, the UK guideline for adults
+
   // An example week of main proteins, Monday first.
   const PLAN = [
     ["Mon", "Chicken", "Sardines"],
@@ -553,6 +598,19 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     return { sum, missing };
   }
   const kc = n => Math.round(n).toLocaleString("en-GB");
+  // Carbs, fat and fibre for an entry: its own values if it has them (your own foods), else the built-in food's.
+  const PRESET_MACRO = new Map(PRESETS.flatMap(g => g.items.filter(([id]) => MACRO_BY_ID[id]).map(([id, name]) => [name, MACRO_BY_ID[id]])));
+  function entryMacro(e) {
+    const m = e.carbs != null ? [Number(e.carbs) || 0, Number(e.fat) || 0, Number(e.fibre) || 0] : PRESET_MACRO.get(e.name);
+    if (!m) return null;
+    const k = e.per100 ? e.grams / 100 : e.qty;
+    return { c: m[0] * k, f: m[1] * k, fb: m[2] * k };
+  }
+  function macrosOf(list) {
+    const out = { p: totalOf(list), c: 0, f: 0, fb: 0, missing: 0 };
+    for (const e of list) { const m = entryMacro(e); if (!m) { out.missing++; continue; } out.c += m.c; out.f += m.f; out.fb += m.fb; }
+    return out;
+  }
   // What a day burns, estimated. Resting burn is Katch–McArdle (from lean mass) when the Body section gives a
   // body-fat estimate, otherwise Mifflin–St Jeor for men. A desk day is resting × 1.2, which already covers about
   // 5,000 steps (the usual cut-off for "sedentary"); steps beyond that cost about 0.5 kcal per kg per km walked,
@@ -981,6 +1039,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       !ct ? "Add your age under Your target and burn." : "",
       missing ? `${missing} food${missing === 1 ? "" : "s"} without calories.` : "",
     ].filter(Boolean).join(" ");
+    renderMacros(list);
 
     // meals
     const meals = $("meals"); meals.replaceChildren();
@@ -1030,6 +1089,60 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     renderSettings();
   }
 
+  // Where today's calories come from (protein and carbs 4 kcal a gram, fat 9), and fibre against 30 g.
+  function renderMacros(list) {
+    const box = $("macros"), m = macrosOf(list);
+    const sv = (tag, attrs, ...kids) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
+    box.hidden = !list.length; box.replaceChildren();
+    if (!list.length) return;
+    const parts = [["Protein", m.p * 4, m.p, "var(--accent)"], ["Carbs", m.c * 4, m.c, "var(--ink)"], ["Fat", m.f * 9, m.f, "var(--muted)"]];
+    const sum = parts.reduce((a, p) => a + p[1], 0) || 1;
+    const R = 34, C = 2 * Math.PI * R, GAP = 2.5;
+    const svg = sv("svg", { viewBox: "0 0 84 84", role: "img", "aria-label": parts.map(p => `${p[0]} ${Math.round(p[1] / sum * 100)}%`).join(", ") + " of calories" },
+      sv("circle", { cx: 42, cy: 42, r: R, fill: "none", stroke: "var(--fill)", "stroke-width": 11 }));
+    let at = 0;
+    for (const [, k, , color] of parts) {
+      const len = k / sum * C;
+      if (len > GAP) svg.append(sv("circle", { cx: 42, cy: 42, r: R, fill: "none", stroke: color, "stroke-width": 11,
+        "stroke-dasharray": `${len - GAP} ${C}`, "stroke-dashoffset": -at, transform: "rotate(-90 42 42)" }));
+      at += len;
+    }
+    svg.append(sv("text", { x: 42, y: 40, "text-anchor": "middle", style: "font: 700 15px var(--num); fill: var(--ink)" }, `${Math.round(parts[0][1] / sum * 100)}%`),
+      sv("text", { x: 42, y: 54, "text-anchor": "middle", style: "font: 600 9px var(--font); fill: var(--muted)" }, "protein"));
+    const rows = el("div", { class: "mlist" }, parts.map(([name, k, g, color]) =>
+      el("div", { class: "mrow" }, el("i", { style: `background:${color}` }), el("span", {}, name), el("span", {}, el("b", {}, `${fmt(Math.round(g))} g`), el("small", {}, `${Math.round(k / sum * 100)}%`)))));
+    const fib = Math.min(1, m.fb / FIBRE_TARGET);
+    box.append(svg, rows,
+      el("div", { class: "fib" }, el("div", {}, el("span", {}, "Fibre"), el("span", {}, el("b", {}, `${fmt(Math.round(m.fb))}`), ` of ${FIBRE_TARGET} g`)),
+        el("div", { class: "track", role: "img", "aria-label": `Fibre ${Math.round(m.fb)} of ${FIBRE_TARGET} grams` }, el("span", { style: `width:${fib * 100}%` }))),
+      ...(m.missing ? [el("span", { class: "mnote" }, `Carbs, fat and fibre leave out ${m.missing} food${m.missing === 1 ? "" : "s"} without them (your own foods without those numbers).`)] : []));
+  }
+
+  // Meals you've had before in this slot (last 30 days, two or more foods), most often first: one tap logs them again.
+  function recentMeals(meal) {
+    const seen = new Map();
+    for (let i = 1; i <= 30; i++) {
+      const d = shiftDate(state.date, -i), items = entries(d).filter(e => e.meal === meal);
+      if (items.length < 2) continue;
+      const key = items.map(e => e.name).sort().join("|");
+      const s = seen.get(key) || { n: 0, last: d, items };
+      s.n++; seen.set(key, s);
+    }
+    return [...seen.values()].sort((a, b) => b.n - a.n || b.last.localeCompare(a.last)).slice(0, 4);
+  }
+  function renderMealRow(groups) {
+    const meal = MEALS.find(m => m.id === state.meal), list = recentMeals(state.meal);
+    const y = entries(shiftDate(state.date, -1)).filter(e => e.meal === state.meal);
+    if (!list.length && !y.length) return;
+    const btn = (title, items, sub) => el("button", { type: "button", onclick: () => addEntries(items.map(({ id, t, ...e }) => ({ ...e, meal: state.meal })), `Added ${title.toLowerCase()} to ${meal.name}`) },
+      el("b", {}, title), el("small", {}, `${items.map(e => e.name).join(", ")} · ${fmt(Math.round(totalOf(items)))} g`, sub ? ` · ${sub}` : ""));
+    const row = el("div", { class: "mealrow" });
+    if (y.length) row.append(btn(`Yesterday's ${meal.name.toLowerCase()}`, y));
+    const yKey = y.map(e => e.name).sort().join("|");
+    for (const r of list) if (r.items.map(e => e.name).sort().join("|") !== yKey) row.append(btn(r.items.length > 2 ? `${r.items[0].name} + ${r.items.length - 1} more` : r.items.map(e => e.name).join(" + "), r.items, r.n > 1 ? `${r.n}× in 30 days` : prettyDate(r.last)));
+    groups.append(el("div", { class: "group" }, el("span", { class: "label" }, `Repeat a ${meal.name === "Snacks" ? "snack" : meal.name.toLowerCase()}`), row));
+  }
+
   function renderGroups() {
     const norm = t => t.toLowerCase().replace(/-/g, " ");   // "air fried" finds "air-fried"
     const q = norm(state.query.trim());
@@ -1059,6 +1172,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
 
     // No search and not browsing: just the foods you actually eat (last 21 days, most often first).
     if (!q && !state.browse) {
+      renderMealRow(groups);
       const byName = new Map();
       for (const g of all) for (const it of g.items) if (!byName.has(it[1])) byName.set(it[1], [g, it]);
       const count = new Map();

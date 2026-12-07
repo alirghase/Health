@@ -44,10 +44,11 @@ h2 { margin: 10px 4px 0; font-size: 13px; font-weight: 400; color: var(--muted);
 .move .sub { grid-column: 1; font-size: 13px; color: var(--muted); }
 .move .sub .beat { color: var(--good); font-weight: 600; }
 .entry { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: 8px; }
-.entry input { width: 76px; height: 44px; border: 0; border-radius: 10px; background: var(--fill); text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.entry input { width: 68px; height: 44px; border: 0; border-radius: 10px; background: var(--fill); text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
 .entry input::-webkit-outer-spin-button, .entry input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .entry input:focus { outline: 2px solid var(--accent); }
-.entry .unit { font-size: 15px; color: var(--muted); width: 1.4em; }
+.entry .unit { font-size: 13px; color: var(--muted); width: 2.2em; }
+.entry .slot { width: 44px; height: 44px; }
 .timer { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; }
 .timer svg { width: 18px; height: 18px; }
 .timer.on { background: var(--red); }
@@ -182,8 +183,8 @@ h2 { margin: 10px 4px 0; font-size: 13px; font-weight: 400; color: var(--muted);
       const sub = el("span", { class: "sub" });
       if (best == null) sub.append(m.cue);
       else sub.append(`Best ${show(m, best)}${last != null && last !== best ? ` · last ${show(m, last)}` : ""} · `, el("span", { class: "beat" }, `beat it: ${show(m, target)}`));
-      const entry = el("span", { class: "entry" }, input, el("span", { class: "unit" }, m.unit === "s" ? "s" : ""));
-      if (m.unit === "s") entry.append(timerBtn(m, input));
+      // Every row lines up: number box, unit, then the timer (holds) or an empty slot the same size (reps).
+      const entry = el("span", { class: "entry" }, input, el("span", { class: "unit" }, m.unit === "s" ? "sec" : "reps"), m.unit === "s" ? timerBtn(m, input) : el("span", { class: "slot", "aria-hidden": "true" }));
       box.append(el("div", { class: "move" }, el("b", {}, m.name), entry, sub));
     }
     $("save").textContent = done ? "Update today's workout" : "Save workout";

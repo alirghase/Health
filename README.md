@@ -3,7 +3,9 @@
 Log protein and calories by meal through the day, against a protein target set from your target
 weight and an estimate of what you burn.
 
-Live at **https://alirghase.github.io/protein-log/**.
+Live at **https://alirghase.github.io/protein-log/**. It's the Food tab of one app, **Health**: the switcher at
+the top moves between Food, [Weight](weight.html) and Train ([Gym Plan](https://github.com/alirghase/gym-plan)),
+and one home-screen icon (`manifest.webmanifest`, scoped to the whole site) opens all three. Same account everywhere.
 
 ## How it works
 

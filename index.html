@@ -7,7 +7,7 @@
 <meta name="description" content="Log protein and calories by meal through the day, against a protein target and an estimate of what you burn, and track your waist and other measurements.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Protein Log">
+<meta name="apple-mobile-web-app-title" content="Health">
 <meta name="theme-color" content="#eef3f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1613" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -238,11 +238,17 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   .auth { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+:root { --nav-track: var(--sunk); --nav-ink: var(--muted); --nav-on: var(--surface); --nav-on-ink: var(--ink); }
+/* App switcher: the same three tabs at the top of Food, Weight and Train. */
+.appnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--nav-track); font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.appnav a { display: block; padding: 9px 0; border-radius: 9px; text-align: center; color: var(--nav-ink); text-decoration: none; }
+.appnav a[aria-current="page"] { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
 <body>
 <div class="app">
+  <nav class="appnav" aria-label="App"><a href="./" aria-current="page">Food</a><a href="weight.html">Weight</a><a href="../gym-plan/">Train</a></nav>
   <header class="top">
     <h1>Protein Log</h1>
     <nav class="datenav" aria-label="Choose day">
@@ -323,9 +329,9 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       <span class="note" id="bodyLast"></span>
     </div>
     <form class="weighin" id="weighForm" novalidate>
-      <label class="label" for="wKg">Weigh-in today</label>
-      <input class="input" id="wKg" type="number" min="30" max="300" step="0.1" inputmode="decimal" placeholder="kg">
-      <button class="primary" type="submit">Save</button>
+      <a class="primary" href="weight.html" style="text-decoration:none">Log weight</a>
+      <input id="wKg" type="hidden">
+      
       <span class="note" id="wNote"></span>
     </form>
     <div id="bodyTop" style="display:flex;flex-direction:column;gap:12px"></div>

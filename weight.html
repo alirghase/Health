@@ -7,10 +7,10 @@
 <meta name="description" content="Log your weight each morning in two taps and see the 7-day trend against your goal.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Weight">
+<meta name="apple-mobile-web-app-title" content="Health">
 <meta name="theme-color" content="#0f5c46" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b2f25" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="weight.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,12 +70,17 @@ button { cursor: pointer; }
 .auth input { border: 0; background: var(--soft); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
 .auth input::placeholder { color: var(--muted); }
 .auth button { height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: #0f5c46; font-weight: 700; text-decoration: none; }
+:root { --nav-track: var(--soft); --nav-ink: var(--muted); --nav-on: #ffffff; --nav-on-ink: #0f5c46; }
+/* App switcher: the same three tabs at the top of Food, Weight and Train. */
+.appnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--nav-track); font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.appnav a { display: block; padding: 9px 0; border-radius: 9px; text-align: center; color: var(--nav-ink); text-decoration: none; }
+.appnav a[aria-current="page"] { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
 <body>
 <div class="app">
-  <header class="top"><h1>Weight</h1><a href="./">Protein Log</a></header>
+  <nav class="appnav" aria-label="App"><a href="./">Food</a><a href="weight.html" aria-current="page">Weight</a><a href="../gym-plan/">Train</a></nav>
 
   <main class="entry">
     <label class="when"><span id="when">Today</span>
@@ -313,9 +318,9 @@ button { cursor: pointer; }
   // ---- account: one line at the bottom ----
   function renderFoot() {
     const box = $("foot"); box.replaceChildren();
-    if (user) { box.append(`Synced with Protein Log as ${user.email}`); return; }
+    if (user) { box.append(`Synced as ${user.email}`); return; }
     if (!sb) { box.append("Saving on this phone (offline)."); return; }
-    const open = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; } }, "Sign in to sync with Protein Log");
+    const open = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; } }, "Sign in to sync");
     const msg = el("span", {});
     const form = el("form", { class: "auth", hidden: true },
       el("input", { name: "email", type: "email", autocomplete: "username", placeholder: "Email", "aria-label": "Email", required: true }),

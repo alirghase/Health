@@ -63,7 +63,7 @@ button { cursor: pointer; }
 .step { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--field-soft); color: var(--field-ink); font-size: 28px; line-height: 1; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .step:active { background: rgba(255,255,255,.28); }
 .num { display: flex; justify-content: center; align-items: baseline; gap: 6px; }
-.num input { width: 4.6ch; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--field-ink); text-align: right; font-weight: 800; font-stretch: 125%; font-size: clamp(64px, 21vw, 104px); line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; }
+.num input { width: 4.3ch; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--field-ink); text-align: right; font-weight: 800; font-stretch: 125%; font-size: clamp(54px, 17.5vw, 104px); line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; }
 .num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .num input:focus { outline: none; border-bottom-color: var(--mint); }
 .num span { font-size: 22px; font-weight: 600; color: var(--field-muted); }
@@ -380,11 +380,15 @@ main { padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom
       pts = [...Array(weeks + 1)].map((_, i) => ({ x: today + i * 7, v: null, t: Math.max(g, START_DEFAULT - i * EXAMPLE_PACE), date: null }));
     } else {
       x1 = today;
-      x0 = state.range === "all" ? Math.min(all[0].x, today - 13) : today - Number(state.range) + 1;
+      // Start at the first weigh-in in range, so the line fills the width instead of sitting in a corner.
+      x0 = Math.max(state.range === "all" ? -Infinity : today - Number(state.range) + 1, Math.min(all[0].x, today - 13));
       pts = all.filter(p => p.x >= x0);
     }
     const L = 30, R = 46, T = 16, B = 26;
-    const vals = [...pts.flatMap(p => [p.v, p.t]).filter(v => v != null), g];
+    // The goal joins the scale only when it's within 3 kg; further off it would flatten the line (the bar up top shows it).
+    const data = pts.flatMap(p => [p.v, p.t]).filter(v => v != null);
+    const showGoal = example || Math.min(...data) - g <= 3;
+    const vals = showGoal ? [...data, g] : data;
     let lo = Math.floor(Math.min(...vals) - 0.5), hi = Math.ceil(Math.max(...vals) + 0.5);
     if (hi - lo < 4) { const m = (hi + lo) / 2; lo = Math.floor(m - 2); hi = Math.ceil(m + 2); }
     const X = x => L + (x - x0) / Math.max(1, x1 - x0) * (W - L - R);
@@ -404,8 +408,9 @@ main { padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom
     }
     // The gap still to close: tinted between the line and the goal.
     const line = pts.map(p => `${X(p.x)},${Y(p.t)}`);
-    if (pts.length > 1) svg.append(el("path", { d: `M${line.join("L")}L${X(pts.at(-1).x)},${Y(g)}L${X(pts[0].x)},${Y(g)}Z`, fill: "var(--accent)", opacity: .1 }));
-    svg.append(el("line", { x1: L, x2: W - R, y1: Y(g), y2: Y(g), stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "3 4" }),
+    const floor = showGoal ? Y(g) : H - B;
+    if (pts.length > 1) svg.append(el("path", { d: `M${line.join("L")}L${X(pts.at(-1).x)},${floor}L${X(pts[0].x)},${floor}Z`, fill: "var(--accent)", opacity: .1 }));
+    if (showGoal) svg.append(el("line", { x1: L, x2: W - R, y1: Y(g), y2: Y(g), stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "3 4" }),
       el("text", { class: "lbl", x: W - R + 6, y: Y(g) + 5 }, fmt(g)));
     for (const p of pts) if (p.v != null) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: pts.length > 60 ? 2.5 : 3.5, fill: "var(--muted)", opacity: .45 }));
     if (pts.length > 1) svg.append(el("polyline", { points: line.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": example ? "6 6" : null }));

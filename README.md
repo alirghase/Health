@@ -4,7 +4,7 @@ Log protein and calories by meal through the day, against a protein target set f
 weight and an estimate of what you burn.
 
 Live at **https://alirghase.github.io/protein-log/**. It's the Food tab of one app, **Health**: the switcher at
-the top moves between Food, [Weight](weight.html) and Train ([Gym Plan](https://github.com/alirghase/gym-plan)),
+the top moves between Food, [Weight](weight.html) and [Train](train.html),
 and one home-screen icon (`manifest.webmanifest`, scoped to the whole site) opens all three. Same account everywhere.
 
 ## How it works
@@ -79,6 +79,15 @@ Weigh-ins are the same `weight` in the Body section's `body_measurements` rows, 
 and in Protein Log alike; saving keeps anything else measured that day. Signed in, it uses the same
 session as Protein Log on this browser, and with no signal a weigh-in waits on the phone and uploads
 later. Signed out, it saves in the same browser store as Protein Log.
+
+## Train page
+
+**https://alirghase.github.io/protein-log/train.html** is the Train tab: eight bodyweight moves (push-ups, squats,
+reverse lunges, glute bridges, plank, side plank, superman hold, wall sit), one all-out set of each on Monday,
+Wednesday and Friday. Type the reps, or time the holds with the play button. Each move shows your best and the
+number to beat (+1 rep or +5 s). Signed in, a workout is one row in Gym Plan's `workouts` table with session
+`max` (`{ "push-up": [{ reps }], "plank": [{ secs }], … }`); your best plain push-ups and squats from the old ladder
+plan count as the first target. The old plan and its history are still at `/gym-plan/`.
 
 ## Saving
 

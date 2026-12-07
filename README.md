@@ -65,7 +65,7 @@ and one home-screen icon (`manifest.webmanifest`, scoped to the whole site) open
 - **Check-in:** **Copy for Claude** copies the last 28 days as plain text (targets, each logged day's
   protein and calories, averages, body measurements and the most-logged foods) to paste into Claude or
   another AI for a summary. Food starts at your first logged day if that's later, so earlier days don't
-  count as missed. Signed in, it adds your Gym Plan sessions from the same 28 days (same account), with each
+  count as missed. Signed in, it adds your Train sessions from the same 28 days (same account), with each
   lift's first and latest top set, and asks whether your lifts are holding while your waist drops. Nothing is
   sent anywhere; it only goes to the clipboard.
 - **Example week:** a sample rotation of two main proteins a day (chicken, sardines, white fish and
@@ -104,10 +104,9 @@ Each move shows last time's sets and the total to beat (+1 rep or +5 s).
   set) and a line of your best set each session. Push-ups and squats use Strength Level's standards for a 90 kg man,
   the plank Topend Sports' plank test, and the rest this plan's own targets.
 
-Signed in, a workout is one row in Gym Plan's `workouts` table with session `max`, one list of sets per version
+Signed in, a workout is one row in the `workouts` table with session `max`, one list of sets per version
 (`{ "push-up": [{ reps }, { reps }, { reps }], "plank": [{ secs }, …], … }`). Older one-set rows read as one-set
-sessions. Your best plain push-ups and squats from the old ladder plan count as the first target. The old plan and
-its history are still at `/gym-plan/`.
+sessions. Your best plain push-ups and squats from the old ladder plan count as the first target.
 
 ## Lab page
 
@@ -131,14 +130,13 @@ its history are still at `/gym-plan/`.
   SHA-256 is stored, and the function can only add Health rows to the key's own account. Weigh-ins from the app
   win over Health's on the same day.
 
-Its tables (`health_days`, `health_sync_keys`, `lab_settings`, `lab_days`) live with the other migrations in
-Gym Plan.
+Its tables (`health_days`, `health_sync_keys`, `lab_settings`, `lab_days`) are in [`supabase/setup.sql`](supabase/setup.sql) with
+the rest.
 
 ## Saving
 
 **Signed in** (email and password), the log is saved online in Supabase and shows up on any device
-you sign in on. It shares the [Gym Plan](https://github.com/alirghase/gym-plan) Supabase project, so
-one account works for both apps. Row-level security means each account can only read and write its
+you sign in on. One account works on every tab. Row-level security means each account can only read and write its
 own rows. The key in `index.html` is Supabase's publishable key, which is public by design. The first
 sign-in on a browser moves any log saved there into the account; days already online win.
 
@@ -152,5 +150,5 @@ from CDNs.
 
 The tables (`protein_days`, one row per logged day, and `protein_profile`, one row per account, which
 also holds age and steps a day for the burn estimate) and
-their row rules live with the Gym Plan project, in
-[`gym-plan/supabase/migrations`](https://github.com/alirghase/gym-plan/tree/main/supabase/migrations).
+their row rules are in [`supabase/setup.sql`](supabase/setup.sql), which builds every table on a fresh
+Supabase project.

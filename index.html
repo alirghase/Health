@@ -714,7 +714,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
 
   // ---- storage ----
   // Signed out, the log lives in this browser under one key.
-  // Signed in, it lives in Supabase (the Gym Plan project): one row per day plus one settings row,
+  // Signed in, it lives in Supabase: one row per day plus one settings row,
   // and the database only lets each account see its own rows.
   const KEY = "protein-log:v1";
   const SUPABASE_URL = "https://ruyopifsnvlkmzqbxnsi.supabase.co";
@@ -848,7 +848,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
         el("button", { class: "primary", type: "submit", value: "in" }, "Sign in"),
         el("button", { class: "secondary", type: "submit", value: "up" }, "Create account")));
     form.addEventListener("submit", e => { e.preventDefault(); signIn(form, e.submitter?.value === "up" ? "up" : "in", msg); });
-    box.append(el("p", { class: "hint" }, "Same account as Gym Plan."), form, msg);
+    box.append(form, msg);
   }
   async function signIn(f, mode, msg) {
     const email = f.elements.email.value.trim(), password = f.elements.password.value;
@@ -1523,7 +1523,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     if (workouts?.length) lines.push("", ...trainingLines(workouts, winFrom, today));
     return lines.filter(l => l != null).join("\n");
   }
-  // Training from the Gym Plan app: same account and Supabase project, so its rows are readable here.
+  // Training from the Train tab: same account and Supabase project, so its rows are readable here.
   const SESSIONS = { legs: "Legs", push: "Push", pull: "Pull", full: "Full body" };
   const WORDS = { db: "dumbbell", ext: "extension", iso: "iso-lateral", rdl: "RDL", chin: "chin-up", lat: "lateral" };
   const liftName = id => { const s = id.split("-").map(w => WORDS[w] ?? w).join(" "); return s[0].toUpperCase() + s.slice(1); };
@@ -1531,7 +1531,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const ws = workouts.filter(w => SESSIONS[w.session] && w.date >= from).sort((a, b) => a.date.localeCompare(b.date));
     if (!ws.length) return [];
     const days = daysBetween(ws[0].date > from ? ws[0].date : from, today) + 1;
-    const lines = [`Training (Gym Plan) — ${ws.length} sessions in ${days} days (plan ≈ ${Math.round(days / 7 * 4)}, 4 a week); ${ws.filter(w => w.date > shiftDate(today, -7)).length} in the last 7 days`,
+    const lines = [`Training — ${ws.length} sessions in ${days} days (plan ≈ ${Math.round(days / 7 * 4)}, 4 a week); ${ws.filter(w => w.date > shiftDate(today, -7)).length} in the last 7 days`,
       ...ws.map(w => `- ${shortDate(w.date)}: ${SESSIONS[w.session]}`),
       "", "Lifts, top set per session, first → latest (assisted chin-up kg is assistance: lower is stronger)"];
     // Top set: the heaviest weight (least assistance for the assisted chin-up), with the most reps done at it.

@@ -8,11 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
-<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="ui.css?v=3">
+<link rel="stylesheet" href="ui.css?v=5">
 <style>
 /* Food: the hero is today's protein. Under it, what's left and calories, then today's log, then adding food.
    Everything else (history, body, check-in, settings, account) sits further down, out of the way. */
@@ -227,7 +226,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
 /* Toast: sits above the tab bar */
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar) + 14px); background: var(--ink); color: var(--bg); padding: 11px 12px 11px 18px; border-radius: 14px; display: flex; align-items: center; gap: 14px; font-size: 15px; font-weight: 500; max-width: calc(100% - 32px); box-shadow: 0 8px 30px rgba(0,0,0,.35); z-index: 40; }
 .toast button { border: 0; background: transparent; color: var(--acc-text); font-weight: 700; padding: 4px 6px; }
-@media (prefers-color-scheme: light) { .toast button { color: var(--acc); } }
+.toast button { color: var(--acc); }
 @media (max-width: 360px) { .auth { grid-template-columns: 1fr; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>

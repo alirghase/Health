@@ -21,24 +21,36 @@ h1 { margin: 6px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -.035em
 .track span { display: block; height: 100%; background: var(--acc); border-radius: 2px; transition: width .3s ease; }
 h2 { display: flex; justify-content: space-between; margin: 36px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 h2#todayTitle { margin-top: 28px; }
-.move { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; min-height: 76px; padding: 10px 0; border-bottom: .5px solid var(--line); }
+.move { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 2px 14px; align-items: center; padding: 14px 0 16px; border-bottom: .5px solid var(--line); }
 .move.open { border-bottom-color: transparent; }
-.thumb { grid-row: 1 / span 2; width: 56px; height: 48px; border: 0; border-radius: 12px; background: var(--fill); padding: 6px 5px; display: grid; place-items: center; transition: background .25s, transform .12s; --fig: var(--ink); --fig-bg: var(--fill); }
+.thumb { grid-row: 1 / span 2; width: 56px; height: 48px; border: 0; border-radius: 12px; background: var(--fill); padding: 6px 5px; display: grid; place-items: center; transition: background .25s, transform .12s, box-shadow .2s; --fig: var(--ink); --fig-bg: var(--fill); }
 .thumb:active { transform: scale(.94); }
 .thumb .fig { width: 100%; height: 100%; }
+.move.part .thumb { box-shadow: inset 0 0 0 2px var(--acc); }
 .move.done .thumb { background: var(--acc); --fig: var(--acc-ink); --fig-bg: var(--acc); }
 .move .name { grid-column: 2; border: 0; background: none; padding: 0; text-align: left; font-weight: 500; font-size: 17px; display: flex; align-items: center; gap: 6px; }
 .move .name .chev { color: var(--faint); font-size: 20px; line-height: 1; transition: transform .2s; }
 .move.open .name .chev { transform: rotate(90deg); color: var(--muted); }
+.sets { grid-column: 2; display: flex; align-items: flex-end; gap: 8px; margin-top: 10px; }
+.set { flex: 1; display: flex; flex-direction: column; gap: 4px; max-width: 84px; }
+.set small { font-size: 11px; font-weight: 600; letter-spacing: .03em; color: var(--muted); padding-left: 2px; }
+.set input { width: 100%; height: 48px; border: 0; border-radius: 12px; background: var(--fill); text-align: center; font-family: var(--num); font-size: 24px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; transition: box-shadow .15s; }
+.set input::placeholder { color: var(--faint); font-weight: 600; }
+.set input::-webkit-outer-spin-button, .set input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.set input:focus { outline: none; box-shadow: 0 0 0 2px var(--acc-text); }
+.sets .timer { width: 48px; height: 48px; flex: none; margin-left: auto; }
+.upnext { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 14%, transparent); font-size: 14px; color: var(--ink); }
+.upnext b { font-weight: 600; }
+.upnext button { flex: none; border: 0; border-radius: 10px; background: var(--acc); color: var(--acc-ink); font-weight: 650; font-size: 14px; padding: 8px 14px; }
+.detail .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 12px; background: var(--fill); margin-bottom: 14px; }
+.detail .seg button { border: 0; background: transparent; border-radius: 10px; padding: 8px 6px; font-size: 14px; font-weight: 600; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.detail .seg button small { font-size: 12px; font-weight: 500; }
+.detail .seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.charthead { margin: 20px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.chartbox { margin-top: 8px !important; }
 .move .sub { grid-column: 2; font-size: 14px; color: var(--muted); }
+.hist .move { padding: 0; min-height: 52px; }
 .move .sub .beat { color: var(--acc-text); font-weight: 500; white-space: nowrap; }
-.entry { grid-row: 1 / span 2; grid-column: 3; display: flex; align-items: center; gap: 6px; }
-.entry input { width: 64px; height: 48px; border: 0; border-radius: 12px; background: transparent; text-align: right; font-family: var(--num); font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; padding: 0 2px; -moz-appearance: textfield; transition: background .15s; }
-.entry input::placeholder { color: var(--faint); }
-.entry input::-webkit-outer-spin-button, .entry input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.entry input:focus { outline: none; background: var(--fill); }
-.entry .unit { display: none; }
-.entry .slot { width: 40px; height: 40px; }
 .timer { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--acc-text); background: transparent; color: var(--acc-text); display: grid; place-items: center; transition: background .15s; }
 .timer svg { width: 15px; height: 15px; }
 .timer.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); animation: pulse 1s ease-in-out infinite; }
@@ -58,11 +70,11 @@ h2#todayTitle { margin-top: 28px; }
 .fig .f-far { stroke: var(--fig); stroke-opacity: .32; stroke-width: 5; }
 .fig .f-gap { stroke: var(--fig-bg, var(--bg)); stroke-width: 9; }
 .fig circle { fill: var(--fig); }
-.fig .f-floor { stroke: var(--fig); stroke-opacity: .25; stroke-width: 1.5; }
+.fig .f-floor { fill: none; stroke: var(--fig); stroke-opacity: .25; stroke-width: 1.5; }
 .thumb .fig { --fig: inherit; }
 .thumb .fig .f-near, .thumb .fig .f-body, .thumb .fig .f-far { stroke: var(--fig); }
 /* A move's detail */
-.detail { padding: 4px 0 22px; border-bottom: .5px solid var(--line); animation: drop .25s ease; }
+.detail { padding: 4px 0 22px; border-bottom: .5px solid var(--line); }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 .pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; align-items: end; background: var(--fill); border-radius: 16px; padding: 18px 16px 12px; --fig-bg: var(--fill); }
 .pics figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
@@ -101,7 +113,7 @@ h2#todayTitle { margin-top: 28px; }
 <div class="app">
   <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="weight.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M9 9.5a4 4 0 0 1 6 0M12 12l1.2-2.3"/></svg>Weight</a><a href="train.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a></nav>
   <h1>Train</h1>
-  <p class="lead" id="lead">Monday, Wednesday and Friday: one all-out set of each move. Beat last time.</p>
+  <p class="lead" id="lead">Monday, Wednesday and Friday: three hard sets of each move. Beat last time.</p>
   <div class="track" aria-hidden="true"><span id="track" style="width:0"></span></div>
 
   <h2><span id="todayTitle">Today</span><span id="count"></span></h2>
@@ -114,9 +126,10 @@ h2#todayTitle { margin-top: 28px; }
 
   <h2>How it works</h2>
   <div class="group how">
-    <p>Do each move once, as many good reps (or seconds) as you can, then rest about 90 seconds before the next. About 25 minutes.</p>
-    <p>Stop when your form breaks: hips sagging, knees caving, or a rep you'd be embarrassed to count.</p>
-    <p>Next time, try for one more rep or five more seconds. Walk your 10,000 steps on the other days.</p>
+    <p>Do three sets of each move, as many good reps (or seconds) as you can each time, with about a minute's rest between sets. About 40 minutes.</p>
+    <p>Stop a set when your form breaks: hips sagging, knees caving, or a rep you'd be embarrassed to count.</p>
+    <p>Next time, beat your total by one rep or five seconds. When a move gets easy, the app offers a harder version: tap a move to switch either way.</p>
+    <p>Walk your 10,000 steps on the other days.</p>
   </div>
 
   <footer class="foot" id="foot"></footer>
@@ -125,20 +138,49 @@ h2#todayTitle { margin-top: 28px; }
 
 <script>
 (() => {
-  // The four moves. Reps for push-ups and squats; seconds for the plank and wall sit.
+  // Eight moves, three sets each. Each move has an easier and (mostly) a harder version: once your best set on a
+  // version passes `up`, the app offers the next one. Every version keeps its own history, levels and graph.
+  // Reps or seconds; `each` means the number is per leg or per side.
   const MOVES = [
-    { id: "push-up", name: "Push-ups", unit: "reps", cue: "Chest to a fist off the floor, body straight" },
-    { id: "squat", name: "Squats", unit: "reps", cue: "Thighs to parallel, heels down" },
-    { id: "lunge", name: "Reverse lunges", unit: "reps", cue: "Each leg. Back knee just off the floor" },
-    { id: "bridge", name: "Glute bridges", unit: "reps", cue: "Squeeze at the top for a second" },
-    { id: "plank", name: "Plank", unit: "s", cue: "On elbows, body in one straight line" },
-    { id: "side-plank", name: "Side plank", unit: "s", cue: "Each side. Hips up, elbow under shoulder" },
-    { id: "superman", name: "Superman hold", unit: "s", cue: "Face down, arms and legs lifted" },
-    { id: "wall-sit", name: "Wall sit", unit: "s", cue: "Back flat on the wall, knees at 90°" },
+    { id: "push", name: "Push", versions: [
+      { id: "push-up", name: "Push-ups", unit: "reps", up: 25, cue: "Chest to a fist off the floor, body straight", levels: [6, 19, 37, 57], src: "Strength Level, men at 90 kg" },
+      { id: "feet-up-push-up", name: "Feet-up push-ups", unit: "reps", cue: "Feet on a chair or the sofa, body straight, chest to a fist off the floor", levels: [5, 12, 20, 30], src: "This plan's targets" },
+    ]},
+    { id: "squat", name: "Squat", versions: [
+      { id: "squat", name: "Squats", unit: "reps", up: 25, cue: "Thighs to parallel, heels down", levels: [2, 22, 49, 81], src: "Strength Level, men at 90 kg" },
+      { id: "bulgarian-split-squat", name: "Bulgarian split squats", unit: "reps", each: true, cue: "Back foot on a chair, front heel down, back knee towards the floor. Each leg", levels: [5, 10, 15, 25], src: "This plan's targets, each leg" },
+    ]},
+    { id: "lunge", name: "Lunge", versions: [
+      { id: "lunge", name: "Reverse lunges", unit: "reps", each: true, up: 20, cue: "Each leg. Back knee just off the floor", levels: [8, 15, 25, 40], src: "This plan's targets, each leg" },
+      { id: "cossack", name: "Cossack squats", unit: "reps", each: true, cue: "Wide stance, sit over one leg with the other straight, heels down. Each side", levels: [4, 8, 12, 20], src: "This plan's targets, each side" },
+    ]},
+    { id: "bridge", name: "Bridge", versions: [
+      { id: "bridge", name: "Glute bridges", unit: "reps", up: 25, cue: "Squeeze at the top for a second", levels: [10, 20, 30, 50], src: "This plan's targets" },
+      { id: "single-bridge", name: "Single-leg bridges", unit: "reps", each: true, cue: "One foot down, the other knee pulled in. Hips up without tilting. Each leg", levels: [5, 12, 20, 30], src: "This plan's targets, each leg" },
+    ]},
+    { id: "plank", name: "Plank", versions: [
+      { id: "plank", name: "Plank", unit: "s", up: 90, cue: "On elbows, body in one straight line", levels: [30, 60, 120, 240], src: "Topend Sports plank test" },
+      { id: "hollow", name: "Hollow hold", unit: "s", cue: "Lower back pressed down, shoulders and legs just off the floor", levels: [15, 30, 45, 60], src: "This plan's targets" },
+    ]},
+    { id: "side-plank", name: "Side plank", versions: [
+      { id: "side-plank", name: "Side plank", unit: "s", each: true, up: 60, cue: "Each side. Hips up, elbow under shoulder", levels: [20, 45, 60, 90], src: "This plan's targets, each side" },
+      { id: "side-plank-raise", name: "Side plank, leg raised", unit: "s", each: true, cue: "In a side plank, lift your top leg and hold. Each side", levels: [15, 30, 45, 60], src: "This plan's targets, each side" },
+    ]},
+    { id: "superman", name: "Superman", versions: [
+      { id: "superman", name: "Superman hold", unit: "s", cue: "Face down, arms and legs lifted", levels: [20, 45, 60, 90], src: "This plan's targets" },
+    ]},
+    { id: "wall-sit", name: "Wall sit", versions: [
+      { id: "wall-sit", name: "Wall sit", unit: "s", up: 120, cue: "Back flat on the wall, knees at 90°", levels: [30, 60, 90, 120], src: "This plan's targets" },
+      { id: "single-wall-sit", name: "Single-leg wall sit", unit: "s", each: true, cue: "Wall sit with one leg straight out in front. Each leg", levels: [15, 30, 45, 60], src: "This plan's targets, each leg" },
+    ]},
   ];
+  for (const m of MOVES) m.versions.forEach((v, i) => { v.idx = i; v.move = m; });
+  const SETS = 3;
+  const VERSION = Object.fromEntries(MOVES.flatMap(m => m.versions.map(v => [v.id, v])));
   const DAYS = [1, 3, 5];   // Mon, Wed, Fri
   const SESSION = "max";    // rows in the Gym Plan workouts table: id = date_max
   const LOCAL = "train:v1";
+  const PICK = "train:version";   // the version you chose for each move: move id -> version id
   const SUPABASE_URL = "https://dbcuhiaggjdyeljawtxh.supabase.co";
   const SUPABASE_KEY = "sb_publishable_F-6NUIGGX-TEtDJo8aloRw_f-s_zwcm";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
 
@@ -147,7 +189,9 @@ h2#todayTitle { margin-top: 28px; }
   const todayStr = (d = new Date()) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
   const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const pretty = s => { const t = todayStr(), y = todayStr(new Date(Date.now() - 864e5)); return s === t ? "Today" : s === y ? "Yesterday" : toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
-  const show = (m, v) => v == null ? "–" : m.unit === "s" ? (v >= 60 ? `${Math.floor(v / 60)}:${z(v % 60)}` : `${v} s`) : String(v);
+  const short = s => toDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const show = (v, x) => x == null ? "–" : v.unit === "s" ? (x >= 60 ? `${Math.floor(x / 60)}:${z(x % 60)}` : `${x} s`) : String(x);
+  const sum = a => a.reduce((s, x) => s + x, 0);
   function el(tag, attrs = {}, ...kids) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); }
@@ -158,16 +202,23 @@ h2#todayTitle { margin-top: 28px; }
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
   const must = ({ data, error }) => { if (error) throw error; return data; };
   let user = null;
-  let sessions = [];   // { date, vals: { moveId: number } }, newest last
+  let sessions = [];   // { date, sets: { versionId: [n, n, n] } }, oldest first
   let oldBest = {};    // best push-ups and squats from the old ladder plan, so your first target isn't blank
-  const draft = {};    // what's typed today, kept if you switch tabs
+  const draft = {};    // what's typed today, kept if you switch tabs: "versionId:set" -> text
+  let picks = {};      // move id -> version id you chose
+  try { picks = JSON.parse(localStorage.getItem(PICK) || "{}") || {}; } catch {}
 
   // ---- load and save ----
-  function valOf(entries, m) { const r = entries?.[m.id]?.[0]; const v = Number(r?.reps ?? r?.secs); return v > 0 ? v : null; }
+  // Saved rows keep the same shape as before: { versionId: [{ reps } or { secs }, …] }, one item per set.
+  // Older rows have one set under the move's first version id, so they read as a one-set session.
+  const setsOf = list => (Array.isArray(list) ? list : []).map(r => Number(r?.reps ?? r?.secs)).filter(v => v > 0);
+  // Older local saves were { date, vals: { id: n } }.
+  const fromLocal = s => s.sets ? s : { date: s.date, sets: Object.fromEntries(Object.entries(s.vals || {}).filter(([, v]) => v > 0).map(([k, v]) => [k === "push" ? "push-up" : k, [v]])) };
   async function load() {
     if (user) {
       const rows = must(await sb.from("workouts").select("date,session,entries").order("date"));
-      sessions = rows.filter(r => r.session === SESSION).map(r => ({ date: r.date, vals: Object.fromEntries(MOVES.map(m => [m.id, valOf(r.entries, m)])) }));
+      sessions = rows.filter(r => r.session === SESSION).map(r => ({ date: r.date,
+        sets: Object.fromEntries(Object.keys(VERSION).map(id => [id, setsOf(r.entries?.[id])]).filter(([, s]) => s.length)) }));
       // Old ladder sessions: the best single set of plain push-ups and bodyweight squats.
       oldBest = {};
       for (const r of rows.filter(r => r.session === "strength")) {
@@ -176,42 +227,43 @@ h2#todayTitle { margin-top: 28px; }
         }
       }
     } else {
-      try { const v = JSON.parse(localStorage.getItem(LOCAL) || "[]"); sessions = Array.isArray(v) ? v : []; } catch { sessions = []; }
+      try { const v = JSON.parse(localStorage.getItem(LOCAL) || "[]"); sessions = Array.isArray(v) ? v.map(fromLocal) : []; } catch { sessions = []; }
     }
     sessions.sort((a, b) => a.date.localeCompare(b.date));
   }
-  async function saveToday(vals) {
+  async function saveToday(sets) {
     const date = todayStr();
-    sessions = [...sessions.filter(s => s.date !== date), { date, vals }].sort((a, b) => a.date.localeCompare(b.date));
+    sessions = [...sessions.filter(s => s.date !== date), { date, sets }].sort((a, b) => a.date.localeCompare(b.date));
     if (!user) { try { localStorage.setItem(LOCAL, JSON.stringify(sessions)); } catch {} return "local"; }
-    const entries = Object.fromEntries(MOVES.filter(m => vals[m.id] != null).map(m => [m.id, [m.unit === "s" ? { secs: vals[m.id] } : { reps: vals[m.id] }]]));
+    const entries = Object.fromEntries(Object.entries(sets).map(([id, s]) => [id, s.map(n => VERSION[id].unit === "s" ? { secs: n } : { reps: n })]));
     must(await sb.from("workouts").upsert({ user_id: user.id, id: `${date}_${SESSION}`, date, session: SESSION, entries, saved_at: Date.now() }, { onConflict: "user_id,id" }));
     return "online";
   }
 
   // ---- numbers ----
   const before = date => sessions.filter(s => s.date < date);
-  const bestOf = (m, list) => { const vs = list.map(s => s.vals[m.id]).filter(v => v != null); if (oldBest[m.id]) vs.push(oldBest[m.id]); return vs.length ? Math.max(...vs) : null; };
-  const lastOf = (m, list) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].vals[m.id] != null) return list[i].vals[m.id]; return null; };
+  // Best single set on a version, ever (levels and moving up use this).
+  const bestOf = (v, list) => { const vs = list.flatMap(s => s.sets[v.id] || []); if (oldBest[v.id]) vs.push(oldBest[v.id]); return vs.length ? Math.max(...vs) : null; };
+  // The last session's sets on a version (beat-last-time uses their total).
+  const lastOf = (v, list) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].sets[v.id]?.length) return list[i].sets[v.id]; return null; };
+  // The version to do today: today's saved one, else the one you picked, else the one you did last, else the first.
+  function versionFor(m, done) {
+    const saved = done && m.versions.find(v => done.sets[v.id]);
+    if (saved) return saved;
+    if (picks[m.id] && m.versions.some(v => v.id === picks[m.id])) return m.versions.find(v => v.id === picks[m.id]);
+    for (let i = sessions.length - 1; i >= 0; i--) { const v = m.versions.find(v => sessions[i].sets[v.id]); if (v) return v; }
+    return m.versions[0];
+  }
+  function pick(m, v) { picks[m.id] = v.id; try { localStorage.setItem(PICK, JSON.stringify(picks)); } catch {} render(); }
 
   // ---- levels ----
-  // Where each move's numbers sit. Push-ups and squats: Strength Level's standards for a 90 kg man (Dec 2026).
-  // Plank: Topend Sports' plank test ratings. The rest have no widely used standard, so they're this plan's own targets.
+  // Push-ups and squats: Strength Level's standards for a 90 kg man (Dec 2026). Plank: Topend Sports' plank test
+  // ratings. The rest have no widely used standard, so they're this plan's own targets, and say so.
   const LEVEL_NAMES = ["Beginner", "Novice", "Intermediate", "Advanced"];
-  const LEVELS = {
-    "push-up": { v: [6, 19, 37, 57], src: "Strength Level, men at 90 kg" },
-    squat: { v: [2, 22, 49, 81], src: "Strength Level, men at 90 kg" },
-    lunge: { v: [8, 15, 25, 40], src: "This plan's targets, each leg" },
-    bridge: { v: [10, 20, 30, 50], src: "This plan's targets" },
-    plank: { v: [30, 60, 120, 240], src: "Topend Sports plank test" },
-    "side-plank": { v: [20, 45, 60, 90], src: "This plan's targets, each side" },
-    superman: { v: [20, 45, 60, 90], src: "This plan's targets" },
-    "wall-sit": { v: [30, 60, 90, 120], src: "This plan's targets" },
-  };
-  function levelOf(m, v) {
-    const L = LEVELS[m.id].v;
+  function levelOf(v, x) {
+    const L = v.levels;
     let i = -1;
-    for (let k = 0; k < L.length; k++) if (v != null && v >= L[k]) i = k;
+    for (let k = 0; k < L.length; k++) if (x != null && x >= L[k]) i = k;
     return { i, name: i < 0 ? "Not yet Beginner" : LEVEL_NAMES[i], next: i + 1 < L.length ? { name: LEVEL_NAMES[i + 1], v: L[i + 1] } : null };
   }
 
@@ -334,15 +386,38 @@ h2#todayTitle { margin-top: 28px; }
   const climber = (bent) => ({ ...pushTop, [bent ? "leg" : "leg2"]: { a: [48, 150] }, [bent ? "leg2" : "leg"]: { to: [26, G - 5] } });
   // Forearm plank: shoulders over the elbows.
   const forearm = plank({ h: 15.5, arm: { a: [90, 0] } });
+  // Push-ups with the feet up on a chair: a plank from raised toes.
+  function feetUp(h, arm, label) {
+    const B = [22, G - 24], len = LEN.sh + LEN.th + LEN.torso, th = deg(Math.asin((B[1] - (G - h)) / len)), hip = at(B, LEN.sh + LEN.th, -th);
+    const p = { hip, t: -th, leg: { to: B }, label };
+    p.arm = arm(p);
+    return p;
+  }
+  const fuTop = feetUp(30, p => ({ to: [shoulderOf({ hip: p.hip, t: p.t })[0] + 2, G] })), fuBottom = feetUp(9, p => ({ to: [shoulderOf({ hip: p.hip, t: p.t })[0] - 6, G], bend: 1 }));
   const FIGS = {
     "push-up": { thumb: 1, frames: pushPair({}) },
+    "feet-up-push-up": { thumb: 0, box: [8, 30, G - 22], frames: [{ ...fuTop, label: "Top" }, { ...fuBottom, label: "Bottom" }] },
     squat: { thumb: 1, frames: [{ ...stand(78), label: "Stand" }, { hip: [61, G - 22], t: -47, leg: { to: [78, G - 1] }, arm: { a: [0, 0] }, label: "Thighs to parallel" }] },
+    "bulgarian-split-squat": { thumb: 1, box: [28, 52, G - 20], frames: [
+      { hip: [72, G - 43], t: -90, leg: { to: [96, G - 1] }, leg2: { to: [44, G - 22] }, f2: 10, arm: { a: [92, 92] }, noGap: true, label: "Back foot up" },
+      { hip: [70, G - 24], t: -84, leg: { to: [96, G - 1] }, leg2: { to: [44, G - 22] }, f2: 10, arm: { a: [92, 92] }, noGap: true, label: "Back knee down" }] },
     lunge: { thumb: 1, frames: [{ ...stand(76), label: "Stand" }, { hip: [76, G - 23], t: -90, leg: { to: [104, G - 1] }, leg2: { to: [46, G - 5] }, f2: 30, arm: { a: [92, 92] }, noGap: true, label: "Step back, knee down" }] },
+    cossack: { thumb: 1, frames: [
+      { label: "Wide stance", head: [80, G - 84], raw: [S(72, G - 44, 44, G - 1), S(88, G - 44, 116, G - 1), S(72, G - 44, 88, G - 44, 0, 1), S(80, G - 44, 80, G - 74, 0, 1), S(70, G - 74, 90, G - 74, 0, 1),
+        S(70, G - 74, 73, G - 61), S(73, G - 61, 80, G - 66), S(90, G - 74, 87, G - 61), S(87, G - 61, 80, G - 66)] },
+      { label: "Sit over one leg", head: [101, G - 55], raw: [S(94, G - 16, 44, G - 1), S(44, G - 1, 42, G - 9), S(110, G - 16, 125, G - 24), S(125, G - 24, 119, G - 1), S(94, G - 16, 110, G - 16, 0, 1),
+        S(102, G - 16, 100, G - 45, 0, 1), S(90, G - 45, 110, G - 45, 0, 1), S(90, G - 45, 93, G - 32), S(93, G - 32, 100, G - 37), S(110, G - 45, 107, G - 32), S(107, G - 32, 100, G - 37)] }] },
     bridge: { thumb: 1, frames: [{ ...supine(64, { leg: { to: [36, G - 2] } }), label: "Hips down" }, { ...bridgeUp(94, 28, { leg: { to: [36, G - 2] } }), label: "Squeeze up" }] },
+    "single-bridge": { thumb: 1, frames: [
+      { ...supine(64, { leg: { to: [36, G - 2] }, leg2: { a: [-62, -150] } }), label: "Hips down" },
+      { ...bridgeUp(94, 28, { leg: { to: [36, G - 2] }, leg2: { a: [-62, -150] } }), label: "Hips up" }] },
     plank: { thumb: 0, frames: [{ ...forearm, label: "Hold, body straight" }] },
+    hollow: { thumb: 0, frames: [{ ...supine(60, { t: -14, hd: -24, leg: { a: [196, 196] }, f: 196, arm: { a: [-24, -24] } }), label: "Hold" }] },
     "side-plank": { thumb: 0, frames: [sidePlank({})] },
+    "side-plank-raise": { thumb: 0, frames: [sidePlank({ raise: true })] },
     superman: { thumb: 0, frames: [{ ...prone({ t: -15, hd: -24, leg: { a: [191, 191] }, f: 191, arm: { a: [-17, -17] } }), label: "Arms and legs lifted" }] },
     "wall-sit": { thumb: 0, wall: true, frames: [{ hip: [58, G - 23], t: -90, leg: { to: [81, G - 1] }, arm: { a: [70, 0] }, noGap: true, label: "Hold" }] },
+    "single-wall-sit": { thumb: 0, wall: true, frames: [{ hip: [58, G - 23], t: -90, leg: { to: [81, G - 1] }, leg2: { a: [0, 0] }, f2: -90, arm: { a: [70, 0] }, noGap: true, label: "One leg out, hold" }] },
   };
   const GEO = {};
   function figFrames(id) {
@@ -350,60 +425,63 @@ h2#todayTitle { margin-top: 28px; }
     if (!F) return [];
     if (!GEO[id]) {
       const geos = F.frames.map(frameGeo), pad = 3;
-      let x0 = Math.min(...geos.map(g => g.box[0])) - pad, y0 = Math.min(...geos.map(g => g.box[1])) - pad;
+      let x0 = Math.min(...geos.map(g => g.box[0]), F.box ? F.box[0] : Infinity) - pad, y0 = Math.min(...geos.map(g => g.box[1])) - pad;
       const x1 = Math.max(...geos.map(g => g.box[2])) + pad, y1 = FL + 1;
       const wallX = F.wall ? Math.min(...geos.map(g => g.box[0])) - 1 : null;
       if (F.wall) x0 -= 4;
       const vb = `${n1(x0)} ${n1(y0)} ${n1(x1 - x0)} ${n1(y1 - y0)}`;
+      // A chair or step, where a move needs one: a box from x0 to x1, its top at y.
+      const box = F.box ? `<path class="f-floor" d="M${F.box[0]} ${FL}V${F.box[2]}H${F.box[1]}V${FL}"/>` : "";
       GEO[id] = geos.map(g => `<svg class="fig" viewBox="${vb}" aria-hidden="true"><line class="f-floor" x1="${n1(x0)}" y1="${FL}" x2="${n1(x1)}" y2="${FL}"/>`
-        + (F.wall ? `<line class="f-floor" x1="${n1(wallX)}" y1="${n1(y0)}" x2="${n1(wallX)}" y2="${FL}"/>` : "") + frameSvg(g) + "</svg>");
+        + (F.wall ? `<line class="f-floor" x1="${n1(wallX)}" y1="${n1(y0)}" x2="${n1(wallX)}" y2="${FL}"/>` : "") + box + frameSvg(g) + "</svg>");
     }
     return F.frames.map((f, i) => ({ svg: GEO[id][i], label: f.label }));
   }
 
-  // ---- a move's detail: drawings, how you compare, and your progress ----
+  // ---- a move's detail: drawings, how you compare, your progress, and its versions ----
   let open = null;   // the move whose detail is showing
-  function detailEl(m, prevAll) {
+  function detailEl(m, v) {
     const box = el("div", { class: "detail", id: `detail-${m.id}` });
-    const frames = figFrames(m.id);
+    // Versions: easier and harder, one tap to switch.
+    if (m.versions.length > 1) box.append(el("div", { class: "seg", role: "group", "aria-label": "Version" },
+      ...m.versions.map(x => el("button", { type: "button", "aria-pressed": String(x.id === v.id), onclick: () => pick(m, x) }, x.idx ? "Harder" : "Standard", el("small", {}, x.name)))));
+    const frames = figFrames(v.id);
     const pics = el("div", { class: "pics", role: "img", "aria-label": frames.map(f => f.label).join(", then ") });
     for (const [i, f] of frames.entries()) {
       const fig = el("figure", {}); fig.innerHTML = f.svg;
       fig.append(el("figcaption", {}, frames.length > 1 ? el("b", {}, `${i + 1} `) : "", f.label));
       pics.append(fig);
     }
-    box.append(pics, el("p", { class: "cue" }, `${m.cue}.`));
+    box.append(pics, el("p", { class: "cue" }, `${v.cue}. Three sets, about a minute's rest between them.`));
 
-    // Levels: your best against the four levels, on one line.
-    const best = bestOf(m, prevAll), L = LEVELS[m.id].v, lv = levelOf(m, best);
-    // Four equal steps, one per level; each fills as you move from its start to the next level's.
-    const scale = el("div", { class: "scale", role: "img", "aria-label": `Best ${best == null ? "none yet" : show(m, best)}: ${lv.name}` });
-    L.forEach((v, i) => {
-      const end = L[i + 1] ?? v * 1.5, share = best == null ? 0 : Math.max(0, Math.min(1, (best - v) / (end - v)));
-      scale.append(el("div", { class: "step" + (best != null && best >= v ? " hit" : "") },
+    // Levels: your best single set against the four levels.
+    const best = bestOf(v, sessions), L = v.levels, lv = levelOf(v, best);
+    const scale = el("div", { class: "scale", role: "img", "aria-label": `Best set ${best == null ? "none yet" : show(v, best)}: ${lv.name}` });
+    L.forEach((x, i) => {
+      const end = L[i + 1] ?? x * 1.5, share = best == null ? 0 : Math.max(0, Math.min(1, (best - x) / (end - x)));
+      scale.append(el("div", { class: "step" + (best != null && best >= x ? " hit" : "") },
         el("span", { class: "bar" }, el("span", { style: `width:${share * 100}%` })),
-        el("small", {}, LEVEL_NAMES[i]), el("i", {}, `from ${show(m, v)}`)));
+        el("small", {}, LEVEL_NAMES[i]), el("i", {}, `from ${show(v, x)}`)));
     });
     box.append(el("div", { class: "lvl" },
       el("div", { class: "lvl-head" }, el("b", {}, lv.name),
-        el("span", {}, best == null ? "Do one session to see where you are" : lv.next ? `${show(m, lv.next.v - best)} more to ${lv.next.name}` : "Top level. Keep it there.")),
-      scale, el("p", { class: "src" }, LEVELS[m.id].src)));
+        el("span", {}, best == null ? "Do one session to see where you are" : lv.next ? `${show(v, lv.next.v - best)} more to ${lv.next.name}` : "Top level. Keep it there.")),
+      scale, el("p", { class: "src" }, `Best single set. ${v.src}.`)));
 
-    // Progress: every session's number, with the levels as dashed lines.
-    const pts = prevAll.filter(s => s.vals[m.id] != null).slice(-12).map(s => ({ d: s.date, v: s.vals[m.id] }));
+    // Progress: each session's best set, with the levels as dashed lines.
+    const pts = sessions.filter(s => s.sets[v.id]?.length).slice(-12).map(s => ({ d: s.date, v: Math.max(...s.sets[v.id]), t: sum(s.sets[v.id]) }));
+    if (pts.length < 2) { box.append(el("p", { class: "nochart" }, "Your progress line starts after two sessions of this version.")); return box; }
     const W = 340, H = 150, padL = 4, padR = 4, padT = 12, padB = 22;
-    if (pts.length < 2) { box.append(el("p", { class: "nochart" }, "Your progress line starts after two sessions.")); return box; }
-    const nxt = lv.next ? lv.next.v : L[3];
-    const floor = lv.i >= 0 ? L[lv.i] : 0;
+    const nxt = lv.next ? lv.next.v : L[3], floor = lv.i >= 0 ? L[lv.i] : 0;
     const hi = Math.max(...pts.map(p => p.v), nxt) * 1.06, lo = Math.max(0, Math.min(...pts.map(p => p.v), floor) * 0.9);
-    const x = i => padL + i * (W - padL - padR) / (pts.length - 1), y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.name}: ${pts.map(p => show(m, p.v)).join(", ")}">`;
-    L.forEach((v, i) => { if (v <= hi && v >= lo) svg += `<line class="lv" x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lvt" x="${W}" y="${(y(v) - 4).toFixed(1)}" text-anchor="end">${LEVEL_NAMES[i]} ${show(m, v)}</text>`; });
+    const x = i => padL + i * (W - padL - padR) / (pts.length - 1), y = val => padT + (hi - val) / (hi - lo) * (H - padT - padB);
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${v.name}, best set each session: ${pts.map(p => show(v, p.v)).join(", ")}">`;
+    L.forEach((val, i) => { if (val <= hi && val >= lo) svg += `<line class="lv" x1="0" x2="${W}" y1="${y(val).toFixed(1)}" y2="${y(val).toFixed(1)}"/><text class="lvt" x="${W}" y="${(y(val) - 4).toFixed(1)}" text-anchor="end">${LEVEL_NAMES[i]} ${show(v, val)}</text>`; });
     svg += `<polyline class="ln" points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")}"/>`;
     pts.forEach((p, i) => { svg += `<circle class="${i === pts.length - 1 ? "dot last" : "dot"}" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });
-    svg += `<text class="ax" x="0" y="${H - 4}">${toDate(pts[0].d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</text><text class="ax" x="${W}" y="${H - 4}" text-anchor="end">${toDate(pts.at(-1).d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</text></svg>`;
+    svg += `<text class="ax" x="0" y="${H - 4}">${short(pts[0].d)}</text><text class="ax" x="${W}" y="${H - 4}" text-anchor="end">${short(pts.at(-1).d)}</text></svg>`;
     const c = el("div", { class: "chartbox" }); c.innerHTML = svg;
-    box.append(c);
+    box.append(el("p", { class: "charthead" }, "Best set each session"), c);
     return box;
   }
 
@@ -411,59 +489,74 @@ h2#todayTitle { margin-top: 28px; }
   function render() {
     const t = todayStr(), wd = new Date().getDay(), prev = before(t), done = sessions.find(s => s.date === t);
     const lastDate = prev.at(-1)?.date;
-    $("todayTitle").textContent = done ? "Today, saved" : DAYS.includes(wd) ? "Today is a training day" : `Today is a walking day${lastDate ? `. Last workout: ${pretty(lastDate).toLowerCase()}` : ""}`;
+    $("todayTitle").textContent = done ? "Today, saved" : DAYS.includes(wd) ? "Today is a training day" : `Today is a walking day${lastDate ? `. Last: ${pretty(lastDate).toLowerCase()}` : ""}`;
     const box = $("moves"); box.replaceChildren();
     for (const m of MOVES) {
-      const best = bestOf(m, prev), last = lastOf(m, prev), beatBy = m.unit === "s" ? 5 : 1;
-      const target = best != null ? best + beatBy : null;
-      const val = draft[m.id] ?? done?.vals[m.id] ?? "";
-      const input = el("input", { type: "number", inputmode: "numeric", min: "0", max: "3600", value: val === "" ? "" : String(val), placeholder: target != null ? String(target) : "0", "aria-label": `${m.name}, ${m.unit === "s" ? "seconds" : "reps"}`, id: `in-${m.id}` });
-      input.addEventListener("input", () => { draft[m.id] = input.value; $("msg").textContent = ""; progress(); });
+      const v = versionFor(m, done), last = lastOf(v, prev), best = bestOf(v, prev), beatBy = v.unit === "s" ? 5 : 1;
+      const target = last ? sum(last) + beatBy : null;
+      const saved = done?.sets[v.id] || [];
+      // Three boxes, one per set. The faint number in each is what you did in that set last time.
+      const inputs = [...Array(SETS)].map((_, i) => {
+        const key = `${v.id}:${i}`, val = draft[key] ?? (saved[i] != null ? String(saved[i]) : "");
+        const input = el("input", { type: "number", inputmode: "numeric", min: "0", max: "3600", value: val, placeholder: last?.[i] != null ? String(last[i]) : "–",
+          "aria-label": `${v.name}, set ${i + 1}, ${v.unit === "s" ? "seconds" : "reps"}`, id: `in-${m.id}-${i}` });
+        input.addEventListener("input", () => { draft[key] = input.value; $("msg").textContent = ""; progress(); });
+        return input;
+      });
+      const sets = el("div", { class: "sets" }, ...inputs.map((inp, i) => el("label", { class: "set" }, el("small", {}, `Set ${i + 1}`), inp)),
+        v.unit === "s" ? timerBtn(m, v, inputs) : null);
       const sub = el("span", { class: "sub" });
-      if (best == null) sub.append(m.cue);
-      else sub.append(`Best ${show(m, best)}${last != null && last !== best ? ` · last ${show(m, last)}` : ""} · `, el("span", { class: "beat" }, `beat ${show(m, target)}`));
-      // Every row lines up: number box, unit, then the timer (holds) or an empty slot the same size (reps).
-      const entry = el("span", { class: "entry" }, input, el("span", { class: "unit" }, m.unit === "s" ? "sec" : "reps"), m.unit === "s" ? timerBtn(m, input) : el("span", { class: "slot", "aria-hidden": "true" }));
-      // The drawing doubles as the tick: it turns lime once the move has a number. Tap it (or the name) for the detail.
+      if (!last) sub.append(v.each ? `${v.unit === "s" ? "Seconds" : "Reps"} each ${v.cue.includes("side") ? "side" : "leg"}` : v.unit === "s" ? "Seconds per set" : "Reps per set");
+      else sub.append(`Last ${last.map(x => show(v, x)).join(" · ")} · `, el("span", { class: "beat" }, `beat ${show(v, target)} total`));
+      // Moving up: once your best set passes the line, offer the harder version.
+      const next = m.versions[v.idx + 1];
+      const ready = next && v.up && best != null && best >= v.up && !done;
       const toggle = () => { open = open === m.id ? null : m.id; render(); if (open) $(`detail-${m.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
-      const thumb = el("button", { class: "thumb", type: "button", "aria-expanded": String(open === m.id), "aria-label": `How to do ${m.name.toLowerCase()}, and how you compare`, onclick: toggle });
-      thumb.innerHTML = figFrames(m.id)[FIGS[m.id].thumb]?.svg || "";
-      const name = el("button", { class: "name", type: "button", onclick: toggle }, m.name, el("span", { class: "chev", "aria-hidden": "true" }, "›"));
-      box.append(el("div", { class: "move" + (open === m.id ? " open" : "") }, thumb, name, entry, sub));
-      if (open === m.id) box.append(detailEl(m, sessions));
+      const thumb = el("button", { class: "thumb", type: "button", "aria-expanded": String(open === m.id), "aria-label": `How to do ${v.name.toLowerCase()}, and how you compare`, onclick: toggle });
+      thumb.innerHTML = figFrames(v.id)[FIGS[v.id].thumb]?.svg || "";
+      const name = el("button", { class: "name", type: "button", onclick: toggle }, v.name, el("span", { class: "chev", "aria-hidden": "true" }, "›"));
+      const row = el("div", { class: "move" + (open === m.id ? " open" : "") }, thumb, name, sub, sets);
+      if (ready) row.append(el("div", { class: "upnext" },
+        el("span", {}, el("b", {}, `${show(v, best)} is easy now.`), ` Try ${/^Bulgarian/.test(next.name) ? next.name : next.name.toLowerCase()}.`),
+        el("button", { type: "button", onclick: () => pick(m, next) }, "Switch")));
+      box.append(row);
+      if (open === m.id) box.append(detailEl(m, v));
     }
     $("save").textContent = done ? "Update today's workout" : "Save workout";
     progress();
     renderHist();
   }
 
-  // Ticks and the bar: a move counts as done once it has a number.
+  // A move counts as done once all three sets have a number; the drawing turns lime.
   function progress() {
     let n = 0;
     for (const m of MOVES) {
-      const input = $(`in-${m.id}`), has = !!input && input.value !== "";
-      if (has) n++;
-      input?.closest(".move")?.classList.toggle("done", has);
+      const filled = [...Array(SETS)].filter((_, i) => $(`in-${m.id}-${i}`)?.value).length;
+      if (filled === SETS) n++;
+      const row = $(`in-${m.id}-0`)?.closest(".move");
+      row?.classList.toggle("done", filled === SETS);
+      row?.classList.toggle("part", filled > 0 && filled < SETS);
     }
     $("count").textContent = `${n} of ${MOVES.length}`;
     $("track").style.width = `${n / MOVES.length * 100}%`;
   }
 
-  // Holds: tap play to count up, tap stop to put the seconds in the box.
+  // Holds: tap play to count up in the next empty set, tap stop to keep the seconds.
   let running = null;
-  function timerBtn(m, input) {
+  function timerBtn(m, v, inputs) {
     const play = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
     const stop = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
-    const b = el("button", { type: "button", class: "timer", "aria-label": `Time the ${m.name.toLowerCase()}` });
+    const b = el("button", { type: "button", class: "timer", "aria-label": `Time the next set of ${v.name.toLowerCase()}` });
     b.innerHTML = play;
     b.addEventListener("click", () => {
       if (running && running.id === m.id) {
-        clearInterval(running.tick); running = null; b.classList.remove("on"); b.innerHTML = play;
-        draft[m.id] = input.value; progress(); if (navigator.vibrate) navigator.vibrate(30); return;
+        clearInterval(running.tick); b.classList.remove("on"); b.innerHTML = play;
+        draft[`${v.id}:${running.i}`] = running.input.value; running = null; progress(); if (navigator.vibrate) navigator.vibrate(30); return;
       }
       if (running) return;
+      const i = Math.max(0, inputs.findIndex(x => !x.value)), input = inputs[i === -1 ? SETS - 1 : i];
       const t0 = Date.now(); input.value = "0"; b.classList.add("on"); b.innerHTML = stop; b.setAttribute("aria-label", "Stop the timer");
-      running = { id: m.id, tick: setInterval(() => { input.value = String(Math.floor((Date.now() - t0) / 1000)); }, 250) };
+      running = { id: m.id, i, input, tick: setInterval(() => { input.value = String(Math.floor((Date.now() - t0) / 1000)); }, 250) };
     });
     return b;
   }
@@ -473,26 +566,30 @@ h2#todayTitle { margin-top: 28px; }
     const list = sessions.slice(-6).reverse();
     if (!list.length) { box.append(el("div", { class: "move" }, el("span", { class: "sub" }, "Your workouts will be listed here."))); return; }
     for (const s of list) {
-      const earlier = before(s.date);
-      const n = MOVES.filter(m => s.vals[m.id] != null).length;
-      const pbs = MOVES.filter(m => { const v = s.vals[m.id], b = bestOf(m, earlier); return v != null && b != null && v > b; }).length;
-      const vals = el("span", { class: "vals" }, `${n} move${n === 1 ? "" : "s"}`, pbs ? ", " : "", pbs ? el("span", { class: "pb" }, `${pbs} new best${pbs === 1 ? "" : "s"}`) : null);
+      const earlier = before(s.date), ids = Object.keys(s.sets).filter(id => VERSION[id]);
+      const pbs = ids.filter(id => { const b = bestOf(VERSION[id], earlier); return b != null && Math.max(...s.sets[id]) > b; }).length;
+      const nSets = sum(ids.map(id => s.sets[id].length));
+      const vals = el("span", { class: "vals" }, `${ids.length} move${ids.length === 1 ? "" : "s"}, ${nSets} set${nSets === 1 ? "" : "s"}`, pbs ? ", " : "", pbs ? el("span", { class: "pb" }, `${pbs} new best${pbs === 1 ? "" : "s"}`) : null);
       box.append(el("div", { class: "move" }, el("span", {}, pretty(s.date)), vals));
     }
   }
 
   $("save").addEventListener("click", async () => {
-    const vals = {}, msg = $("msg");
-    for (const m of MOVES) { const v = Math.round(Number($(`in-${m.id}`).value)); vals[m.id] = v > 0 ? v : null; }
-    if (MOVES.every(m => vals[m.id] == null)) { msg.className = "msg err"; msg.textContent = "Type at least one number first."; return; }
+    const sets = {}, msg = $("msg"), done = sessions.find(s => s.date === todayStr());
+    for (const m of MOVES) {
+      const v = versionFor(m, done);
+      const s = [...Array(SETS)].map((_, i) => Math.round(Number($(`in-${m.id}-${i}`).value))).filter(x => x > 0);
+      if (s.length) sets[v.id] = s;
+    }
+    if (!Object.keys(sets).length) { msg.className = "msg err"; msg.textContent = "Type at least one set first."; return; }
     const prev = before(todayStr());
-    const beaten = MOVES.filter(m => { const b = bestOf(m, prev); return vals[m.id] != null && b != null && vals[m.id] > b; }).map(m => m.name.toLowerCase());
+    const beaten = Object.keys(sets).filter(id => { const last = lastOf(VERSION[id], prev); return last && sum(sets[id]) > sum(last); }).map(id => VERSION[id].name.toLowerCase());
     $("save").disabled = true;
     try {
-      const r = await saveToday(vals);
+      const r = await saveToday(sets);
       for (const k of Object.keys(draft)) delete draft[k];
       msg.className = "msg";
-      msg.textContent = (beaten.length ? `New best on ${beaten.join(" and ")}. ` : "Saved. ") + (r === "local" ? "Kept on this phone." : "");
+      msg.textContent = (beaten.length ? `Beat last time on ${beaten.length > 2 ? `${beaten.length} moves` : beaten.join(" and ")}. ` : "Saved. ") + (r === "local" ? "Kept on this phone." : "");
     } catch { msg.className = "msg err"; msg.textContent = "Couldn't save. Check your signal and tap Save again."; }
     $("save").disabled = false;
     render();

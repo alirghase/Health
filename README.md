@@ -83,11 +83,22 @@ later. Signed out, it saves in the same browser store as Protein Log.
 ## Train page
 
 **https://alirghase.github.io/Health/train.html** is the Train tab: eight bodyweight moves (push-ups, squats,
-reverse lunges, glute bridges, plank, side plank, superman hold, wall sit), one all-out set of each on Monday,
-Wednesday and Friday. Type the reps, or time the holds with the play button. Each move shows your best and the
-number to beat (+1 rep or +5 s). Signed in, a workout is one row in Gym Plan's `workouts` table with session
-`max` (`{ "push-up": [{ reps }], "plank": [{ secs }], … }`); your best plain push-ups and squats from the old ladder
-plan count as the first target. The old plan and its history are still at `/gym-plan/`.
+reverse lunges, glute bridges, plank, side plank, superman hold, wall sit), three sets of each on Monday,
+Wednesday and Friday. Type each set's reps, or time the holds with the play button (it fills the next empty set).
+Each move shows last time's sets and the total to beat (+1 rep or +5 s).
+
+- **Harder versions:** once your best set passes a line (25 reps for push-ups, squats and bridges, 20 for lunges,
+  90 s plank, 60 s side plank, 120 s wall sit), the move offers its harder version: feet-up push-ups, Bulgarian split
+  squats, Cossack squats, single-leg bridges, hollow hold, side plank with the leg raised, single-leg wall sit. Tap a
+  move to switch either way. Each version keeps its own history.
+- **Detail:** tap a move's drawing or name for its positions, your level (Beginner to Advanced, from your best single
+  set) and a line of your best set each session. Push-ups and squats use Strength Level's standards for a 90 kg man,
+  the plank Topend Sports' plank test, and the rest this plan's own targets.
+
+Signed in, a workout is one row in Gym Plan's `workouts` table with session `max`, one list of sets per version
+(`{ "push-up": [{ reps }, { reps }, { reps }], "plank": [{ secs }, …], … }`). Older one-set rows read as one-set
+sessions. Your best plain push-ups and squats from the old ladder plan count as the first target. The old plan and
+its history are still at `/gym-plan/`.
 
 ## Saving
 

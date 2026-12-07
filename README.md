@@ -3,8 +3,8 @@
 Log protein and calories by meal through the day, against a protein target set from your target
 weight and an estimate of what you burn.
 
-Live at **https://alirghase.github.io/Health/**. It's the Food tab of one app, **Health**: the switcher at
-the top moves between Food, [Weight](weight.html) and [Train](train.html),
+Live at **https://alirghase.github.io/Health/**. It's the Food tab of one app, **Health**: the tabs at
+the bottom move between Food, [Weight](weight.html), [Train](train.html) and [Lab](lab.html),
 and one home-screen icon (`manifest.webmanifest`, scoped to the whole site) opens all three. Same account everywhere.
 
 ## How it works
@@ -99,6 +99,31 @@ Signed in, a workout is one row in Gym Plan's `workouts` table with session `max
 (`{ "push-up": [{ reps }, { reps }, { reps }], "plank": [{ secs }, …], … }`). Older one-set rows read as one-set
 sessions. Your best plain push-ups and squats from the old ladder plan count as the first target. The old plan and
 its history are still at `/gym-plan/`.
+
+## Lab page
+
+**https://alirghase.github.io/Health/lab.html** is the Lab tab: every number in one place.
+
+- **Trend:** the 7-day average weight, kg to go, the weekly pace (least squares over 28 days) and the date you'd
+  reach your target at that pace, with a start-to-goal progress bar.
+- **Today:** five rings (protein, calories, steps, sleep, supplements), then the five fundamentals over the last
+  7 days as dots, with a hit rate. Today counts only once it's hit.
+- **Supplements:** tap to tick (it keeps the time), grouped Morning, With food and Before bed, each with its streak.
+  Edit the list in place. Starts with vitamin C, vitamin D, hair pill and magnesium.
+- **Check-in:** energy, hunger, mood and soreness from 1 to 5, and glasses of water.
+- **Last 7 days:** against the 7 before (on Sunday it's the Sunday review, Monday to Sunday), plus one thing to
+  focus on: the fundamental you hit least.
+- **What moves what:** comparisons such as calories after short nights, shown only with 4+ days on each side and a
+  difference big enough to matter.
+- **Charts:** weight, every tape measurement, protein, calories, steps, sleep, each Train move's best set,
+  energy and water, over 30 days, 90 days or everything. Touch a chart to read a day.
+- **iPhone Health:** an Apple Shortcut sends steps, sleep and weight from the Health app (see
+  [health-setup.html](health-setup.html)). It calls `health_sync` with a per-account sync key; only the key's
+  SHA-256 is stored, and the function can only add Health rows to the key's own account. Weigh-ins from the app
+  win over Health's on the same day.
+
+Its tables (`health_days`, `health_sync_keys`, `lab_settings`, `lab_days`) live with the other migrations in
+Gym Plan.
 
 ## Saving
 

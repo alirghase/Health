@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect iPhone Health</title>
+<meta name="description" content="Five minutes, once: an Apple Shortcut that sends your steps, sleep and weight to the Lab tab every evening.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Health">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="ui.css?v=3">
+<style>
+/* The setup guide: numbered steps, each one thing to tap, with copy buttons for anything you'd otherwise type. */
+.back { display: inline-block; margin-top: 8px; color: var(--acc-text); font-weight: 600; text-decoration: none; font-size: 15px; }
+h1 { font-family: var(--num); font-size: 34px; letter-spacing: -.03em; line-height: 1.05; margin: 18px 0 10px; }
+.lead { color: var(--muted); font-size: 17px; margin: 0 0 8px; }
+h2 { margin: 36px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+body { counter-reset: s; }
+ol { list-style: none; margin: 0; padding: 0; }
+ol > li { counter-increment: s; position: relative; padding: 16px 0 16px 44px; border-bottom: .5px solid var(--line); font-size: 16px; line-height: 1.5; }
+ol > li::before { content: counter(s); position: absolute; left: 0; top: 15px; width: 28px; height: 28px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font: 700 14px/1 var(--num); }
+ol > li.big::before { background: var(--acc); color: var(--acc-ink); }
+b { font-weight: 650; }
+.tap { display: inline-block; padding: 1px 8px; border-radius: 7px; background: var(--fill); font-weight: 600; font-size: 15px; white-space: nowrap; }
+.sub { display: block; margin-top: 6px; color: var(--muted); font-size: 14px; }
+.copy { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 10px 10px 12px; border-radius: 12px; background: var(--fill); }
+.copy code { flex: 1; font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.copy button { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--acc); color: var(--acc-ink); font-weight: 650; font-size: 14px; }
+.text { display: block; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1.5px dashed var(--faint); font: 600 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.text i { font-style: normal; padding: 1px 6px; border-radius: 6px; background: var(--acc); color: var(--acc-ink); font-family: var(--font); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+td { padding: 8px 6px 8px 0; border-bottom: .5px solid var(--line); vertical-align: top; }
+td:first-child { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+ul.fix { list-style: none; margin: 0; padding: 0; }
+ul.fix li { padding: 14px 0; border-bottom: .5px solid var(--line); font-size: 16px; line-height: 1.5; }
+.tip { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--fill); font-size: 15px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="back" href="lab.html">‹ Lab</a>
+  <h1>Connect iPhone Health</h1>
+  <p class="lead">An Apple Shortcut reads your steps, sleep and weight from the Health app and sends the last 7 days to your Lab tab every evening. Five minutes, once. Do this on your iPhone.</p>
+
+  <h2>Before you start</h2>
+  <ol>
+    <li>In the <b>Lab</b> tab, scroll to iPhone Health and tap <span class="tap">Connect iPhone Health</span>, then <span class="tap">Copy key</span>. Keep it on the clipboard for step 14.
+      <span class="sub">The key lets the Shortcut add Health data to your account and nothing else. If you lose it, tap New key and paste the new one into step 14.</span></li>
+    <li><b>Sleep without a watch:</b> open the Health app, tap <span class="tap">Browse</span>, <span class="tap">Sleep</span>, and set up a <b>Sleep schedule</b>. Your iPhone then records the time you're in bed each night. Skip this if it's already on.</li>
+  </ol>
+
+  <h2>Build the Shortcut</h2>
+  <ol>
+    <li class="big">Open the <b>Shortcuts</b> app, tap <span class="tap">+</span> at the top right, and name it <b>Send to Lab</b> (tap the name at the top).</li>
+    <li><b>Steps.</b> Search for and add <span class="tap">Find Health Samples</span>. Tap <span class="tap">Type</span> and pick <b>Steps</b>. Make the filter <b>Start Date is in the last 7 days</b>. Tap <span class="tap">Show More</span>, set <b>Group By</b> to <b>Day</b> and <b>Sort by</b> to <b>Start Date, Oldest First</b>.</li>
+    <li>Add <span class="tap">Repeat with Each</span> (it picks up the Health Samples). Inside the repeat, add a <span class="tap">Text</span> action and fill it with:
+      <span class="text"><i>Repeat Item › Start Date</i>=<i>Repeat Item › Value</i></span>
+      <span class="sub">To insert one: tap in the text box, tap <b>Repeat Item</b> above the keyboard, then tap the blue Repeat Item you just inserted and choose <b>Start Date</b>. Under Date Format choose <b>Custom</b> and type <code>yyyy-MM-dd</code>. Type <b>=</b>, insert Repeat Item again and choose <b>Value</b>.</span></li>
+    <li>Below <b>End Repeat</b>, add <span class="tap">Set Variable</span>. Name it <b>Steps</b>; its input is <b>Repeat Results</b>.</li>
+    <li><b>Sleep.</b> Add another <span class="tap">Find Health Samples</span>: Type <b>Sleep Analysis</b>, <b>Start Date is in the last 7 days</b>, no Group By, sort <b>Start Date, Oldest First</b>.</li>
+    <li>Add <span class="tap">Repeat with Each</span> with a <span class="tap">Text</span> inside, like step 5, but with three parts separated by a <b>|</b> (the vertical bar, on the 123 then #+= keyboard):
+      <span class="text"><i>Repeat Item › Start Date</i>|<i>Repeat Item › End Date</i>|<i>Repeat Item › Value</i></span>
+      <span class="sub">Both dates use Custom format <code>yyyy-MM-dd'T'HH:mm</code> (copy it below).</span>
+      <div class="copy"><code>yyyy-MM-dd'T'HH:mm</code><button type="button" data-copy="yyyy-MM-dd'T'HH:mm">Copy</button></div></li>
+    <li>Below that End Repeat, add <span class="tap">Set Variable</span> named <b>Sleep</b>, input <b>Repeat Results</b>.</li>
+    <li><b>Weight</b> (only useful if a smart scale or another app writes your weight to Health; skip to step 12 otherwise). Add <span class="tap">Find Health Samples</span>: Type <b>Weight</b>, last 7 days, oldest first. Add <span class="tap">Repeat with Each</span> with a <span class="tap">Text</span>:
+      <span class="text"><i>Repeat Item › Start Date</i>=<i>Repeat Item › Value</i> <i>Repeat Item › Unit</i></span>
+      <span class="sub">Start Date as <code>yyyy-MM-dd</code>, like steps. Kilos, stone and pounds all work.</span></li>
+    <li>Below that End Repeat, add <span class="tap">Set Variable</span> named <b>Weight</b>, input <b>Repeat Results</b>.</li>
+    <li class="big"><b>Send it.</b> Add <span class="tap">Get Contents of URL</span> and paste this as the URL:
+      <div class="copy"><code id="url"></code><button type="button" data-from="url">Copy</button></div></li>
+    <li>Tap <span class="tap">Show More</span>. Set <b>Method</b> to <b>POST</b>. Under <b>Headers</b>, add one: key <b>apikey</b>, value:
+      <div class="copy"><code id="anon"></code><button type="button" data-from="anon">Copy</button></div></li>
+    <li>Set <b>Request Body</b> to <b>JSON</b> and add these fields (tap Add new field, pick Text for each):
+      <table>
+        <tr><td>key</td><td>Paste your sync key from the Lab tab</td></tr>
+        <tr><td>steps</td><td>The <b>Steps</b> variable</td></tr>
+        <tr><td>sleep</td><td>The <b>Sleep</b> variable</td></tr>
+        <tr><td>weight</td><td>The <b>Weight</b> variable (leave out if you skipped steps 10 and 11)</td></tr>
+      </table>
+      <span class="sub">Field names are lower case, exactly as above.</span></li>
+    <li>Optional: add <span class="tap">Show Notification</span> with <b>Contents of URL</b>, so you see “Synced 7 days from Apple Health” when it runs.</li>
+    <li class="big"><b>Test it:</b> tap <span class="tap">▶</span> at the bottom. Allow the Health types it asks for and <b>Always Allow</b> sending to supabase.co. Then open the Lab tab: the iPhone Health line shows the sync time, and steps and sleep appear in the charts.</li>
+  </ol>
+
+  <h2>Run it every evening</h2>
+  <ol>
+    <li>In Shortcuts, tap <span class="tap">Automation</span> at the bottom, then <span class="tap">+</span> (or New Automation).</li>
+    <li>Pick <b>Time of Day</b>, set <b>21:00</b>, <b>Daily</b>, and choose <b>Run Immediately</b> (turn off Notify When Run if you like).</li>
+    <li>Tap <span class="tap">Next</span> and pick <b>Send to Lab</b>. Done.</li>
+  </ol>
+  <p class="tip"><b>Good to know.</b> iPhone keeps Health data locked while the phone is locked, so a run at 21:00 with the phone in your pocket may send nothing. That's fine: every run sends the whole last 7 days, so the next one fills the gap. To catch up any time, run Send to Lab by hand or add it to your Home Screen.</p>
+
+  <h2>If something's off</h2>
+  <ul class="fix">
+    <li><b>“Unknown sync key”:</b> the key in step 14 doesn't match. Tap New key in the Lab tab and paste it again.</li>
+    <li><b>No sleep in the Lab:</b> without a watch, sleep only exists if the Sleep schedule is on (step 2). The Lab shows time in bed then.</li>
+    <li><b>Steps look low:</b> check step 4 says Group By Day. Steps only ever go up in the Lab, so a part day never overwrites a full one.</li>
+  </ul>
+  <p class="foot"><a href="lab.html">Back to the Lab</a></p>
+</div>
+<script>
+(() => {
+  const URL = "https://dbcuhiaggjdyeljawtxh.supabase.co/rest/v1/rpc/health_sync";
+  const ANON = "sb_publishable_F-6NUIGGX-TEtDJo8aloRw_f-s_zwcm";   // public by design: the sync key, not this, protects the data. gitleaks:allow
+  document.getElementById("url").textContent = URL;
+  document.getElementById("anon").textContent = ANON;
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("button[data-copy], button[data-from]");
+    if (!b) return;
+    const text = b.dataset.copy ?? document.getElementById(b.dataset.from).textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1500); }
+    catch { b.textContent = "Hold to copy"; }
+  });
+})();
+</script>
+</body>
+</html>

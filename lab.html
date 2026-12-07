@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lab</title>
+<meta name="description" content="Everything on one screen: weight trend, protein, calories, steps, sleep, strength and supplements.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Health">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="ui.css?v=3">
+<style>
+/* Lab: every number in one place. Top to bottom: the trend, today's five fundamentals over the week,
+   supplements, a 10-second check-in, what changed this week, then a chart for everything tracked. */
+.top { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; }
+.top .when { font-size: 15px; color: var(--muted); }
+.hero { margin-top: 18px; }
+.hero .hero-num { font-size: clamp(64px, 20vw, 92px); }
+.hero .hero-num small { font-size: 24px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+.hero p { margin: 10px 0 0; font-size: 17px; color: var(--muted); }
+.hero p b { color: var(--ink); font-weight: 600; }
+.block { margin-top: 40px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.head .side { font-size: 14px; color: var(--muted); }
+.head button, .linkbtn { border: 0; background: transparent; color: var(--acc-text); font-weight: 600; font-size: 14px; padding: 4px 0; }
+
+/* The fundamentals: one row each, the last 7 days as dots, today's figure on the right. */
+.matrix { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 18px) 66px; align-items: center; row-gap: 2px; column-gap: 7px; }
+.matrix .day { font-size: 11px; color: var(--muted); text-align: center; font-weight: 600; }
+.matrix .day.now { color: var(--ink); }
+.matrix .name { font-size: 15px; padding: 9px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.matrix .name small { display: block; font-size: 12px; color: var(--muted); }
+.dot { width: 14px; height: 14px; border-radius: 50%; justify-self: center; background: var(--fill); }
+.dot.hit { background: var(--acc); }
+.dot.miss { background: transparent; border: 1.5px solid var(--faint); }
+.dot.open { background: transparent; border: 1.5px dashed var(--faint); }
+.dot.over { background: var(--warn); }
+.matrix .val { text-align: right; font-family: var(--num); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.matrix .val.hit { color: var(--acc-text); }
+.score { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: .5px solid var(--line); font-size: 15px; color: var(--muted); }
+.score b { color: var(--ink); font-family: var(--num); font-size: 20px; }
+
+/* Supplements */
+.supp-group { margin-top: 4px; }
+.supp-group .section-label { font-size: 12px; margin: 14px 0 8px; }
+.supps { display: flex; flex-wrap: wrap; gap: 8px; }
+.supp { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1.5px solid var(--faint); background: transparent; font-size: 16px; font-weight: 500; transition: background .15s, transform .1s; }
+.supp:active { transform: scale(.97); }
+.supp i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--faint); display: grid; place-items: center; font-style: normal; }
+.supp.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+.supp.on i { border-color: var(--acc-ink); background: var(--acc-ink); color: var(--acc); }
+.supp.on i::after { content: "✓"; font-size: 12px; font-weight: 800; line-height: 1; }
+.supp small { font-size: 12px; opacity: .7; font-weight: 600; }
+.editor { display: grid; gap: 8px; margin-top: 10px; }
+.editor .row { display: grid; grid-template-columns: minmax(0, 1fr) 110px 36px; gap: 8px; }
+.editor input, .editor select { border: 0; background: var(--fill); border-radius: 12px; padding: 11px 12px; font-size: 16px; }
+.editor .x { border: 0; background: transparent; color: var(--muted); font-size: 20px; }
+.editor .add { border: 1.5px dashed var(--faint); background: transparent; border-radius: 12px; height: 44px; color: var(--muted); font-weight: 600; }
+
+/* Check-in */
+.scale { display: grid; grid-template-columns: 92px repeat(5, 1fr); gap: 6px; align-items: center; margin-bottom: 6px; }
+.scale span { font-size: 15px; }
+.scale button { height: 38px; border-radius: 10px; border: 0; background: var(--fill); font-family: var(--num); font-weight: 700; font-size: 15px; color: var(--muted); }
+.scale button.on { background: var(--acc); color: var(--acc-ink); }
+.water { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px; margin-top: 6px; }
+.glasses { display: flex; gap: 5px; flex-wrap: wrap; }
+.glass { width: 26px; height: 34px; border: 1.5px solid var(--faint); border-radius: 3px 3px 7px 7px; background: transparent; padding: 0; }
+.glass.on { background: var(--acc); border-color: var(--acc); }
+.note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+
+/* This week vs last */
+.week { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+.week .n { padding-left: 18px; }
+.week > * { padding: 10px 0; border-bottom: .5px solid var(--line); font-size: 15px; }
+.week .h { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding-top: 0; }
+.week .n { text-align: right; font-family: var(--num); font-weight: 700; font-variant-numeric: tabular-nums; }
+.week .n.prev { color: var(--muted); font-weight: 600; }
+.week .good { color: var(--acc-text); }
+.week .bad { color: var(--warn); }
+.focus { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--fill); font-size: 15px; line-height: 1.45; }
+.focus b { color: var(--acc-text); }
+.findings { margin: 0; padding: 0; list-style: none; }
+.findings li { padding: 12px 0; border-bottom: .5px solid var(--line); font-size: 15px; line-height: 1.45; }
+.findings li b { font-family: var(--num); }
+
+/* Charts */
+.seg { display: inline-flex; background: var(--fill); border-radius: 9px; padding: 2px; }
+.seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 11px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); }
+.chart { padding: 16px 0 12px; border-bottom: .5px solid var(--line); }
+.chart .ch { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.chart .ch span { font-size: 15px; font-weight: 600; }
+.chart .ch b { font-family: var(--num); font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart .ch b small { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+.chart .plot { position: relative; height: 84px; margin-top: 8px; }
+.chart .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.chart .plot p { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); text-align: center; }
+.chart .sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* Goal tracker: start to goal, with where you are now. */
+.goal { margin-top: 22px; }
+.goal .bar { position: relative; height: 10px; border-radius: 5px; background: var(--fill); }
+.goal .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--acc); }
+.goal .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--bg); }
+.goal .marks { position: relative; height: 18px; margin-top: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.goal .marks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.goal .marks span:first-child { transform: none; }
+.goal .marks span:last-child { transform: translateX(-100%); }
+.goal .pct { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.goal .pct b { color: var(--ink); font-family: var(--num); }
+
+/* Today's rings */
+.rings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 34px; }
+.ring { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.ring svg { width: 100%; max-width: 64px; aspect-ratio: 1; }
+.ring .rv { font: 700 13px/1 var(--num); fill: var(--ink); }
+.ring span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.ring.hit span { color: var(--acc-text); }
+
+/* Chart hover / touch read-out */
+.chart .plot .tip { position: absolute; top: -6px; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; background: var(--fill); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 2; }
+.chart .plot .tip small { color: var(--muted); font-weight: 500; margin-right: 4px; }
+
+/* iPhone Health */
+.health p { margin: 0 0 12px; font-size: 15px; color: var(--muted); line-height: 1.45; }
+.health p b { color: var(--ink); font-weight: 600; }
+.keybox { display: grid; gap: 8px; margin: 12px 0; padding: 14px; border-radius: 14px; background: var(--fill); }
+.keybox code { font: 600 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; color: var(--ink); }
+.btn-quiet { display: grid; place-items: center; height: 46px; border-radius: 14px; border: 1.5px solid var(--faint); background: transparent; font-weight: 600; font-size: 16px; color: var(--ink); text-decoration: none; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="weight.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M9 9.5a4 4 0 0 1 6 0M12 12l1.2-2.3"/></svg>Weight</a><a href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a><a href="lab.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5M10.5 3v6.2L5.3 18a2 2 0 0 0 1.7 3h10a2 2 0 0 0 1.7-3l-5.2-8.8V3M7.6 14.5h8.8"/></svg>Lab</a></nav>
+
+  <header class="top"><span class="section-label">Lab</span><span class="when" id="today"></span></header>
+  <section class="hero" aria-label="Weight trend">
+    <div class="hero-num" id="heroNum">–</div>
+    <p id="heroSub">Weigh in on the Weight tab to start the trend.</p>
+    <div class="goal" id="goal" hidden></div>
+    <div class="rings" id="rings" aria-label="Today"></div>
+  </section>
+
+  <section class="block" aria-label="The fundamentals">
+    <div class="head"><span class="section-label">The five, last 7 days</span><span class="side" id="streak"></span></div>
+    <div class="matrix" id="matrix"></div>
+    <div class="score"><span id="scoreText">Hit rate this week</span><b id="score">–</b></div>
+  </section>
+
+  <section class="block" aria-label="Supplements">
+    <div class="head"><span class="section-label">Supplements</span><button type="button" id="editSupps">Edit</button></div>
+    <div id="supps"></div>
+  </section>
+
+  <section class="block" aria-label="Check-in">
+    <div class="head"><span class="section-label">How you feel today</span><span class="side">1 low, 5 high</span></div>
+    <div id="checkin"></div>
+  </section>
+
+  <section class="block" aria-label="This week">
+    <div class="head"><span class="section-label" id="weekTitle">This week</span><span class="side" id="weekSide"></span></div>
+    <div class="week" id="week"></div>
+    <p class="focus" id="focus" hidden></p>
+  </section>
+
+  <section class="block" aria-label="Findings">
+    <div class="head"><span class="section-label">What moves what</span></div>
+    <ul class="findings" id="findings"></ul>
+  </section>
+
+  <section class="block" aria-label="Charts">
+    <div class="head"><span class="section-label">Charts</span>
+      <span class="seg" id="range"><button type="button" data-r="30">30 d</button><button type="button" data-r="90">90 d</button><button type="button" data-r="all">All</button></span></div>
+    <div id="charts"></div>
+  </section>
+
+  <section class="block health" aria-label="iPhone Health">
+    <div class="head"><span class="section-label">iPhone Health</span><span class="side" id="healthSide"></span></div>
+    <div id="health"></div>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<script>
+(() => {
+  const SUPABASE_URL = "https://dbcuhiaggjdyeljawtxh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_F-6NUIGGX-TEtDJo8aloRw_f-s_zwcm";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
+  const FOOD_KEY = "protein-log:v1", TRAIN_KEY = "train:v1", LAB_KEY = "lab:v1", RANGE_KEY = "lab:range";
+  // The plan's fundamentals. Protein and calories follow the Food tab's settings when they're set.
+  const DEF = { startKg: 90.5, goalKg: 78, protein: 170, kcal: 2000, steps: 10000, sleepMin: 420, sessions: 3 };
+  const DEFAULT_SUPPS = [
+    { id: "vit-c", name: "Vitamin C", when: "morning" },
+    { id: "vit-d", name: "Vitamin D", when: "morning" },
+    { id: "hair", name: "Hair pill", when: "morning" },
+    { id: "magnesium", name: "Magnesium", when: "night" },
+  ];
+  const WHEN = { morning: "Morning", day: "With food", night: "Before bed" };
+  const FEEL = [["energy", "Energy"], ["hunger", "Hunger"], ["mood", "Mood"], ["sore", "Soreness"]];
+  const WATER_GLASSES = 8;
+  // Strength charts: the Train tab's moves, by version id.
+  const STRENGTH = [["push-up", "Push-ups", "reps"], ["feet-up-push-up", "Feet-up push-ups", "reps"], ["squat", "Squats", "reps"],
+    ["bulgarian-split-squat", "Bulgarian split squats", "reps"], ["lunge", "Reverse lunges", "reps"], ["bridge", "Glute bridges", "reps"],
+    ["plank", "Plank", "s"], ["side-plank", "Side plank", "s"], ["wall-sit", "Wall sit", "s"], ["superman", "Superman hold", "s"]];
+  const BODY = [["waist", "Waist", "cm"], ["neck", "Neck", "cm"], ["chest", "Chest", "cm"], ["arm", "Arm, flexed", "cm"], ["thigh", "Thigh", "cm"], ["fat", "Body fat, scale", "%"]];
+
+  const $ = id => document.getElementById(id);
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs = {}, ...kids) {
+    const n = /^(svg|g|line|path|circle|text|rect|polyline)$/.test(tag) ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+    return n;
+  }
+  const z = n => String(n).padStart(2, "0");
+  const todayStr = (d = new Date()) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+  const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const shift = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return todayStr(d); };
+  const dayNo = s => Math.round(Date.UTC(...s.split("-").map((v, i) => Number(v) - (i === 1 ? 1 : 0))) / 864e5);
+  const fromNo = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  const r1 = n => (Math.round(n * 10) / 10).toFixed(1);
+  const int = n => Math.round(n).toLocaleString("en-GB");
+  const hm = m => `${Math.floor(m / 60)}h ${z(Math.round(m % 60))}`;
+  const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+  const short = s => toDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch { return d; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
+  const must = ({ data, error }) => { if (error) throw error; return data; };
+  let user = null;
+
+  // Everything, by date.
+  const S = {
+    food: {},      // date -> entries[]
+    body: {},      // date -> { weight, waist, ... }
+    sessions: [],  // { date, sets: { versionId: [n] } }
+    health: {},    // date -> { steps, sleep_min, in_bed_min, weight_kg }
+    lab: {},       // date -> { supps: { id: "HH:MM" }, check: { energy: 1-5 }, water }
+    supps: DEFAULT_SUPPS,
+    profile: {},   // target_kg, g_per_kg, kcal_target, steps_per_day
+    key: null,     // { created_at, last_sync_at, last_result } once a sync key exists
+    newKey: null,  // a key just made, shown once
+    range: "30",
+    editing: false,
+  };
+  try { const r = localStorage.getItem(RANGE_KEY); if (["30", "90", "all"].includes(r)) S.range = r; } catch {}
+
+  // ---- load ----
+  const setsOf = list => (Array.isArray(list) ? list : []).map(r => Number(r?.reps ?? r?.secs)).filter(v => v > 0);
+  async function load() {
+    if (user) {
+      const since = shift(todayStr(), -400);
+      const q = await Promise.allSettled([
+        sb.from("protein_profile").select("target_kg,g_per_kg,kcal_target,steps_per_day").maybeSingle(),
+        sb.from("protein_days").select("date,entries").gte("date", since),
+        sb.from("body_measurements").select("date,measures").gte("date", since),
+        sb.from("workouts").select("date,session,entries").gte("date", since).order("date"),
+        sb.from("health_days").select("date,steps,sleep_min,in_bed_min,weight_kg").gte("date", since),
+        sb.from("health_sync_keys").select("created_at,last_sync_at,last_result").maybeSingle(),
+        sb.from("lab_settings").select("supplements").maybeSingle(),
+        sb.from("lab_days").select("date,data").gte("date", since),
+      ]);
+      const ok = i => q[i].status === "fulfilled" && !q[i].value.error ? q[i].value.data : null;
+      S.profile = ok(0) || {};
+      S.food = Object.fromEntries((ok(1) || []).map(r => [r.date, Array.isArray(r.entries) ? r.entries : []]));
+      S.body = Object.fromEntries((ok(2) || []).map(r => [r.date, r.measures || {}]));
+      S.sessions = (ok(3) || []).map(r => ({ date: r.date, sets: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, setsOf(v)]).filter(([, v]) => v.length)) }));
+      S.health = Object.fromEntries((ok(4) || []).map(r => [r.date, r]));
+      S.healthReady = ok(4) != null;   // false until the Lab's tables exist
+      S.key = ok(5);
+      const set = ok(6); S.supps = Array.isArray(set?.supplements) && set.supplements.length ? set.supplements : (set ? [] : DEFAULT_SUPPS);
+      S.lab = Object.fromEntries((ok(7) || []).map(r => [r.date, r.data || {}]));
+    } else {
+      const food = readJSON(FOOD_KEY, {});
+      S.food = food.days || {}; S.body = food.body || {};
+      const p = food.profile || {};
+      S.profile = { target_kg: p.targetKg, g_per_kg: p.gPerKg, kcal_target: p.kcalTarget, steps_per_day: p.stepsPerDay };
+      const tr = readJSON(TRAIN_KEY, []);
+      S.sessions = Array.isArray(tr) ? tr.filter(s => s.sets).map(s => ({ date: s.date, sets: s.sets })) : [];
+      const lab = readJSON(LAB_KEY, {});
+      S.lab = lab.days || {}; S.supps = Array.isArray(lab.supps) ? lab.supps : DEFAULT_SUPPS;
+      S.health = {}; S.key = null; S.healthReady = false;
+    }
+  }
+  async function saveLabDay(date) {
+    const data = S.lab[date] || {};
+    if (!user) { const lab = readJSON(LAB_KEY, {}); lab.days = { ...(lab.days || {}), [date]: data }; writeJSON(LAB_KEY, lab); return; }
+    try { must(await sb.from("lab_days").upsert({ user_id: user.id, date, data, saved_at: Date.now() }, { onConflict: "user_id,date" })); }
+    catch { flash("Couldn't save. Check your signal."); }
+  }
+  async function saveSupps() {
+    if (!user) { const lab = readJSON(LAB_KEY, {}); lab.supps = S.supps; writeJSON(LAB_KEY, lab); return; }
+    try { must(await sb.from("lab_settings").upsert({ user_id: user.id, supplements: S.supps, saved_at: Date.now() }, { onConflict: "user_id" })); }
+    catch { flash("Couldn't save. Check your signal."); }
+  }
+  function flash(t) { const f = $("foot"); f.dataset.msg = t; renderFoot(); setTimeout(() => { if (f.dataset.msg === t) { delete f.dataset.msg; renderFoot(); } }, 4000); }
+
+  // ---- numbers per day ----
+  const targets = () => {
+    const p = S.profile || {};
+    const protein = p.target_kg > 0 ? Math.round(p.target_kg * (Number(p.g_per_kg) || 1.8)) : DEF.protein;
+    return { protein, kcal: Number(p.kcal_target) || DEF.kcal, steps: Number(p.steps_per_day) || DEF.steps, sleep: DEF.sleepMin, goal: Number(p.target_kg) || DEF.goalKg };
+  };
+  const entryG = e => e.per100 ? e.protein * e.grams / 100 : e.protein * (e.qty ?? 1);
+  const entryK = e => e.kcal == null ? 0 : e.per100 ? e.kcal * e.grams / 100 : e.kcal * (e.qty ?? 1);
+  const proteinOn = d => { const l = S.food[d]; return l?.length ? l.reduce((s, e) => s + (Number(entryG(e)) || 0), 0) : null; };
+  const kcalOn = d => { const l = S.food[d]; if (!l?.length || !l.some(e => e.kcal != null)) return null; return l.reduce((s, e) => s + (Number(entryK(e)) || 0), 0); };
+  const stepsOn = d => S.health[d]?.steps ?? null;
+  const sleepOn = d => S.health[d]?.sleep_min || S.health[d]?.in_bed_min || null;
+  const trainedOn = d => S.sessions.some(s => s.date === d && Object.keys(s.sets).length);
+  // Weigh-ins: the app's own first, iPhone Health fills the days without one.
+  function weights() {
+    const out = {};
+    for (const [d, h] of Object.entries(S.health)) if (Number(h.weight_kg) > 0) out[d] = Number(h.weight_kg);
+    for (const [d, m] of Object.entries(S.body)) if (Number(m?.weight) > 0) out[d] = Number(m.weight);
+    return Object.entries(out).map(([date, v]) => ({ date, x: dayNo(date), v })).sort((a, b) => a.x - b.x);
+  }
+  const trendOf = s => s.map((p, i) => { const w = s.filter((q, j) => j <= i && q.x > p.x - 7); return { ...p, t: avg(w.map(q => q.v)) }; });
+  function slope(pts) {   // per day, least squares
+    if (pts.length < 2) return null;
+    const mx = avg(pts.map(p => p.x)), my = avg(pts.map(p => p.v));
+    const sxx = pts.reduce((a, p) => a + (p.x - mx) ** 2, 0);
+    return sxx ? pts.reduce((a, p) => a + (p.x - mx) * (p.v - my), 0) / sxx : null;
+  }
+
+  // ---- render ----
+  function render() {
+    const t = todayStr();
+    $("today").textContent = toDate(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
+    renderHero(); renderRings(); renderMatrix(); renderSupps(); renderCheckin(); renderWeek(); renderFindings(); renderCharts(); renderHealth(); renderFoot();
+  }
+
+  function renderHero() {
+    const T = targets(), s = trendOf(weights());
+    if (!s.length) return;
+    const now = s.at(-1).t, left = now - T.goal;
+    $("heroNum").replaceChildren(r1(now), el("small", {}, "kg"));
+    const last = s.at(-1).x, w = s.filter(p => p.x > last - 28);
+    const k = w.length >= 5 && w.at(-1).x - w[0].x >= 10 ? slope(w) : null;
+    const sub = [el("b", {}, left > 0 ? `${r1(left)} kg to go` : "Goal reached"), ` to ${r1(T.goal)} kg, 7-day average. `];
+    if (k == null) sub.push("Your pace shows after 5 weigh-ins over 10 days.");
+    else {
+      sub.push(`${k < 0 ? "Losing" : "Gaining"} ${r1(Math.abs(k * 7))} kg a week`);
+      if (k < -0.005 && left > 0) {
+        const eta = new Date(); eta.setDate(eta.getDate() + Math.round(left / -k));
+        sub.push(", on course for ", el("b", {}, eta.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: eta.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined })), ".");
+      } else sub.push(".");
+    }
+    $("heroSub").replaceChildren(...sub);
+    // Start to goal: the heaviest of 90.5 kg and your first weigh-in, to your target.
+    const start = Math.max(DEF.startKg, s[0].v), span = start - T.goal;
+    if (span > 0) {
+      const pct = Math.max(0, Math.min(1, (start - now) / span));
+      const pos = kg => `${(start - kg) / span * 100}%`;
+      const ticks = []; for (let kg = Math.floor(start / 5) * 5; kg > T.goal; kg -= 5) { const f = (start - kg) / span; if (f > 0.15 && f < 0.8) ticks.push(kg); }
+      const g = $("goal"); g.hidden = false;
+      g.replaceChildren(
+        el("div", { class: "pct" }, el("span", {}, el("b", {}, `${Math.round(pct * 100)}%`), " of the way"), el("span", {}, `${r1(start - now)} of ${r1(span)} kg lost`)),
+        el("div", { class: "bar", role: "img", "aria-label": `${Math.round(pct * 100)}% of the way from ${r1(start)} to ${r1(T.goal)} kg` },
+          el("div", { class: "fill", style: `width:${pct * 100}%` }), ticks.map(kg => el("div", { class: "tick", style: `left:${pos(kg)}` }))),
+        el("div", { class: "marks" }, el("span", { style: "left:0" }, r1(start)), ticks.map(kg => el("span", { style: `left:${pos(kg)}` }, String(kg))), el("span", { style: "left:100%" }, `${r1(T.goal)} kg`)));
+    }
+  }
+
+  // Today as five rings: how far along each daily goal is.
+  function renderRings() {
+    const t = todayStr(), T = targets();
+    const p = proteinOn(t), k = kcalOn(t), st = stepsOn(t), sl = sleepOn(t);
+    const taken = Object.keys(S.lab[t]?.supps || {}).filter(id => S.supps.some(x => x.id === id)).length;
+    const rings = [
+      { label: "Protein", f: (p || 0) / T.protein, text: p == null ? "–" : `${Math.round(p)}g` },
+      { label: "Calories", f: (k || 0) / T.kcal, text: k == null ? "–" : int(k), over: k > T.kcal, hit: k != null && k <= T.kcal && false },
+      { label: "Steps", f: (st || 0) / T.steps, text: st == null ? "–" : st >= 1000 ? `${r1(st / 1000)}k` : String(st) },
+      { label: "Sleep", f: (sl || 0) / T.sleep, text: sl == null ? "–" : hm(sl).replace(" ", "") },
+      { label: "Supps", f: S.supps.length ? taken / S.supps.length : 0, text: S.supps.length ? `${taken}/${S.supps.length}` : "–" },
+    ];
+    const R = 26, C = 2 * Math.PI * R;
+    $("rings").replaceChildren(...rings.map(r => {
+      const f = Math.max(0, Math.min(1, r.f)), done = r.label !== "Calories" && r.f >= 1;
+      return el("div", { class: "ring" + (done ? " hit" : "") },
+        el("svg", { viewBox: "0 0 64 64", role: "img", "aria-label": `${r.label}: ${r.text}, ${Math.round(r.f * 100)}% of the goal` },
+          el("circle", { cx: 32, cy: 32, r: R, fill: "none", stroke: "var(--fill)", "stroke-width": 7 }),
+          f > 0 ? el("circle", { cx: 32, cy: 32, r: R, fill: "none", stroke: r.over ? "var(--warn)" : "var(--acc)", "stroke-width": 7, "stroke-linecap": "round",
+            "stroke-dasharray": `${Math.max(0.01, f * C - (f < 1 ? 0 : 0))} ${C}`, transform: "rotate(-90 32 32)" }) : null,
+          el("text", { x: 32, y: 36.5, "text-anchor": "middle", class: "rv" }, r.text)),
+        el("span", {}, r.label));
+    }));
+  }
+
+  // The five fundamentals as a 7-day grid. A day you didn't log stays an empty dot, not a miss.
+  function rowsFor() {
+    const T = targets();
+    return [
+      { name: "Protein", sub: `${T.protein} g`, get: proteinOn, hit: v => v >= T.protein, show: v => `${Math.round(v)} g` },
+      { name: "Calories", sub: `< ${int(T.kcal)}`, get: kcalOn, hit: v => v <= T.kcal, over: v => v > T.kcal, show: v => int(v) },
+      { name: "Steps", sub: `${int(T.steps)}`, get: stepsOn, hit: v => v >= T.steps, show: v => v >= 10000 ? `${r1(v / 1000)}k` : int(v) },
+      { name: "Sleep", sub: "7 h+", get: sleepOn, hit: v => v >= T.sleep, show: hm },
+      { name: "Training", sub: "3 a week", get: d => trainedOn(d) ? 1 : null, hit: () => true, show: () => "Done" },
+    ];
+  }
+  function renderMatrix() {
+    const t = todayStr(), days = Array.from({ length: 7 }, (_, i) => shift(t, i - 6));
+    const box = $("matrix"); box.replaceChildren(el("span"));
+    for (const d of days) box.append(el("span", { class: "day" + (d === t ? " now" : "") }, toDate(d).toLocaleDateString("en-GB", { weekday: "narrow" })));
+    box.append(el("span", { class: "day now", style: "text-align:right" }, "Today"));
+    let hits = 0, possible = 0;
+    for (const r of rowsFor()) {
+      box.append(el("span", { class: "name" }, r.name, el("small", {}, r.sub)));
+      for (const d of days) {
+        const v = r.get(d);
+        const live = d === t;   // today is still going: only a hit (or going over) counts
+        const cls = v == null ? "" : r.hit(v) ? "hit" : r.over?.(v) ? "over" : live ? "open" : "miss";
+        box.append(el("span", { class: `dot ${cls}`, title: `${r.name}, ${short(d)}: ${v == null ? "nothing logged" : r.show(v)}` }));
+        if (r.name !== "Training" && v != null && (!live || r.hit(v) || r.over?.(v))) { possible++; if (r.hit(v)) hits++; }
+      }
+      const tv = r.get(t);
+      const train = r.name === "Training";
+      const label = train ? (tv ? "Done" : [1, 3, 5].includes(new Date().getDay()) ? "Due" : "Rest") : tv == null ? "–" : r.show(tv);
+      box.append(el("span", { class: "val" + (tv != null && r.hit(tv) ? " hit" : "") }, label));
+    }
+    // Training counts as up to 3 sessions a week.
+    const sessions = days.filter(trainedOn).length;
+    hits += Math.min(sessions, DEF.sessions); possible += DEF.sessions;
+    $("score").textContent = possible ? `${Math.round(hits / possible * 100)}%` : "–";
+    $("scoreText").textContent = `Hit rate: ${hits} of ${possible} logged`;
+    // Protein streak: days in a row at target, up to yesterday (today still counts if it's already hit).
+    const T = targets(); let n = 0, d = proteinOn(t) >= T.protein ? t : shift(t, -1);
+    while (proteinOn(d) >= T.protein) { n++; d = shift(d, -1); }
+    $("streak").textContent = n >= 2 ? `${n}-day protein streak` : "";
+  }
+
+  // ---- supplements ----
+  const nowHM = () => { const d = new Date(); return `${z(d.getHours())}:${z(d.getMinutes())}`; };
+  function suppStreak(id) {
+    const t = todayStr(); let d = S.lab[t]?.supps?.[id] ? t : shift(t, -1), n = 0;
+    while (S.lab[d]?.supps?.[id]) { n++; d = shift(d, -1); }
+    return n;
+  }
+  function renderSupps() {
+    const box = $("supps"), t = todayStr(); box.replaceChildren();
+    $("editSupps").textContent = S.editing ? "Done" : "Edit";
+    if (S.editing) { renderEditor(box); return; }
+    if (!S.supps.length) { box.append(el("p", { class: "note" }, "No supplements yet. Tap Edit to add one.")); return; }
+    const taken = S.lab[t]?.supps || {};
+    for (const [w, label] of Object.entries(WHEN)) {
+      const list = S.supps.filter(s => (s.when || "morning") === w);
+      if (!list.length) continue;
+      box.append(el("div", { class: "supp-group" }, el("span", { class: "section-label" }, label),
+        el("div", { class: "supps" }, list.map(s => {
+          const on = !!taken[s.id], st = suppStreak(s.id);
+          return el("button", { type: "button", class: "supp" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => toggleSupp(s.id) },
+            el("i"), s.name, on ? el("small", {}, taken[s.id]) : st >= 2 ? el("small", {}, `${st} d`) : null);
+        }))));
+    }
+    const all = S.supps.length, done = S.supps.filter(s => taken[s.id]).length;
+    box.append(el("p", { class: "note" }, done === all ? "All taken today." : `${done} of ${all} taken today. The number on each is its streak in days.`));
+  }
+  function toggleSupp(id) {
+    const t = todayStr(), day = { ...(S.lab[t] || {}) }, supps = { ...(day.supps || {}) };
+    if (supps[id]) delete supps[id]; else supps[id] = nowHM();
+    day.supps = supps; S.lab[t] = day;
+    if (navigator.vibrate) navigator.vibrate(8);
+    renderSupps(); saveLabDay(t);
+  }
+  function renderEditor(box) {
+    const ed = el("div", { class: "editor" });
+    S.supps.forEach((s, i) => {
+      const name = el("input", { value: s.name, "aria-label": "Name", maxlength: 30 });
+      name.addEventListener("change", () => { const v = name.value.trim(); if (v) { S.supps[i] = { ...s, name: v }; saveSupps(); } });
+      const when = el("select", { "aria-label": "When" }, Object.entries(WHEN).map(([k, l]) => el("option", { value: k, selected: (s.when || "morning") === k }, l)));
+      when.addEventListener("change", () => { S.supps[i] = { ...S.supps[i], when: when.value }; saveSupps(); });
+      ed.append(el("div", { class: "row" }, name, when, el("button", { type: "button", class: "x", "aria-label": `Remove ${s.name}`, onclick: () => { S.supps.splice(i, 1); saveSupps(); renderSupps(); } }, "×")));
+    });
+    ed.append(el("button", { type: "button", class: "add", onclick: () => {
+      S.supps.push({ id: Date.now().toString(36), name: "New supplement", when: "morning" }); saveSupps(); renderSupps();
+      const ins = box.querySelectorAll("input"); const last = ins[ins.length - 1]; if (last) { last.focus(); last.select(); }
+    } }, "+ Add a supplement"));
+    box.append(ed);
+  }
+  $("editSupps").addEventListener("click", () => { S.editing = !S.editing; renderSupps(); });
+
+  // ---- check-in ----
+  function renderCheckin() {
+    const t = todayStr(), day = S.lab[t] || {}, check = day.check || {}, box = $("checkin");
+    box.replaceChildren();
+    for (const [k, label] of FEEL) {
+      box.append(el("div", { class: "scale" }, el("span", {}, label),
+        [1, 2, 3, 4, 5].map(n => el("button", { type: "button", class: check[k] === n ? "on" : null, "aria-pressed": String(check[k] === n), "aria-label": `${label} ${n} of 5`,
+          onclick: () => setDay(t, d => { d.check = { ...(d.check || {}) }; if (d.check[k] === n) delete d.check[k]; else d.check[k] = n; }) }, String(n)))));
+    }
+    const w = day.water || 0;
+    box.append(el("div", { class: "water" }, el("span", {}, "Water"),
+      el("div", { class: "glasses" }, Array.from({ length: WATER_GLASSES }, (_, i) =>
+        el("button", { type: "button", class: "glass" + (i < w ? " on" : ""), "aria-label": `${i + 1} glass${i ? "es" : ""}`,
+          onclick: () => setDay(t, d => { d.water = d.water === i + 1 ? i : i + 1; }) })))));
+    box.append(el("p", { class: "note" }, `${w} of ${WATER_GLASSES} glasses (about ${r1(w * 0.25)} L). The check-in feeds "What moves what" below.`));
+  }
+  function setDay(date, fn) { const d = { ...(S.lab[date] || {}) }; fn(d); S.lab[date] = d; if (navigator.vibrate) navigator.vibrate(8); renderCheckin(); saveLabDay(date); }
+
+  // ---- this week vs last (Monday to Sunday) ----
+  function weekStats(end) {
+    const days = Array.from({ length: 7 }, (_, i) => shift(end, i - 6));
+    const T = targets(), vals = f => days.map(f).filter(v => v != null);
+    const w = weights().filter(p => days.includes(p.date)).map(p => p.v);
+    return {
+      days: days.length,
+      weight: avg(w), waist: avg(days.map(d => Number(S.body[d]?.waist)).filter(v => v > 0)),
+      protein: avg(vals(proteinOn)), proteinHit: vals(proteinOn).filter(v => v >= T.protein).length,
+      kcal: avg(vals(kcalOn)), steps: avg(vals(stepsOn)), stepsHit: vals(stepsOn).filter(v => v >= T.steps).length,
+      sleep: avg(vals(sleepOn)), sleepHit: vals(sleepOn).filter(v => v >= T.sleep).length,
+      sessions: days.filter(trainedOn).length,
+      supps: S.supps.length ? days.filter(d => S.supps.every(s => S.lab[d]?.supps?.[s.id])).length : null,
+    };
+  }
+  function renderWeek() {
+    const t = todayStr(), isSunday = new Date().getDay() === 0;
+    // The last 7 finished days (on Sunday, Monday to today) against the 7 before.
+    const end = isSunday ? t : shift(t, -1);
+    const a = weekStats(end), b = weekStats(shift(end, -7)), T = targets();
+    $("weekTitle").textContent = isSunday ? "Sunday review" : "Last 7 days";
+    $("weekSide").textContent = `${short(shift(end, -6))} to ${short(end)}`;
+    const box = $("week"); box.replaceChildren(el("span", { class: "h" }, ""), el("span", { class: "h n" }, "These 7"), el("span", { class: "h n" }, "7 before"));
+    // better: which direction is good for each
+    const rows = [
+      ["Weight, avg", a.weight, b.weight, v => `${r1(v)} kg`, -1],
+      ["Waist, avg", a.waist, b.waist, v => `${r1(v)} cm`, -1],
+      ["Protein, avg", a.protein, b.protein, v => `${Math.round(v)} g`, 1],
+      ["Calories, avg", a.kcal, b.kcal, v => int(v), 0],
+      ["Steps, avg", a.steps, b.steps, v => int(v), 1],
+      ["Sleep, avg", a.sleep, b.sleep, hm, 1],
+      ["Sessions", a.sessions, b.sessions, v => `${v}`, 1],
+      ["All supplements", a.supps, b.supps, v => `${v} days`, 1],
+    ];
+    for (const [label, x, y, f, dir] of rows) {
+      if (x == null && y == null) continue;
+      const better = x != null && y != null && dir && x !== y ? ((x - y) * dir > 0 ? "good" : "bad") : "";
+      box.append(el("span", {}, label), el("span", { class: `n ${better}` }, x == null ? "–" : f(x)), el("span", { class: "n prev" }, y == null ? "–" : f(y)));
+    }
+    // One thing to focus on: the fundamental with the lowest hit rate this week.
+    const opts = [
+      { name: "protein", rate: a.proteinHit / Math.max(1, a.days), say: `protein hit ${a.proteinHit} of ${a.days} days. Add one high-protein snack you already like` },
+      { name: "steps", rate: S.healthReady && Object.keys(S.health).length ? a.stepsHit / Math.max(1, a.days) : null, say: `10k steps on ${a.stepsHit} of ${a.days} days. A 20-minute walk after dinner covers about 2,500` },
+      { name: "sleep", rate: Object.keys(S.health).length ? a.sleepHit / Math.max(1, a.days) : null, say: `7 hours on ${a.sleepHit} of ${a.days} nights. Set the magnesium as your cue: phone down 30 minutes after it` },
+      { name: "training", rate: Math.min(1, a.sessions / 3), say: `${a.sessions} session${a.sessions === 1 ? "" : "s"} in 7 days. Mon, Wed and Fri are the plan` },
+    ].filter(o => o.rate != null && a.days >= 3);
+    const worst = opts.sort((p, q) => p.rate - q.rate)[0];
+    const f = $("focus");
+    if (worst && worst.rate < 0.85) { f.hidden = false; f.replaceChildren(el("b", {}, isSunday ? `Next week, focus on ${worst.name}. ` : `Focus on ${worst.name}. `), `${worst.say[0].toUpperCase()}${worst.say.slice(1)}.`); }
+    else if (a.days >= 3) { f.hidden = false; f.replaceChildren(el("b", {}, "On track. "), "Every fundamental is above 85% this week. Keep it boring."); }
+    else f.hidden = true;
+  }
+
+  // ---- findings: compare days in two groups, only when each has 4+ days ----
+  function renderFindings() {
+    const t = todayStr(), days = Array.from({ length: 90 }, (_, i) => shift(t, -i - 1));
+    const out = [];
+    // Only differences big enough to matter: 100 kcal, 0.4 on a 1-5 scale, 15 minutes of sleep.
+    const cmp = (cond, metric, say, min) => {
+      const yes = [], no = [];
+      for (const d of days) { const c = cond(d), m = metric(d); if (c == null || m == null) continue; (c ? yes : no).push(m); }
+      if (yes.length >= 4 && no.length >= 4 && Math.abs(avg(yes) - avg(no)) >= min) out.push(say(avg(yes), avg(no), yes.length, no.length));
+    };
+    const feel = k => d => S.lab[d]?.check?.[k] ?? null;
+    const sleptWell = d => { const s = sleepOn(d); return s == null ? null : s >= 420; };
+    const next = f => d => f(shift(d, 1));
+    cmp(sleptWell, d => d < t ? kcalOn(d) : null, (y, n, a, b) => [`After 7 h+ sleep you ate `, el("b", {}, int(y)), ` kcal on average, after a short night `, el("b", {}, int(n)), ` (${a} vs ${b} days).`], 100);
+    cmp(sleptWell, feel("hunger"), (y, n) => [`Hunger was `, el("b", {}, r1(y)), ` after 7 h+ sleep and `, el("b", {}, r1(n)), ` after a short night.`], 0.4);
+    cmp(sleptWell, feel("energy"), (y, n) => [`Energy was `, el("b", {}, r1(y)), ` after 7 h+ sleep and `, el("b", {}, r1(n)), ` after a short night.`], 0.4);
+    cmp(d => { const s = stepsOn(d); return s == null ? null : s >= 10000; }, feel("mood"), (y, n) => [`Mood was `, el("b", {}, r1(y)), ` on 10k-step days and `, el("b", {}, r1(n)), ` on the rest.`], 0.4);
+    cmp(d => { const p = proteinOn(d); return p == null ? null : p >= targets().protein; }, next(feel("hunger")), (y, n) => [`The day after hitting protein, hunger was `, el("b", {}, r1(y)), `; after missing it, `, el("b", {}, r1(n)), `.`], 0.4);
+    const firstSession = S.sessions[0]?.date;
+    cmp(d => firstSession && d >= firstSession ? trainedOn(d) : null, next(d => sleepOn(d)), (y, n) => [`After a training day you slept `, el("b", {}, hm(y)), `; after a rest day `, el("b", {}, hm(n)), `.`], 15);
+    const box = $("findings"); box.replaceChildren();
+    if (!out.length) box.append(el("li", { class: "note" }, "Patterns between sleep, steps, food, training and how you feel show here once there are a few weeks of data (4+ days on each side of a comparison)."));
+    for (const k of out) box.append(el("li", {}, k));
+  }
+
+  // ---- charts ----
+  function renderCharts() {
+    for (const b of $("range").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.r === S.range));
+    const T = targets(), t = todayStr(), tx = dayNo(t);
+    const allDates = [...Object.keys(S.food), ...Object.keys(S.body), ...Object.keys(S.health), ...S.sessions.map(s => s.date)].sort();
+    const first = allDates.length ? dayNo(allDates[0]) : tx - 29;
+    const x0 = S.range === "all" ? Math.min(first, tx - 13) : tx - Number(S.range) + 1;
+    const inR = p => p.x >= x0 && p.x <= tx;
+    const series = (obj, f) => Object.keys(obj).map(d => ({ date: d, x: dayNo(d), v: f(d) })).filter(p => p.v != null && inR(p)).sort((a, b) => a.x - b.x);
+
+    const box = $("charts"); box.replaceChildren();
+    const charts = [];
+    const w = trendOf(weights()).filter(inR);
+    charts.push({ name: "Weight", unit: "kg", pts: w, kind: "weight", fmt: r1, target: T.goal, dir: -1 });
+    for (const [id, name, unit] of BODY) {
+      const pts = series(S.body, d => Number(S.body[d]?.[id]) > 0 ? Number(S.body[d][id]) : null);
+      if (pts.length || id === "waist") charts.push({ name, unit, pts, kind: "line", fmt: r1, dir: id === "waist" || id === "fat" ? -1 : id === "arm" ? 1 : 0, empty: id === "waist" ? "Measure your waist once a week (Food tab, Body). It's the best fat-loss signal." : null });
+    }
+    charts.push({ name: "Protein", unit: "g", pts: series(S.food, proteinOn), kind: "bar", fmt: v => Math.round(v), target: T.protein, good: v => v >= T.protein });
+    charts.push({ name: "Calories", unit: "kcal", pts: series(S.food, kcalOn), kind: "bar", fmt: int, target: T.kcal, good: v => v <= T.kcal, warn: v => v > T.kcal });
+    charts.push({ name: "Steps", unit: "", pts: series(S.health, stepsOn), kind: "bar", fmt: int, target: T.steps, good: v => v >= T.steps, empty: "Connect iPhone Health below for steps." });
+    charts.push({ name: "Sleep", unit: "", pts: series(S.health, sleepOn), kind: "bar", fmt: hm, target: T.sleep, good: v => v >= T.sleep, empty: "Connect iPhone Health below for sleep (from the iPhone's Sleep schedule)." });
+    const byDate = Object.fromEntries(S.sessions.map(s => [s.date, s]));
+    for (const [id, name, unit] of STRENGTH) {
+      const pts = series(byDate, d => byDate[d].sets[id]?.length ? Math.max(...byDate[d].sets[id]) : null);
+      if (pts.length) charts.push({ name: `${name}, best set`, unit: unit === "s" ? "s" : "reps", pts, kind: "line", fmt: v => String(Math.round(v)), dir: 1 });
+    }
+    const energy = series(S.lab, d => S.lab[d]?.check?.energy ?? null);
+    if (energy.length) charts.push({ name: "Energy, 7-day average", unit: "/ 5", pts: trendOf(energy), kind: "weight", fmt: r1, dir: 1, lo: 1, hi: 5 });
+    const water = series(S.lab, d => S.lab[d]?.water ?? null);
+    if (water.length) charts.push({ name: "Water", unit: "glasses", pts: water, kind: "bar", fmt: v => String(Math.round(v)), target: 6, good: v => v >= 6 });
+
+    const x1now = tx;
+    for (const c of charts) {
+      const plot = el("div", { class: "plot" });
+      const pts = c.pts, last = pts.at(-1), firstP = pts[0];
+      const val = c.kind === "weight" ? last?.t : last?.v;
+      let change = null;
+      if (pts.length >= 2 && (c.kind === "line" || c.kind === "weight")) {
+        const d = (c.kind === "weight" ? last.t - firstP.t : last.v - firstP.v);
+        const good = c.dir ? (d * c.dir > 0 ? "var(--acc-text)" : d === 0 ? null : "var(--warn)") : null;
+        change = el("small", { style: good ? `color:${good}` : null }, `${d > 0 ? "+" : d < 0 ? "−" : "±"}${c.fmt(Math.abs(d))}`);
+      } else if (c.kind === "bar" && pts.length) {
+        const done = pts.filter(p => p.x < x1now);   // today is still going
+        const hit = done.filter(p => c.good(p.v)).length;
+        if (done.length) change = el("small", {}, `avg ${c.fmt(avg(done.map(p => p.v)))} · ${hit}/${done.length} hit`);
+      }
+      box.append(el("div", { class: "chart" },
+        el("div", { class: "ch" }, el("span", {}, c.name), el("b", {}, val == null ? "–" : `${c.fmt(val)}${c.unit && c.unit !== "" ? " " + c.unit : ""}`, change)),
+        plot,
+        el("div", { class: "sub" }, el("span", {}, short(fromNo(x0))), el("span", {}, "Today"))));
+      requestAnimationFrame(() => draw(plot, c, x0, tx));
+    }
+  }
+  function draw(box, c, x0, x1) {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const pts = c.pts;
+    if (!pts.length || (c.kind !== "bar" && pts.length < 2)) { box.append(el("p", {}, c.empty || (pts.length ? "One more entry draws the line." : "Nothing logged in this range yet."))); return; }
+    const vals = pts.flatMap(p => c.kind === "weight" ? [p.v, p.t] : [p.v]);
+    let lo = c.lo ?? Math.min(...vals), hi = c.hi ?? Math.max(...vals);
+    if (c.kind === "bar") { lo = 0; hi = Math.max(hi, (c.target || 0) * 1.1); }
+    else if (c.target != null && c.target >= lo - (hi - lo) * 0.6) lo = Math.min(lo, c.target);
+    if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+    const pad = c.kind === "bar" ? 0 : (hi - lo) * 0.08; lo -= pad; hi += pad;
+    const span = Math.max(1, x1 - x0);
+    const X = x => 3 + (x - x0) / span * (W - 6), Y = v => 3 + (hi - v) / (hi - lo) * (H - 6);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${c.name}: ${pts.length} entries` });
+    if (c.target != null && c.target >= lo && c.target <= hi)
+      svg.append(el("line", { x1: 0, x2: W, y1: Y(c.target), y2: Y(c.target), stroke: "var(--faint)", "stroke-dasharray": "3 4", "stroke-width": 1 }));
+    if (c.kind === "bar") {
+      const bw = Math.max(2, Math.min(14, (W - 6) / (span + 1) * 0.7));
+      for (const p of pts) {
+        const fill = c.warn?.(p.v) ? "var(--warn)" : c.good(p.v) ? "var(--acc)" : "var(--faint)";
+        svg.append(el("rect", { x: X(p.x) - bw / 2, y: Y(p.v), width: bw, height: Math.max(1, H - 3 - Y(p.v)), rx: Math.min(3, bw / 2), fill }));
+      }
+    } else {
+      if (c.kind === "weight") for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.2, fill: "var(--muted)", opacity: .45 }));
+      const key = c.kind === "weight" ? "t" : "v";
+      svg.append(el("polyline", { points: pts.map(p => `${X(p.x)},${Y(p[key])}`).join(" "), fill: "none", stroke: "var(--acc-text)", "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      if (c.kind === "line" && pts.length <= 40) for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.4, fill: "var(--acc-text)" }));
+      const l = pts.at(-1); svg.append(el("circle", { cx: X(l.x), cy: Y(l[key]), r: 4, fill: "var(--acc-text)" }));
+    }
+    box.append(svg);
+    // Touch or hover: the nearest day's value, with a guide line.
+    const guide = el("line", { y1: 0, y2: H, stroke: "var(--muted)", "stroke-width": 1, opacity: 0 });
+    svg.append(guide);
+    const tip = el("div", { class: "tip", hidden: true });
+    box.append(tip);
+    const key = c.kind === "weight" ? "t" : "v";
+    const at = e => {
+      const r = box.getBoundingClientRect(), x = x0 + (e.clientX - r.left - 3) / (W - 6) * span;
+      let best = pts[0]; for (const p of pts) if (Math.abs(p.x - x) < Math.abs(best.x - x)) best = p;
+      guide.setAttribute("x1", X(best.x)); guide.setAttribute("x2", X(best.x)); guide.setAttribute("opacity", .6);
+      tip.hidden = false; tip.style.left = `${Math.max(40, Math.min(W - 40, X(best.x)))}px`;
+      tip.replaceChildren(el("small", {}, short(best.date)), `${c.fmt(best[key])}${c.unit ? " " + c.unit : ""}`);
+    };
+    const off = () => { tip.hidden = true; guide.setAttribute("opacity", 0); };
+    box.addEventListener("pointermove", at); box.addEventListener("pointerdown", at);
+    box.addEventListener("pointerleave", off); box.addEventListener("pointercancel", off);
+  }
+  $("range").addEventListener("click", e => { const r = e.target.closest("button")?.dataset.r; if (!r) return; S.range = r; try { localStorage.setItem(RANGE_KEY, r); } catch {} renderCharts(); });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderCharts, 150); });
+
+  // ---- iPhone Health ----
+  function ago(ts) {
+    const d = new Date(ts), mins = Math.round((Date.now() - d) / 6e4);
+    if (mins < 2) return "just now";
+    if (mins < 60) return `${mins} min ago`;
+    const day = todayStr(d), t = todayStr();
+    const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    return day === t ? `today at ${time}` : day === shift(t, -1) ? `yesterday at ${time}` : `${short(day)} at ${time}`;
+  }
+  function renderHealth() {
+    const box = $("health"); box.replaceChildren(); $("healthSide").textContent = "";
+    const guide = el("a", { class: "btn-quiet", href: "health-setup.html" }, "Setup guide");
+    if (!user) { box.append(el("p", {}, "Steps, sleep and weight from your iPhone, sent here once a day by a Shortcut. ", el("b", {}, "Sign in below"), " to connect it.")); return; }
+    if (!S.healthReady) { box.append(el("p", {}, "Almost there: the database needs its one-time update before iPhone Health can connect.")); return; }
+    if (S.newKey) {
+      const copy = el("button", { type: "button", class: "btn-primary", onclick: async () => {
+        try { await navigator.clipboard.writeText(S.newKey); copy.textContent = "Copied"; } catch { copy.textContent = "Select the key and copy it"; }
+      } }, "Copy key");
+      box.append(el("p", {}, el("b", {}, "Your sync key. "), "Copy it now and paste it into the Shortcut (step 14 of the guide). It's only shown once; you can always make a new one."),
+        el("div", { class: "keybox" }, el("code", {}, S.newKey)), copy, el("div", { style: "height:8px" }), guide);
+      return;
+    }
+    if (!S.key) {
+      box.append(el("p", {}, "Steps, sleep and weight from your iPhone, sent here every morning by an Apple Shortcut. About 5 minutes to set up, once."),
+        el("button", { type: "button", class: "btn-primary", onclick: makeKey }, "Connect iPhone Health"), el("div", { style: "height:8px" }), guide);
+      return;
+    }
+    const r = S.key.last_result || {};
+    $("healthSide").textContent = S.key.last_sync_at ? `Synced ${ago(S.key.last_sync_at)}` : "Waiting for first sync";
+    const got = [["steps", "steps"], ["sleep", "sleep"], ["weight", "weight"]].filter(([k]) => r[k] > 0).map(([, l]) => l);
+    box.append(el("p", {}, S.key.last_sync_at
+      ? [`Last sync brought in ${r.days ?? 0} day${r.days === 1 ? "" : "s"}`, got.length ? ` (${got.join(", ")})` : "", ". ",
+         !r.sleep ? "No sleep came through: turn on a Sleep schedule in the Health app (Browse, Sleep) so the iPhone records it." : ""]
+      : "Key made. Finish the Shortcut on your iPhone and run it once; this line turns into the last sync time."),
+      el("div", { class: "two" }, guide, el("button", { type: "button", class: "btn-quiet", onclick: () => { if (confirm("Make a new key? The old one stops working, so you'll paste the new one into the Shortcut.")) makeKey(); } }, "New key")));
+  }
+  async function makeKey() {
+    try { S.newKey = must(await sb.rpc("health_new_key")); S.key = { created_at: new Date().toISOString() }; }
+    catch { flash("Couldn't make a key. Check your signal."); }
+    renderHealth();
+  }
+
+  // ---- account ----
+  function renderFoot() {
+    const box = $("foot"); box.replaceChildren();
+    if (box.dataset.msg) { box.append(el("span", { style: "color:var(--warn)" }, box.dataset.msg)); return; }
+    if (user) { box.append(`Synced as ${user.email}`); return; }
+    if (!sb) { box.append("Saving on this phone (offline)."); return; }
+    const open = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; } }, "Sign in to sync");
+    const msg = el("span", {});
+    const form = el("form", { class: "auth", hidden: true },
+      el("input", { name: "email", type: "email", autocomplete: "username", placeholder: "Email", "aria-label": "Email", required: true }),
+      el("input", { name: "password", type: "password", autocomplete: "current-password", placeholder: "Password", "aria-label": "Password", required: true }),
+      el("button", { type: "submit" }, "Sign in"), msg);
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); msg.textContent = "Signing in…";
+      const { error } = await sb.auth.signInWithPassword({ email: form.elements.email.value.trim(), password: form.elements.password.value });
+      msg.textContent = !error ? "" : error.code === "invalid_credentials" ? "Wrong email or password." : (error.message || "Couldn't sign in. Check your signal.");
+    });
+    box.append("Saved on this phone. ", open, form);
+  }
+
+  async function start(u) {
+    user = u;
+    try { await load(); } catch {}
+    render();
+  }
+  let current;
+  render();
+  if (sb) {
+    sb.auth.onAuthStateChange((_e, session) => {
+      const u = session?.user ?? null;
+      if (current !== undefined && (current?.id ?? null) === (u?.id ?? null)) return;
+      current = u; setTimeout(() => start(u), 0);
+    });
+  } else start(null);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && current !== undefined) start(current); });
+})();
+</script>
+</body>
+</html>

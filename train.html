@@ -21,12 +21,15 @@ h1 { margin: 6px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -.035em
 .track span { display: block; height: 100%; background: var(--acc); border-radius: 2px; transition: width .3s ease; }
 h2 { display: flex; justify-content: space-between; margin: 36px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 h2#todayTitle { margin-top: 28px; }
-.move { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; min-height: 68px; padding: 10px 0; border-bottom: .5px solid var(--line); }
-.move .tick { grid-row: 1 / span 2; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--faint); display: grid; place-items: center; transition: background .2s, border-color .2s; }
-.move .tick svg { width: 13px; height: 13px; opacity: 0; stroke: var(--acc-ink); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.move.done .tick { background: var(--acc); border-color: var(--acc); }
-.move.done .tick svg { opacity: 1; }
-.move b { grid-column: 2; font-weight: 500; font-size: 17px; }
+.move { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; min-height: 76px; padding: 10px 0; border-bottom: .5px solid var(--line); }
+.move.open { border-bottom-color: transparent; }
+.thumb { grid-row: 1 / span 2; width: 56px; height: 48px; border: 0; border-radius: 12px; background: var(--fill); padding: 6px 5px; display: grid; place-items: center; transition: background .25s, transform .12s; --fig: var(--ink); --fig-bg: var(--fill); }
+.thumb:active { transform: scale(.94); }
+.thumb .fig { width: 100%; height: 100%; }
+.move.done .thumb { background: var(--acc); --fig: var(--acc-ink); --fig-bg: var(--acc); }
+.move .name { grid-column: 2; border: 0; background: none; padding: 0; text-align: left; font-weight: 500; font-size: 17px; display: flex; align-items: center; gap: 6px; }
+.move .name .chev { color: var(--faint); font-size: 20px; line-height: 1; transition: transform .2s; }
+.move.open .name .chev { transform: rotate(90deg); color: var(--muted); }
 .move .sub { grid-column: 2; font-size: 14px; color: var(--muted); }
 .move .sub .beat { color: var(--acc-text); font-weight: 500; white-space: nowrap; }
 .entry { grid-row: 1 / span 2; grid-column: 3; display: flex; align-items: center; gap: 6px; }
@@ -34,7 +37,7 @@ h2#todayTitle { margin-top: 28px; }
 .entry input::placeholder { color: var(--faint); }
 .entry input::-webkit-outer-spin-button, .entry input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .entry input:focus { outline: none; background: var(--fill); }
-.entry .unit { font-size: 13px; color: var(--muted); width: 2.1em; }
+.entry .unit { display: none; }
 .entry .slot { width: 40px; height: 40px; }
 .timer { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--acc-text); background: transparent; color: var(--acc-text); display: grid; place-items: center; transition: background .15s; }
 .timer svg { width: 15px; height: 15px; }
@@ -47,6 +50,46 @@ h2#todayTitle { margin-top: 28px; }
 .hist .move .sub { grid-column: 1; }
 .hist .vals { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 15px; text-align: right; }
 .hist .vals .pb { color: var(--acc-text); font-weight: 600; }
+/* Figures: near limbs solid, far limbs pale, a gap in the background colour around near arms */
+.fig { display: block; --fig: var(--ink); }
+.fig .f-near, .fig .f-body, .fig .f-far, .fig .f-gap { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fig .f-near { stroke: var(--fig); stroke-width: 5; }
+.fig .f-body { stroke: var(--fig); stroke-width: 7; }
+.fig .f-far { stroke: var(--fig); stroke-opacity: .32; stroke-width: 5; }
+.fig .f-gap { stroke: var(--fig-bg, var(--bg)); stroke-width: 9; }
+.fig circle { fill: var(--fig); }
+.fig .f-floor { stroke: var(--fig); stroke-opacity: .25; stroke-width: 1.5; }
+.thumb .fig { --fig: inherit; }
+.thumb .fig .f-near, .thumb .fig .f-body, .thumb .fig .f-far { stroke: var(--fig); }
+/* A move's detail */
+.detail { padding: 4px 0 22px; border-bottom: .5px solid var(--line); animation: drop .25s ease; }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+.pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; align-items: end; background: var(--fill); border-radius: 16px; padding: 18px 16px 12px; --fig-bg: var(--fill); }
+.pics figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+.pics .fig { width: 100%; max-height: 110px; }
+.pics figcaption { font-size: 13px; line-height: 1.25; color: var(--muted); text-align: center; }
+.pics figcaption b { color: var(--acc-text); }
+.cue { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
+.lvl { margin-top: 22px; }
+.lvl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lvl-head b { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.lvl-head span { font-size: 14px; color: var(--muted); }
+.scale { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 14px 0 10px; }
+.scale .step { display: flex; flex-direction: column; gap: 3px; }
+.scale .bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 5px; }
+.scale .bar span { display: block; height: 100%; background: var(--acc); }
+.scale small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.scale i { font-style: normal; font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.scale .step.hit small { color: var(--ink); }
+.src { margin: 0; font-size: 12px; color: var(--faint); }
+.chartbox { margin-top: 18px; }
+.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .lv { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 3 5; }
+.chart .lvt, .chart .ax { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.chart .ln { fill: none; stroke: var(--acc-text); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--bg); stroke: var(--acc-text); stroke-width: 2; }
+.chart .dot.last { fill: var(--acc-text); }
+.nochart { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
 .how { font-size: 15px; color: var(--muted); padding-top: 10px; }
 .how p { margin: 0 0 10px; }
 .old { text-align: center; font-size: 14px; margin-top: 8px; }
@@ -151,6 +194,219 @@ h2#todayTitle { margin-top: 28px; }
   const bestOf = (m, list) => { const vs = list.map(s => s.vals[m.id]).filter(v => v != null); if (oldBest[m.id]) vs.push(oldBest[m.id]); return vs.length ? Math.max(...vs) : null; };
   const lastOf = (m, list) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].vals[m.id] != null) return list[i].vals[m.id]; return null; };
 
+  // ---- levels ----
+  // Where each move's numbers sit. Push-ups and squats: Strength Level's standards for a 90 kg man (Dec 2026).
+  // Plank: Topend Sports' plank test ratings. The rest have no widely used standard, so they're this plan's own targets.
+  const LEVEL_NAMES = ["Beginner", "Novice", "Intermediate", "Advanced"];
+  const LEVELS = {
+    "push-up": { v: [6, 19, 37, 57], src: "Strength Level, men at 90 kg" },
+    squat: { v: [2, 22, 49, 81], src: "Strength Level, men at 90 kg" },
+    lunge: { v: [8, 15, 25, 40], src: "This plan's targets, each leg" },
+    bridge: { v: [10, 20, 30, 50], src: "This plan's targets" },
+    plank: { v: [30, 60, 120, 240], src: "Topend Sports plank test" },
+    "side-plank": { v: [20, 45, 60, 90], src: "This plan's targets, each side" },
+    superman: { v: [20, 45, 60, 90], src: "This plan's targets" },
+    "wall-sit": { v: [30, 60, 90, 120], src: "This plan's targets" },
+  };
+  function levelOf(m, v) {
+    const L = LEVELS[m.id].v;
+    let i = -1;
+    for (let k = 0; k < L.length; k++) if (v != null && v >= L[k]) i = k;
+    return { i, name: i < 0 ? "Not yet Beginner" : LEVEL_NAMES[i], next: i + 1 < L.length ? { name: LEVEL_NAMES[i + 1], v: L[i + 1] } : null };
+  }
+
+  // ---- figures ----
+  // Each move drawn side-on in its positions, from the same figure code as the Gym Plan app.
+  const FL = 96, G = FL - 2.5; // the floor, and the centre line of a limb resting on it
+  const LEN = { torso: 30, neck: 3, head: 6.5, ua: 15, fa: 14, th: 23, sh: 22, ft: 7 };
+  const rad = (a) => (a * Math.PI) / 180, deg = (r) => (r * 180) / Math.PI;
+  const at = (p, len, a) => [p[0] + len * Math.cos(rad(a)), p[1] + len * Math.sin(rad(a))];
+  const angOf = (p, q) => deg(Math.atan2(q[1] - p[1], q[0] - p[0]));
+  const dist = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  // Two-bone limb from `root`: by angles { a: [upper, lower] }, or reaching for a point { to, bend }.
+  function limb(root, s, l1, l2, bend) {
+    if (s.to) {
+      const d = Math.min(dist(root, s.to), l1 + l2 - 0.01), base = angOf(root, s.to);
+      const c = deg(Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))));
+      const mid = at(root, l1, base + (s.bend ?? bend) * c);
+      return [mid, at(mid, l2, angOf(mid, s.to))];
+    }
+    const mid = at(root, l1, s.a[0]);
+    return [mid, at(mid, l2, s.a[1] ?? s.a[0])];
+  }
+  // The point ra from A and rb from B, the higher of the two.
+  function meet(A, ra, B, rb) {
+    const d = dist(A, B), a = (ra * ra - rb * rb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, ra * ra - a * a));
+    const m = [A[0] + (a * (B[0] - A[0])) / d, A[1] + (a * (B[1] - A[1])) / d];
+    const p1 = [m[0] + (h * (B[1] - A[1])) / d, m[1] - (h * (B[0] - A[0])) / d], p2 = [m[0] - (h * (B[1] - A[1])) / d, m[1] + (h * (B[0] - A[0])) / d];
+    return p1[1] < p2[1] ? p1 : p2;
+  }
+  const shoulderOf = (p) => at(p.hip, LEN.torso, p.t);
+  // A side-on pose to line segments [from, to, far, thick] and a head.
+  function sideSegs(p) {
+    const face = p.face ?? 1, hip = p.hip, sh = shoulderOf(p), head = at(sh, LEN.neck + LEN.head, p.hd ?? p.t);
+    const arm = (s) => limb(sh, s, LEN.ua, LEN.fa, face), leg = (s) => limb(hip, s, LEN.th, LEN.sh, -face);
+    const A1 = arm(p.arm), A2 = arm(p.arm2 || p.arm), L1 = leg(p.leg), L2 = leg(p.leg2 || p.leg), segs = [];
+    // The fifth item marks arm segments, which get a gap around them (starting a little way from the shoulder).
+    const add = (root, L, far, foot) => {
+      const isArm = foot === false;
+      segs.push([root, L[0], far, 0, isArm && 7], [L[0], L[1], far, 0, isArm && 0.01]);
+      if (foot !== false) segs.push([L[1], at(L[1], LEN.ft, foot ?? angOf(L[0], L[1]) - 90 * face), far]);
+    };
+    add(hip, L2, 1, p.nf ? false : p.f2 ?? p.f); add(sh, A2, 1, false);
+    segs.push([hip, sh, 0, 1]);
+    add(hip, L1, 0, p.nf ? false : p.f); add(sh, A1, 0, false);
+    return { segs, head };
+  }
+  // A frame"s drawn segments and head, dropped so the lowest point rests on the floor (not for views from above),
+  // and the box around them.
+  function frameGeo(f) {
+    const { segs, head } = f.raw ? { segs: f.raw.map(([x1, y1, x2, y2, far, thick]) => [[x1, y1], [x2, y2], far, thick]), head: f.head } : sideSegs(f);
+    let low = head[1] + LEN.head;
+    for (const [a, b, , thick] of segs) low = Math.max(low, a[1] + (thick ? 3.5 : 2.5), b[1] + (thick ? 3.5 : 2.5));
+    const dy = f.top ? 0 : FL - low, mv = ([x, y]) => [x, y + dy];
+    const out = { segs: segs.map(([a, b, far, thick, gap]) => [mv(a), mv(b), far, thick, gap]), head: mv(head) };
+    out.segs.noGap = f.noGap;
+    const xs = [out.head[0] - LEN.head, out.head[0] + LEN.head], ys = [out.head[1] - LEN.head, out.head[1] + LEN.head];
+    for (const [a, b, , thick] of out.segs) { const r = thick ? 3.5 : 2.5; xs.push(a[0] - r, a[0] + r, b[0] - r, b[0] + r); ys.push(a[1] - r, a[1] + r, b[1] - r, b[1] + r); }
+    out.box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    return out;
+  }
+  const n1 = (v) => Math.round(v * 10) / 10;
+  function frameSvg({ segs, head }) {
+    const path = (pick) => segs.filter(pick).map(([a, b]) => `M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}`).join("");
+    const near = path((s) => !s[2] && !s[3]);
+    const noGap = segs.noGap;
+    // Near arms are drawn over a wider line in the background colour, so an arm in front of the body stands out.
+    const gap = noGap ? "" : segs.filter((s) => !s[2] && s[4] && dist(s[0], s[1]) > s[4]).map(([a, b, , , trim]) => {
+      const p = at(a, trim, angOf(a, b));
+      return `M${n1(p[0])} ${n1(p[1])}L${n1(b[0])} ${n1(b[1])}`;
+    }).join("");
+    return `<path class="f-far" d="${path((s) => s[2] && !s[3])}"/><path class="f-body" d="${path((s) => s[3])}"/>`
+      + `<path class="f-gap" d="${gap}"/><circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="${LEN.head}"/><path class="f-near" d="${near}"/>`;
+  }
+
+  // ---- poses ----
+  // A straight body from the toes (or the knees) up to the shoulders, which sit h above the floor.
+  function plank({ x = 26, h, hands, knees, ...rest }) {
+    const B = knees ? [x, G - 1] : [x, G - 5], len = knees ? LEN.th + LEN.torso : LEN.sh + LEN.th + LEN.torso;
+    const th = deg(Math.asin((B[1] - (G - h)) / len)), hip = at(B, knees ? LEN.th : LEN.sh + LEN.th, -th);
+    const p = { hip, t: -th, leg: knees ? { a: [180 - th, 196] } : { to: B }, f: knees ? 196 : undefined, ...rest };
+    p.arm = p.arm || { to: [hands ?? shoulderOf(p)[0], G] };
+    return p;
+  }
+  // A push-up pair. Bottom: forearms upright under the elbows; the hands stay there (moved back by `back` for
+  // diamonds and pseudo-planche), and at the top the arms are straight down to them.
+  function pushPair(opts, labels = ["Top", "Bottom"], back = 0) {
+    const low = plank({ h: 6, hands: 0, ...opts }), Sb = shoulderOf(low), hands = at(Sb, LEN.ua, 212)[0] - back;
+    const bottom = { ...low, arm: back ? { to: [hands, G], bend: 1 } : { a: [212, 90] } };
+    let top = plank({ h: 28.7, hands, ...opts });
+    for (let i = 0; i < 3; i++) { const dx = shoulderOf(top)[0] - hands; top = plank({ h: Math.sqrt(28.7 * 28.7 - dx * dx), hands, ...opts }); }
+    const a = angOf(shoulderOf(top), [hands, G]);
+    return [{ ...top, arm: { a: [a, a] }, label: labels[0] }, { ...bottom, label: labels[1] }];
+  }
+  // Pike: toes and hands on the floor, hips high. Bottom: elbows bent, head down by the hands.
+  function pikePair(ax, hx) {
+    const A = [ax, G - 5], H = [hx, G], hip = meet(A, LEN.sh + LEN.th, H, LEN.torso + LEN.ua + LEN.fa - 0.5), t = angOf(hip, H);
+    const S2 = [hx + 3, G - 14], hip2 = meet(A, LEN.sh + LEN.th, S2, LEN.torso), t2 = angOf(hip2, S2);
+    return [{ hip, t, leg: { to: A }, arm: { to: H }, label: "Top" }, { hip: hip2, t: t2, leg: { to: A }, arm: { to: H }, label: "Head to the floor" }];
+  }
+  // Arms hanging by the sides overlap the body, so they get no gap.
+  const stand = (x, more = {}) => ({ hip: [x, G - 1 - 44.5], t: -90, leg: { to: [x, G - 1] }, arm: { a: [92, 92] }, noGap: true, ...more });
+  // Lying face up, head to the right, hip at x.
+  const supine = (x, more = {}) => ({ face: -1, hip: [x, G - 1], t: 0, hd: -18, arm: { a: [179, 179] }, ...more });
+  // Bridge with the shoulders fixed: t is the slope from the hips down to the shoulders.
+  const bridgeUp = (sx, t, more = {}) => { const S = [sx, G - 1]; return supine(0, { hip: at(S, LEN.torso, 180 + t), t, hd: -25, ...more }); };
+  const prone = (more = {}) => ({ hip: [55, G - 1], t: -8, hd: -16, leg: { a: [180, 180] }, f: 182, ...more });
+  // A side plank seen from the front: body rising from the feet (or knees), propped on the near forearm.
+  function sidePlank({ knees, raise }) {
+    const B = knees ? [56, G - 1.5] : [30, G - 1.5], len = knees ? LEN.th + LEN.torso : LEN.sh + LEN.th + LEN.torso;
+    const th = deg(Math.asin((B[1] - (G - 15.5)) / len)), hip = at(B, knees ? LEN.th : LEN.sh + LEN.th, -th);
+    const leg = knees ? { a: [180 - th, 205] } : { a: [180 - th, 180 - th] };
+    return { hip, t: -th, nf: true, leg, leg2: raise ? { a: [180 - th + 26, 180 - th + 26] } : leg, arm: { a: [90, 0] }, arm2: { to: [hip[0] + 3, hip[1] - 4], bend: -1 }, label: "Hold" };
+  }
+  // Viewed from the front (archer, cossack) or from above (Y-T-W): drawn point by point.
+  const S = (x1, y1, x2, y2, far = 0, thick = 0) => [x1, y1, x2, y2, far, thick];
+  const ytw = (arms, label) => ({ top: true, label, head: [80, 15], raw: [
+    S(76, 60, 72, 94, 1), S(84, 60, 88, 94, 1), S(80, 27, 80, 60, 0, 1), S(70, 27, 90, 27, 0, 1), ...arms] });
+
+  const pushTop = plank({ h: 29, arm: { a: [90, 90] } });
+  const climber = (bent) => ({ ...pushTop, [bent ? "leg" : "leg2"]: { a: [48, 150] }, [bent ? "leg2" : "leg"]: { to: [26, G - 5] } });
+  // Forearm plank: shoulders over the elbows.
+  const forearm = plank({ h: 15.5, arm: { a: [90, 0] } });
+  const FIGS = {
+    "push-up": { thumb: 1, frames: pushPair({}) },
+    squat: { thumb: 1, frames: [{ ...stand(78), label: "Stand" }, { hip: [61, G - 22], t: -47, leg: { to: [78, G - 1] }, arm: { a: [0, 0] }, label: "Thighs to parallel" }] },
+    lunge: { thumb: 1, frames: [{ ...stand(76), label: "Stand" }, { hip: [76, G - 23], t: -90, leg: { to: [104, G - 1] }, leg2: { to: [46, G - 5] }, f2: 30, arm: { a: [92, 92] }, noGap: true, label: "Step back, knee down" }] },
+    bridge: { thumb: 1, frames: [{ ...supine(64, { leg: { to: [36, G - 2] } }), label: "Hips down" }, { ...bridgeUp(94, 28, { leg: { to: [36, G - 2] } }), label: "Squeeze up" }] },
+    plank: { thumb: 0, frames: [{ ...forearm, label: "Hold, body straight" }] },
+    "side-plank": { thumb: 0, frames: [sidePlank({})] },
+    superman: { thumb: 0, frames: [{ ...prone({ t: -15, hd: -24, leg: { a: [191, 191] }, f: 191, arm: { a: [-17, -17] } }), label: "Arms and legs lifted" }] },
+    "wall-sit": { thumb: 0, wall: true, frames: [{ hip: [58, G - 23], t: -90, leg: { to: [81, G - 1] }, arm: { a: [70, 0] }, noGap: true, label: "Hold" }] },
+  };
+  const GEO = {};
+  function figFrames(id) {
+    const F = FIGS[id];
+    if (!F) return [];
+    if (!GEO[id]) {
+      const geos = F.frames.map(frameGeo), pad = 3;
+      let x0 = Math.min(...geos.map(g => g.box[0])) - pad, y0 = Math.min(...geos.map(g => g.box[1])) - pad;
+      const x1 = Math.max(...geos.map(g => g.box[2])) + pad, y1 = FL + 1;
+      const wallX = F.wall ? Math.min(...geos.map(g => g.box[0])) - 1 : null;
+      if (F.wall) x0 -= 4;
+      const vb = `${n1(x0)} ${n1(y0)} ${n1(x1 - x0)} ${n1(y1 - y0)}`;
+      GEO[id] = geos.map(g => `<svg class="fig" viewBox="${vb}" aria-hidden="true"><line class="f-floor" x1="${n1(x0)}" y1="${FL}" x2="${n1(x1)}" y2="${FL}"/>`
+        + (F.wall ? `<line class="f-floor" x1="${n1(wallX)}" y1="${n1(y0)}" x2="${n1(wallX)}" y2="${FL}"/>` : "") + frameSvg(g) + "</svg>");
+    }
+    return F.frames.map((f, i) => ({ svg: GEO[id][i], label: f.label }));
+  }
+
+  // ---- a move's detail: drawings, how you compare, and your progress ----
+  let open = null;   // the move whose detail is showing
+  function detailEl(m, prevAll) {
+    const box = el("div", { class: "detail", id: `detail-${m.id}` });
+    const frames = figFrames(m.id);
+    const pics = el("div", { class: "pics", role: "img", "aria-label": frames.map(f => f.label).join(", then ") });
+    for (const [i, f] of frames.entries()) {
+      const fig = el("figure", {}); fig.innerHTML = f.svg;
+      fig.append(el("figcaption", {}, frames.length > 1 ? el("b", {}, `${i + 1} `) : "", f.label));
+      pics.append(fig);
+    }
+    box.append(pics, el("p", { class: "cue" }, `${m.cue}.`));
+
+    // Levels: your best against the four levels, on one line.
+    const best = bestOf(m, prevAll), L = LEVELS[m.id].v, lv = levelOf(m, best);
+    // Four equal steps, one per level; each fills as you move from its start to the next level's.
+    const scale = el("div", { class: "scale", role: "img", "aria-label": `Best ${best == null ? "none yet" : show(m, best)}: ${lv.name}` });
+    L.forEach((v, i) => {
+      const end = L[i + 1] ?? v * 1.5, share = best == null ? 0 : Math.max(0, Math.min(1, (best - v) / (end - v)));
+      scale.append(el("div", { class: "step" + (best != null && best >= v ? " hit" : "") },
+        el("span", { class: "bar" }, el("span", { style: `width:${share * 100}%` })),
+        el("small", {}, LEVEL_NAMES[i]), el("i", {}, `from ${show(m, v)}`)));
+    });
+    box.append(el("div", { class: "lvl" },
+      el("div", { class: "lvl-head" }, el("b", {}, lv.name),
+        el("span", {}, best == null ? "Do one session to see where you are" : lv.next ? `${show(m, lv.next.v - best)} more to ${lv.next.name}` : "Top level. Keep it there.")),
+      scale, el("p", { class: "src" }, LEVELS[m.id].src)));
+
+    // Progress: every session's number, with the levels as dashed lines.
+    const pts = prevAll.filter(s => s.vals[m.id] != null).slice(-12).map(s => ({ d: s.date, v: s.vals[m.id] }));
+    const W = 340, H = 150, padL = 4, padR = 4, padT = 12, padB = 22;
+    if (pts.length < 2) { box.append(el("p", { class: "nochart" }, "Your progress line starts after two sessions.")); return box; }
+    const nxt = lv.next ? lv.next.v : L[3];
+    const floor = lv.i >= 0 ? L[lv.i] : 0;
+    const hi = Math.max(...pts.map(p => p.v), nxt) * 1.06, lo = Math.max(0, Math.min(...pts.map(p => p.v), floor) * 0.9);
+    const x = i => padL + i * (W - padL - padR) / (pts.length - 1), y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.name}: ${pts.map(p => show(m, p.v)).join(", ")}">`;
+    L.forEach((v, i) => { if (v <= hi && v >= lo) svg += `<line class="lv" x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lvt" x="${W}" y="${(y(v) - 4).toFixed(1)}" text-anchor="end">${LEVEL_NAMES[i]} ${show(m, v)}</text>`; });
+    svg += `<polyline class="ln" points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")}"/>`;
+    pts.forEach((p, i) => { svg += `<circle class="${i === pts.length - 1 ? "dot last" : "dot"}" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });
+    svg += `<text class="ax" x="0" y="${H - 4}">${toDate(pts[0].d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</text><text class="ax" x="${W}" y="${H - 4}" text-anchor="end">${toDate(pts.at(-1).d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</text></svg>`;
+    const c = el("div", { class: "chartbox" }); c.innerHTML = svg;
+    box.append(c);
+    return box;
+  }
+
   // ---- render ----
   function render() {
     const t = todayStr(), wd = new Date().getDay(), prev = before(t), done = sessions.find(s => s.date === t);
@@ -168,9 +424,13 @@ h2#todayTitle { margin-top: 28px; }
       else sub.append(`Best ${show(m, best)}${last != null && last !== best ? ` · last ${show(m, last)}` : ""} · `, el("span", { class: "beat" }, `beat ${show(m, target)}`));
       // Every row lines up: number box, unit, then the timer (holds) or an empty slot the same size (reps).
       const entry = el("span", { class: "entry" }, input, el("span", { class: "unit" }, m.unit === "s" ? "sec" : "reps"), m.unit === "s" ? timerBtn(m, input) : el("span", { class: "slot", "aria-hidden": "true" }));
-      const tick = el("span", { class: "tick", "aria-hidden": "true" });
-      tick.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-      box.append(el("div", { class: "move" }, tick, el("b", {}, m.name), entry, sub));
+      // The drawing doubles as the tick: it turns lime once the move has a number. Tap it (or the name) for the detail.
+      const toggle = () => { open = open === m.id ? null : m.id; render(); if (open) $(`detail-${m.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+      const thumb = el("button", { class: "thumb", type: "button", "aria-expanded": String(open === m.id), "aria-label": `How to do ${m.name.toLowerCase()}, and how you compare`, onclick: toggle });
+      thumb.innerHTML = figFrames(m.id)[FIGS[m.id].thumb]?.svg || "";
+      const name = el("button", { class: "name", type: "button", onclick: toggle }, m.name, el("span", { class: "chev", "aria-hidden": "true" }, "›"));
+      box.append(el("div", { class: "move" + (open === m.id ? " open" : "") }, thumb, name, entry, sub));
+      if (open === m.id) box.append(detailEl(m, sessions));
     }
     $("save").textContent = done ? "Update today's workout" : "Save workout";
     progress();

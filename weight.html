@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
-<meta name="theme-color" content="#0f5c46" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b2f25" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +75,43 @@ button { cursor: pointer; }
 .appnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--nav-track); font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .appnav a { display: block; padding: 9px 0; border-radius: 9px; text-align: center; color: var(--nav-ink); text-decoration: none; }
 .appnav a[aria-current="page"] { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+/* ===== Health design system (shared by Food, Weight and Train) =====
+   Apple's own grouped-list look (HIG): system type, grey grouped background, white rounded groups with no
+   outlines, one accent per section taken from Apple Health: Nutrition green, Body purple, Activity orange. */
+:root {
+  --hs-bg: #f2f2f7; --hs-card: #ffffff; --hs-fill: #e9e9ee; --hs-ink: #000000; --hs-2: #6c6c70; --hs-sep: #d8d8dc;
+  --hs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --hs-green: #248a3d; --hs-purple: #8944ab; --hs-orange: #c93400; --hs-red: #d70015; --hs-blue: #0062cc;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hs-bg: #000000; --hs-card: #1c1c1e; --hs-fill: #2c2c2e; --hs-ink: #ffffff; --hs-2: #98989f; --hs-sep: #38383a;
+    --hs-green: #30d158; --hs-purple: #da8fff; --hs-orange: #ff9f0a; --hs-red: #ff453a; --hs-blue: #0a84ff;
+    color-scheme: dark;
+  }
+}
+.appnav { background: var(--hs-fill) !important; border-radius: 10px !important; padding: 2px !important; font: 600 14px/1 var(--hs-font) !important; }
+.appnav a { padding: 8px 0 !important; border-radius: 8px !important; color: var(--hs-ink) !important; }
+.appnav a[aria-current="page"] { background: var(--hs-card) !important; box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 0 1px rgba(0,0,0,.08) !important; }
+:root {
+  --field: var(--hs-bg); --ink: var(--hs-ink); --soft: var(--hs-fill); --muted: var(--hs-2); --mint: var(--hs-purple); --font: var(--hs-font);
+}
+body { color: var(--hs-ink); }
+.num input { font-stretch: 100% !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: var(--hs-ink) !important; font-size: clamp(64px, 22vw, 108px) !important; }
+.num input:focus { border-bottom-color: var(--hs-purple) !important; }
+.step { background: var(--hs-card) !important; color: var(--hs-purple) !important; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.when { background: var(--hs-card) !important; color: var(--hs-ink); }
+.save { background: var(--hs-purple) !important; color: #fff !important; border-radius: 14px !important; font-weight: 600 !important; }
+.save.done { background: var(--hs-card) !important; color: var(--hs-purple) !important; }
+.msg.err { color: var(--hs-red) !important; }
+.figs { background: var(--hs-card); border: 0 !important; border-radius: 14px; padding: 14px 16px !important; }
+.figs b { font-stretch: 100% !important; font-weight: 700 !important; }
+.spark { background: var(--hs-card); border-radius: 14px; margin-top: 10px !important; height: 96px !important; }
+.spark svg { inset: 12px 14px !important; width: calc(100% - 28px) !important; height: calc(100% - 24px) !important; }
+.foot button { color: var(--hs-purple) !important; text-decoration: none !important; font-weight: 600; }
+.auth input { background: var(--hs-card) !important; }
+.auth button { background: var(--hs-purple) !important; color: #fff !important; border-radius: 12px !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
@@ -267,8 +304,8 @@ button { cursor: pointer; }
     let lo = Math.min(...vals) - 0.3, hi = Math.max(...vals) + 0.3;
     const X = x => (x - x0) / 29 * (W - 8) + 4, Y = v => 6 + (hi - v) / (hi - lo) * (H - 12);
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Last 30 days: 7-day average from ${fmt(pts[0].t)} to ${fmt(pts.at(-1).t)} kg` });
-    for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.5, fill: "#fff", opacity: .3 }));
-    svg.append(el("polyline", { points: pts.map(p => `${X(p.x)},${Y(p.t)}`).join(" "), fill: "none", stroke: "#fff", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.5, fill: "var(--hs-2)", opacity: .35 }));
+    svg.append(el("polyline", { points: pts.map(p => `${X(p.x)},${Y(p.t)}`).join(" "), fill: "none", stroke: "var(--hs-purple)", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     const last = pts.at(-1);
     svg.append(el("circle", { cx: X(last.x), cy: Y(last.t), r: 5, fill: "var(--mint)" }));
     box.append(svg);

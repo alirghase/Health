@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
-<meta name="theme-color" content="#eef3f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1613" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -243,6 +243,42 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
 .appnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--nav-track); font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .appnav a { display: block; padding: 9px 0; border-radius: 9px; text-align: center; color: var(--nav-ink); text-decoration: none; }
 .appnav a[aria-current="page"] { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+/* ===== Health design system (shared by Food, Weight and Train) =====
+   Apple's own grouped-list look (HIG): system type, grey grouped background, white rounded groups with no
+   outlines, one accent per section taken from Apple Health: Nutrition green, Body purple, Activity orange. */
+:root {
+  --hs-bg: #f2f2f7; --hs-card: #ffffff; --hs-fill: #e9e9ee; --hs-ink: #000000; --hs-2: #6c6c70; --hs-sep: #d8d8dc;
+  --hs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --hs-green: #248a3d; --hs-purple: #8944ab; --hs-orange: #c93400; --hs-red: #d70015; --hs-blue: #0062cc;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hs-bg: #000000; --hs-card: #1c1c1e; --hs-fill: #2c2c2e; --hs-ink: #ffffff; --hs-2: #98989f; --hs-sep: #38383a;
+    --hs-green: #30d158; --hs-purple: #da8fff; --hs-orange: #ff9f0a; --hs-red: #ff453a; --hs-blue: #0a84ff;
+    color-scheme: dark;
+  }
+}
+.appnav { background: var(--hs-fill) !important; border-radius: 10px !important; padding: 2px !important; font: 600 14px/1 var(--hs-font) !important; }
+.appnav a { padding: 8px 0 !important; border-radius: 8px !important; color: var(--hs-ink) !important; }
+.appnav a[aria-current="page"] { background: var(--hs-card) !important; box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 0 1px rgba(0,0,0,.08) !important; }
+:root, :root:not([data-theme]) {
+  --bg: var(--hs-bg); --surface: var(--hs-card); --sunk: var(--hs-fill); --ink: var(--hs-ink); --muted: var(--hs-2); --line: var(--hs-sep);
+  --accent: var(--hs-green); --accent-ink: #ffffff; --accent-soft: color-mix(in srgb, var(--hs-green) 14%, var(--hs-card)); --warn: var(--hs-orange);
+  --display: var(--hs-font); --body: var(--hs-font); --mono: var(--hs-font); --radius: 12px;
+}
+@media (prefers-color-scheme: dark) { :root { --accent-ink: #000000; } }
+body { font-size: 17px; letter-spacing: -.01em; }
+h1 { font-size: 34px !important; font-weight: 700 !important; font-stretch: 100% !important; letter-spacing: .01em !important; }
+h2 { font-size: 17px !important; font-weight: 600 !important; font-stretch: 100% !important; }
+.big .val, .body-big .val { font-stretch: 100% !important; font-weight: 700 !important; letter-spacing: -.01em !important; }
+.num, .mono { font-variant-numeric: tabular-nums; }
+.summary, .meal, .panel, .tile, .measure, .bhist, .calc, .chips button, .plan .tags b, .qty, .search, .input, .secondary, .iconbtn { border: 0 !important; }
+.tile, .measure, .calc, .search, .input { background: var(--sunk) !important; }
+.iconbtn, .secondary, .chips button { background: var(--sunk) !important; }
+.label { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; }
+.primary { border-radius: 12px !important; font-weight: 600 !important; }
+.pill { font-weight: 600 !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>

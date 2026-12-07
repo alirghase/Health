@@ -8,129 +8,77 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weight">
-<meta name="theme-color" content="#eef3f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1613" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f5c46" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b2f25" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="weight.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
-/* VOICE everyday: a morning habit, calm and quick.
-   IDEA a bathroom scale's readout: one big number you nudge, then step off.
-   PICTURE the readout itself, huge, on a full-width green field, and under it the road from start to goal.
-   COLOUR Protein Log's green leads as a flat field; white paper below; one mint marker for "you are here".
-   TYPE Archivo only: extra-wide heavy for the number, regular for everything else.
-   LAYOUT phone: green readout band fills most of the first screen, finding + chart on white below. Laptop: same, centred at 560px. */
+/* One screen, one job: type this morning's weight and save it. Under it, two numbers and a small line so you know it's working. */
 :root {
-  color-scheme: light dark;
-  --field: light-dark(#0f5c46, #0b2f25);
-  --field-ink: #ffffff;
-  --field-soft: light-dark(rgba(255,255,255,.16), rgba(255,255,255,.10));
-  --field-muted: light-dark(#cfe6dc, #a9c9bc);
+  --field: #0f5c46;
+  --ink: #ffffff;
+  --soft: rgba(255,255,255,.14);
+  --muted: #c4ded3;
   --mint: #8ff0c9;
-  --bg: light-dark(#ffffff, #0f1714);
-  --ink: light-dark(#13211b, #e7efeb);
-  --muted: light-dark(#5d6e66, #93a59c);
-  --rule: light-dark(#e3e9e6, #233029);
-  --accent: light-dark(#0f7a5c, #49cc9f);
-  --warn: light-dark(#a85a12, #e3a25e);
   --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
 }
-:root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { :root { --field: #0b2f25; --muted: #a9c9bc; } }
 * { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font); overflow-x: clip; }
+body { margin: 0; background: var(--field); color: var(--ink); font: 16px/1.45 var(--font); overflow-x: clip; }
 [hidden] { display: none !important; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.wrap { max-width: 560px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
-
-/* The readout */
-.readout { background: var(--field); color: var(--field-ink); padding-top: calc(18px + env(safe-area-inset-top, 0px)); padding-bottom: 28px; }
-.readout :focus-visible { outline-color: var(--mint); }
-.bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.bar-top h1 { margin: 0; font-size: 17px; font-weight: 700; font-stretch: 110%; }
-.bar-top a { color: var(--field-muted); font-size: 15px; text-decoration: none; }
-.bar-top a:hover { color: var(--field-ink); }
-.when { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-top: 26px; font-size: 16px; color: var(--field-muted); }
-.when b { color: var(--field-ink); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.app { max-width: 480px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; padding: calc(18px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+.top { display: flex; justify-content: space-between; align-items: baseline; }
+.top h1 { margin: 0; font-size: 17px; font-weight: 700; }
+.top a { color: var(--muted); font-size: 15px; text-decoration: none; }
+.entry { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
+.when { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 18px; background: var(--soft); font-size: 15px; font-weight: 600; }
 .when svg { width: 12px; height: 12px; }
 .when input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
-.dial { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: 8px; margin-top: 10px; }
-.step { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--field-soft); color: var(--field-ink); font-size: 28px; line-height: 1; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.step:active { background: rgba(255,255,255,.28); }
-.num { display: flex; justify-content: center; align-items: baseline; gap: 6px; }
-.num input { width: 4.3ch; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--field-ink); text-align: right; font-weight: 800; font-stretch: 125%; font-size: clamp(54px, 17.5vw, 104px); line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; }
+.dial { display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px; align-items: center; gap: 6px; margin-top: 18px; }
+.step { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--soft); font-size: 30px; line-height: 1; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.step:active { background: rgba(255,255,255,.3); }
+.num { display: flex; justify-content: center; align-items: baseline; gap: 4px; }
+.num input { width: 4.3ch; background: transparent; border: 0; border-bottom: 2px solid transparent; text-align: right; font-weight: 800; font-stretch: 125%; font-size: clamp(54px, 17.5vw, 96px); line-height: 1.05; letter-spacing: -.035em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; }
 .num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .num input:focus { outline: none; border-bottom-color: var(--mint); }
-.num span { font-size: 22px; font-weight: 600; color: var(--field-muted); }
-.save { display: block; width: 100%; margin-top: 22px; height: 54px; border: 0; border-radius: 27px; background: var(--field-ink); color: #0f5c46; font-size: 17px; font-weight: 700; }
-.save.done { background: var(--field-soft); color: var(--field-ink); }
+.num span { font-size: 20px; font-weight: 600; color: var(--muted); }
+.save { margin-top: 26px; height: 58px; border: 0; border-radius: 29px; background: var(--ink); color: #0f5c46; font-size: 18px; font-weight: 700; }
+.save.done { background: var(--soft); color: var(--ink); }
 .save:disabled { opacity: .7; }
-.msg { margin: 10px 0 0; min-height: 1.5em; font-size: 15px; color: var(--field-muted); text-align: center; }
+.msg { margin: 12px 0 0; min-height: 1.45em; font-size: 15px; color: var(--muted); text-align: center; }
 .msg.err { color: #ffd7a8; }
-
-/* The road from start to goal */
-.road { margin-top: 26px; }
-.road-line { position: relative; height: 4px; border-radius: 2px; background: var(--field-soft); margin: 0 7px; }
-.road-line span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--field-ink); transition: width .5s ease; }
-.road-line i { position: absolute; top: 50%; width: 14px; height: 14px; margin-left: -7px; margin-top: -7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px var(--field); transition: left .5s ease; }
-.road-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 15px; color: var(--field-muted); }
-.road-ends b { color: var(--field-ink); font-weight: 600; }
-
-/* Below the fold: finding, figures, chart, history */
-main { padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
-.finding { margin: 0; font-size: clamp(22px, 6vw, 28px); line-height: 1.15; letter-spacing: -.02em; font-weight: 700; font-stretch: 105%; text-wrap: balance; }
-.verdict { margin: 8px 0 0; color: var(--muted); max-width: 60ch; }
-.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
-.figs div { display: flex; flex-direction: column; }
-.figs b { font-size: 26px; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.figs b small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 2px; }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 16px; border-top: 1px solid var(--soft); }
+.figs b { display: block; font-size: 26px; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.figs b small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
 .figs span { font-size: 14px; color: var(--muted); }
-.chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 34px; }
-.chart-head h2, .hist-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
-.range { display: inline-flex; gap: 2px; }
-.range button { border: 0; background: transparent; border-radius: 16px; padding: 5px 11px; font-size: 14px; color: var(--muted); }
-.range button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.fig { position: relative; height: 240px; margin-top: 10px; touch-action: pan-y; }
-.fig svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.fig text { font-family: var(--font); font-size: 13px; fill: var(--muted); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
-.fig .lbl { fill: var(--ink); font-weight: 700; font-size: 14px; }
-.tip { position: absolute; top: -6px; transform: translateX(-50%); background: var(--ink); color: var(--bg); font-size: 14px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; line-height: 1.35; }
-.chart-note { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
-.hist-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 36px; }
-.hist { list-style: none; margin: 8px 0 0; padding: 0; }
-.hist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--rule); }
-.hist .d { color: var(--muted); }
-.hist .w { font-weight: 700; font-variant-numeric: tabular-nums; }
-.hist .ch { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3.6em; text-align: right; }
-.hist .acts { display: flex; gap: 10px; }
-.hist .acts button { border: 0; background: transparent; padding: 4px 0; font-size: 14px; color: var(--accent); }
-.hist .acts button.armed { color: var(--warn); font-weight: 700; }
-.link { border: 0; background: transparent; color: var(--accent); padding: 8px 0; font-size: 15px; }
-.banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,.14); font-size: 15px; }
-.account { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--muted); }
-.account p { margin: 0 0 10px; }
-.auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
-.auth input { border: 1px solid var(--rule); background: var(--bg); border-radius: 10px; padding: 11px 12px; font-size: 16px; }
-.auth button { border: 0; border-radius: 10px; padding: 0 18px; background: var(--accent); color: #fff; font-weight: 700; }
-@media (max-width: 460px) {
-  .auth { grid-template-columns: minmax(0, 1fr); }
-  .auth button { height: 46px; }
-  .figs b { font-size: 22px; }
-}
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.figs div:last-child { text-align: right; }
+.spark { position: relative; height: 84px; margin-top: 14px; }
+.spark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.spark p { margin: 0; position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); text-align: center; }
+.foot { margin-top: 18px; font-size: 14px; color: var(--muted); text-align: center; }
+.foot button { border: 0; background: transparent; color: var(--ink); text-decoration: underline; padding: 4px; font-size: 14px; }
+.auth { display: grid; gap: 8px; margin-top: 10px; }
+.auth input { border: 0; background: var(--soft); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+.auth input::placeholder { color: var(--muted); }
+.auth button { height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: #0f5c46; font-weight: 700; text-decoration: none; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
 <body>
-<header class="readout">
-  <div class="wrap">
-    <div class="bar-top"><h1>Weight</h1><a href="./">Protein Log</a></div>
-    <label class="when"><span><b id="whenDay">Today</b> <span id="whenDate"></span></span>
+<div class="app">
+  <header class="top"><h1>Weight</h1><a href="./">Protein Log</a></header>
+
+  <main class="entry">
+    <label class="when"><span id="when">Today</span>
       <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <input type="date" id="date" aria-label="Change the date of this weigh-in">
     </label>
@@ -141,32 +89,18 @@ main { padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom
     </div>
     <button class="save" type="button" id="save">Save</button>
     <p class="msg" id="msg" role="status"></p>
-    <div class="road" id="road">
-      <div class="road-line" role="img" id="bar"><span id="barFill"></span><i id="barDot"></i></div>
-      <div class="road-ends"><span id="barStart"></span><span id="barGoal"></span></div>
+  </main>
+
+  <section aria-label="Progress">
+    <div class="figs">
+      <div><b id="avg">–</b><span>7-day average</span></div>
+      <div><b id="left">–</b><span id="leftSub">to go</span></div>
     </div>
-    <p class="banner" id="banner" hidden></p>
-  </div>
-</header>
+    <div class="spark" id="spark"></div>
+  </section>
 
-<main class="wrap">
-  <h2 class="finding" id="finding"></h2>
-  <p class="verdict" id="verdict"></p>
-  <div class="figs">
-    <div><b id="tTrend">–</b><span>7-day average</span></div>
-    <div><b id="tRate">–</b><span>per week</span></div>
-    <div><b id="tLeft">–</b><span id="tLeftSub">to go</span></div>
-  </div>
-
-  <div class="chart-head"><h2 id="chartTitle">Last 90 days</h2><div class="range" id="range"></div></div>
-  <div class="fig" id="chart"></div>
-  <p class="chart-note" id="chartNote">Dots are single mornings, which swing up to a kilo with water and salt. The line is the 7-day average: that's the one to watch.</p>
-
-  <div class="hist-head"><h2>Weigh-ins</h2><button class="link" type="button" id="more" hidden>Show all</button></div>
-  <ul class="hist" id="hist"></ul>
-
-  <section class="account" id="account" aria-label="Account"></section>
-</main>
+  <footer class="foot" id="foot"></footer>
+</div>
 
 <script>
 (() => {
@@ -282,190 +216,65 @@ main { padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom
   const goal = () => state.targetKg > 0 ? state.targetKg : GOAL_DEFAULT;
 
 
-  const EXAMPLE_PACE = 0.7;   // kg a week, for the example line before there are weigh-ins
-
   // ---- render ----
-  function render() { renderLog(); renderStats(); renderChart(); renderHist(); }
+  function render() { renderLog(); renderProgress(); }
 
   function renderLog() {
     const d = state.date, t = todayStr();
     $("date").value = d; $("date").max = t;
-    $("whenDay").textContent = d === t ? "Today" : d === shift(t, -1) ? "Yesterday" : toDate(d).toLocaleDateString("en-GB", { weekday: "long" });
-    $("whenDate").textContent = toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+    const long = toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    $("when").textContent = d === t ? `Today, ${long}` : d === shift(t, -1) ? `Yesterday, ${long}` : toDate(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
     const have = Number(state.body[d]?.weight) > 0 ? Number(state.body[d].weight) : null;
     if (!state.dirty) {
       // Start from that day's weigh-in, or the latest one before it, so most mornings are a nudge and Save.
       const prev = series().filter(p => p.date <= d).at(-1);
       $("kg").value = fmt(have ?? prev?.v ?? START_DEFAULT);
     }
-    const btn = $("save");
-    const same = have != null && Number($("kg").value) === have;
-    btn.textContent = same ? `Saved for ${pretty(d).toLowerCase()}` : have != null ? `Update to ${fmt(Number($("kg").value) || 0)} kg` : `Save ${fmt(Number($("kg").value) || 0)} kg`;
+    const v = Number($("kg").value) || 0, btn = $("save");
+    const same = have != null && v === have;
+    btn.textContent = same ? "Saved" : have != null ? `Update to ${fmt(v)} kg` : `Save ${fmt(v)} kg`;
     btn.classList.toggle("done", same);
   }
 
-  function renderStats() {
+  function renderProgress() {
     const s = trendOf(series()), g = goal();
-    const start = s.length ? s[0].v : START_DEFAULT;
     const now = s.length ? s.at(-1).t : null;
-    const rate = rateOf(s);
-    const left = (now ?? start) - g;
+    const left = (now ?? START_DEFAULT) - g;
     const unit = v => [v, el("small", {}, "kg")];
-    $("tTrend").replaceChildren(...(now != null ? unit(fmt(now)) : ["–"]));
-    $("tRate").replaceChildren(...(rate != null ? unit(signed(rate)) : ["–"]));
-    $("tLeft").replaceChildren(...(left > 0 ? unit(fmt(left)) : ["0"]));
-    $("tLeftSub").textContent = `to go to ${fmt(g)}`;
-
-    const pct = now != null && start > g ? Math.min(100, Math.max(0, (start - now) / (start - g) * 100)) : 0;
-    $("barFill").style.width = pct + "%";
-    $("barDot").style.left = pct + "%";
-    $("bar").setAttribute("aria-label", `${Math.round(pct)}% of the way from ${fmt(start)} to ${fmt(g)} kg`);
-    $("barStart").replaceChildren("Start ", el("b", {}, fmt(start)));
-    $("barGoal").replaceChildren("Goal ", el("b", {}, fmt(g)));
-
-    let f, v;
-    const lost = now != null ? start - now : 0;
-    if (!s.length) {
-      f = `${fmt(start - g)} kg between you and ${fmt(g)}`;
-      v = "Weigh in each morning after the toilet, before food or drink. After 5 mornings you'll see your real pace and a finish date.";
-    } else if (left <= 0) {
-      f = `You've reached ${fmt(g)} kg`;
-      v = "Hold here for a few weeks before deciding what's next.";
-    } else if (rate == null) {
-      f = lost >= 0.1 ? `Down ${fmt(lost)} kg so far` : `Started at ${fmt(start)} kg`;
-      v = "Keep weighing in daily. After 5 weigh-ins over 10 days you'll see your pace and a finish date.";
-    } else if (rate >= -0.05) {
-      f = `Holding at ${fmt(now)} kg for 3 weeks`;
-      v = "If that holds another week, trim about 200 kcal a day or add 2,000 steps.";
-    } else {
-      const weeks = left / -rate, eta = new Date(); eta.setDate(eta.getDate() + Math.round(weeks * 7));
-      const when = eta.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: eta.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
-      const pctBw = -rate / now * 100;
-      f = `Down ${fmt(lost)} kg, losing ${fmt(-rate)} kg a week`;
-      v = `At this pace you reach ${fmt(g)} kg around ${when}. ` + (pctBw > 1.2 ? "That's faster than 1% of body weight a week, so eat a little more on training days to protect muscle."
-        : pctBw < 0.4 ? "Slow but steady. A small extra cut would speed it up." : "A good pace for keeping muscle.");
-    }
-    $("finding").textContent = f;
-    $("verdict").textContent = v;
+    $("avg").replaceChildren(...(now != null ? unit(fmt(now)) : ["–"]));
+    $("left").replaceChildren(...(left > 0 ? unit(fmt(left)) : ["Done"]));
+    $("leftSub").textContent = `to go to ${fmt(g)}`;
+    if (sparkObs) sparkObs.disconnect();
+    sparkObs = new ResizeObserver(() => drawSpark(s, g));
+    sparkObs.observe($("spark"));
   }
 
-  let chartObs = null;
-  function renderChart() {
-    const seg = $("range"); seg.replaceChildren();
-    for (const [id, name] of [["30", "30 days"], ["90", "90 days"], ["all", "All"]])
-      seg.append(el("button", { type: "button", "aria-pressed": String(state.range === id), onclick: () => { state.range = id; try { localStorage.setItem(RANGE_KEY, id); } catch {} renderChart(); } }, name));
-    const all = trendOf(series());
-    $("chartTitle").textContent = !all.length ? "How the line could look" : state.range === "all" ? "All weigh-ins" : `Last ${state.range} days`;
-    seg.hidden = !all.length;
-    $("chartNote").textContent = all.length
-      ? "Dots are single mornings, which swing up to a kilo with water and salt. The line is the 7-day average: that's the one to watch."
-      : `Example only: ${EXAMPLE_PACE} kg a week from ${fmt(START_DEFAULT)} kg. Your own line replaces it from your first weigh-in.`;
-    const box = $("chart");
-    if (chartObs) chartObs.disconnect();
-    chartObs = new ResizeObserver(() => drawChart(box, all));
-    chartObs.observe(box);
-  }
-
-  function drawChart(box, all) {
-    box.replaceChildren();
-    const W = box.clientWidth, H = box.clientHeight, g = goal();
+  // Last 30 days: the 7-day average as a white line, single mornings as faint dots.
+  let sparkObs = null;
+  function drawSpark(all, g) {
+    const box = $("spark"); box.replaceChildren();
+    const today = dayNo(todayStr()), x0 = today - 29;
+    const pts = all.filter(p => p.x >= x0);
+    if (pts.length < 2) { box.append(el("p", {}, "Your last 30 days show here after a couple of weigh-ins.")); return; }
+    const W = box.clientWidth, H = box.clientHeight;
     if (!W || !H) return;
-    const today = dayNo(todayStr());
-    let pts, x0, x1, example = false;
-    if (!all.length) {
-      // Example: a straight line at EXAMPLE_PACE from today down to the goal.
-      example = true;
-      const weeks = Math.ceil((START_DEFAULT - g) / EXAMPLE_PACE);
-      x0 = today; x1 = today + weeks * 7;
-      pts = [...Array(weeks + 1)].map((_, i) => ({ x: today + i * 7, v: null, t: Math.max(g, START_DEFAULT - i * EXAMPLE_PACE), date: null }));
-    } else {
-      x1 = today;
-      // Start at the first weigh-in in range, so the line fills the width instead of sitting in a corner.
-      x0 = Math.max(state.range === "all" ? -Infinity : today - Number(state.range) + 1, Math.min(all[0].x, today - 13));
-      pts = all.filter(p => p.x >= x0);
-    }
-    const L = 30, R = 46, T = 16, B = 26;
-    // The goal joins the scale only when it's within 3 kg; further off it would flatten the line (the bar up top shows it).
-    const data = pts.flatMap(p => [p.v, p.t]).filter(v => v != null);
-    const showGoal = example || Math.min(...data) - g <= 3;
-    const vals = showGoal ? [...data, g] : data;
-    let lo = Math.floor(Math.min(...vals) - 0.5), hi = Math.ceil(Math.max(...vals) + 0.5);
-    if (hi - lo < 4) { const m = (hi + lo) / 2; lo = Math.floor(m - 2); hi = Math.ceil(m + 2); }
-    const X = x => L + (x - x0) / Math.max(1, x1 - x0) * (W - L - R);
-    const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": example ? `Example line from ${fmt(START_DEFAULT)} to ${fmt(g)} kg` : `Weight chart: 7-day average ${fmt(all.at(-1).t)} kg, goal ${fmt(g)} kg` });
-
-    const stepY = hi - lo > 12 ? 4 : hi - lo > 6 ? 2 : 1;
-    for (let v = Math.ceil(lo / stepY) * stepY; v <= hi; v += stepY) {
-      svg.append(el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--rule)", "stroke-width": 1 }),
-        el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, String(v)));
-    }
-    const span = x1 - x0, fit = Math.max(2, Math.floor((W - L - R) / 70));
-    const every = Math.max(7, Math.ceil(span / fit / 7) * 7);
-    for (let x = x1; x >= x0; x -= every) {
-      const d = new Date(x * 864e5 + 12 * 36e5);
-      svg.append(el("text", { x: X(x), y: H - 6, "text-anchor": x === x1 ? "end" : "middle" }, d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })));
-    }
-    // The gap still to close: tinted between the line and the goal.
-    const line = pts.map(p => `${X(p.x)},${Y(p.t)}`);
-    const floor = showGoal ? Y(g) : H - B;
-    if (pts.length > 1) svg.append(el("path", { d: `M${line.join("L")}L${X(pts.at(-1).x)},${floor}L${X(pts[0].x)},${floor}Z`, fill: "var(--accent)", opacity: .1 }));
-    if (showGoal) svg.append(el("line", { x1: L, x2: W - R, y1: Y(g), y2: Y(g), stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "3 4" }),
-      el("text", { class: "lbl", x: W - R + 6, y: Y(g) + 5 }, fmt(g)));
-    for (const p of pts) if (p.v != null) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: pts.length > 60 ? 2.5 : 3.5, fill: "var(--muted)", opacity: .45 }));
-    if (pts.length > 1) svg.append(el("polyline", { points: line.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": example ? "6 6" : null }));
-    const last = example ? pts[0] : pts.at(-1);
-    if (last) svg.append(el("circle", { cx: X(last.x), cy: Y(last.t), r: 5, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2 }),
-      el("text", { class: "lbl", x: example ? X(last.x) + 10 : W - R + 6, y: Y(last.t) + (example ? -8 : 5) }, fmt(last.t)));
+    const vals = pts.flatMap(p => [p.v, p.t]);
+    let lo = Math.min(...vals) - 0.3, hi = Math.max(...vals) + 0.3;
+    const X = x => (x - x0) / 29 * (W - 8) + 4, Y = v => 6 + (hi - v) / (hi - lo) * (H - 12);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Last 30 days: 7-day average from ${fmt(pts[0].t)} to ${fmt(pts.at(-1).t)} kg` });
+    for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.5, fill: "#fff", opacity: .3 }));
+    svg.append(el("polyline", { points: pts.map(p => `${X(p.x)},${Y(p.t)}`).join(" "), fill: "none", stroke: "#fff", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    const last = pts.at(-1);
+    svg.append(el("circle", { cx: X(last.x), cy: Y(last.t), r: 5, fill: "var(--mint)" }));
     box.append(svg);
-    if (example || !pts.length) return;
-
-    // Touch or hover: the nearest weigh-in and its 7-day average.
-    const hair = el("line", { y1: T, y2: H - B, stroke: "var(--ink)", opacity: .3, visibility: "hidden" });
-    const hl = el("circle", { r: 5, fill: "var(--accent)", stroke: "var(--bg)", "stroke-width": 2, visibility: "hidden" });
-    svg.append(hair, hl);
-    const tip = el("div", { class: "tip", hidden: true });
-    box.append(tip);
-    const show = e => {
-      const r = svg.getBoundingClientRect(), sx = e.clientX - r.left;
-      let best = pts[0]; for (const p of pts) if (Math.abs(X(p.x) - sx) < Math.abs(X(best.x) - sx)) best = p;
-      for (const n of [hair]) { n.setAttribute("x1", X(best.x)); n.setAttribute("x2", X(best.x)); n.setAttribute("visibility", "visible"); }
-      hl.setAttribute("cx", X(best.x)); hl.setAttribute("cy", Y(best.t)); hl.setAttribute("visibility", "visible");
-      tip.replaceChildren(el("b", {}, pretty(best.date, true)), el("br"), `${fmt(best.v)} kg, average ${fmt(best.t)}`);
-      tip.hidden = false;
-      tip.style.left = Math.min(W - tip.offsetWidth / 2, Math.max(tip.offsetWidth / 2, X(best.x))) + "px";
-    };
-    svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
-    svg.addEventListener("pointerleave", () => { hair.setAttribute("visibility", "hidden"); hl.setAttribute("visibility", "hidden"); tip.hidden = true; });
-  }
-
-  let armed = null;
-  function renderHist() {
-    const s = series().reverse(), ul = $("hist"); ul.replaceChildren();
-    if (!s.length) { ul.append(el("li", {}, el("span", { class: "d" }, "Your weigh-ins will be listed here."))); $("more").hidden = true; return; }
-    const shown = state.showAll ? s : s.slice(0, 10);
-    shown.forEach((p, i) => {
-      const prev = s[i + 1];
-      ul.append(el("li", {},
-        el("span", { class: "d" }, pretty(p.date, true)),
-        el("span", { class: "w" }, `${fmt(p.v)} kg`),
-        el("span", { class: "ch" }, prev ? signed(p.v - prev.v) : ""),
-        el("span", { class: "acts" },
-          el("button", { type: "button", onclick: () => { state.date = p.date; state.dirty = false; armed = null; $("msg").textContent = ""; render(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, "Edit"),
-          el("button", { type: "button", class: armed === p.date ? "armed" : null, onclick: async () => {
-            if (armed !== p.date) { armed = p.date; renderHist(); return; }
-            armed = null; const r = await persist(p.date, null); afterSave(r, `Deleted ${pretty(p.date).toLowerCase()}'s weigh-in`);
-          } }, armed === p.date ? "Delete?" : "Delete"))));
-    });
-    $("more").hidden = s.length <= 10 || state.showAll;
   }
 
   function afterSave(result, text) {
     state.dirty = false;
     const msg = $("msg");
     msg.className = "msg" + (result === "queued" ? " err" : "");
-    msg.textContent = result === "queued" ? `${text}. No signal: it's kept on this phone and uploads next time.` : result === "local" ? `${text} on this phone. Sign in below to back it up.` : `${text}.`;
-    render(); renderBanner();
+    msg.textContent = result === "queued" ? `${text}. No signal: it uploads next time.` : result === "local" ? `${text} on this phone.` : `${text}.`;
+    render();
   }
 
   // ---- input ----
@@ -484,63 +293,52 @@ main { padding-top: 28px; padding-bottom: calc(40px + env(safe-area-inset-bottom
     for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $(id).addEventListener(ev, stop);
     $(id).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nudge(d); } });
   }
-  kgIn.addEventListener("input", () => { state.dirty = true; renderLog(); });
+  kgIn.addEventListener("input", () => { state.dirty = true; $("msg").textContent = ""; renderLog(); });
   kgIn.addEventListener("focus", () => kgIn.select());
   kgIn.addEventListener("keydown", e => { if (e.key === "Enter") { kgIn.blur(); $("save").click(); } });
   $("date").addEventListener("change", e => { const v = e.target.value; if (v && v <= todayStr()) { state.date = v; state.dirty = false; $("msg").textContent = ""; renderLog(); } });
   let confirmJump = false;
   $("save").addEventListener("click", async () => {
     const v = Math.round(Number(kgIn.value) * 10) / 10, msg = $("msg");
-    if (!(v >= 30 && v <= 300)) { msg.className = "msg err"; msg.textContent = "Type your weight in kg, between 30 and 300."; return; }
+    if (!(v >= 30 && v <= 300)) { msg.className = "msg err"; msg.textContent = "Type your weight in kg."; return; }
     const before = series().filter(p => p.date < state.date).at(-1);
-    if (before && Math.abs(v - before.v) > 4 && !confirmJump) { confirmJump = true; msg.className = "msg err"; msg.textContent = `That's ${signed(v - before.v)} kg on your last weigh-in. Tap Save again if it's right.`; return; }
+    if (before && Math.abs(v - before.v) > 4 && !confirmJump) { confirmJump = true; msg.className = "msg err"; msg.textContent = `That's ${signed(v - before.v)} kg on last time. Tap again if it's right.`; return; }
     confirmJump = false;
     $("save").disabled = true;
     const r = await persist(state.date, v);
     $("save").disabled = false;
-    afterSave(r, `Saved ${fmt(v)} kg for ${pretty(state.date).toLowerCase()}`);
+    afterSave(r, `Saved ${fmt(v)} kg`);
   });
-  $("more").addEventListener("click", () => { state.showAll = true; renderHist(); });
 
-  // ---- account ----
-  function renderBanner() {
-    const n = user ? Object.keys(readJSON(PENDING, {})).length : 0;
-    $("banner").hidden = !n;
-    $("banner").textContent = n ? `${n} weigh-in${n === 1 ? "" : "s"} waiting to upload. They'll go up when you have signal.` : "";
-  }
-  function renderAccount() {
-    const box = $("account"); box.replaceChildren();
-    if (user) {
-      box.append(el("p", {}, `Signed in as ${user.email}. Weigh-ins sync with Protein Log.`),
-        el("button", { class: "link", type: "button", onclick: () => sb.auth.signOut() }, "Sign out"));
-      return;
-    }
-    if (!sb) { box.append(el("p", {}, "Online saving couldn't load, so weigh-ins save on this phone for now. Reload when you have signal.")); return; }
-    const msg = el("p", { class: "msg", role: "status", style: "text-align:left;color:var(--warn)" });
-    const form = el("form", { class: "auth" },
+  // ---- account: one line at the bottom ----
+  function renderFoot() {
+    const box = $("foot"); box.replaceChildren();
+    if (user) { box.append(`Synced with Protein Log as ${user.email}`); return; }
+    if (!sb) { box.append("Saving on this phone (offline)."); return; }
+    const open = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; } }, "Sign in to sync with Protein Log");
+    const msg = el("span", {});
+    const form = el("form", { class: "auth", hidden: true },
       el("input", { name: "email", type: "email", autocomplete: "username", placeholder: "Email", "aria-label": "Email", required: true }),
       el("input", { name: "password", type: "password", autocomplete: "current-password", placeholder: "Password", "aria-label": "Password", required: true }),
-      el("button", { type: "submit" }, "Sign in"));
+      el("button", { type: "submit" }, "Sign in"), msg);
     form.addEventListener("submit", async e => {
       e.preventDefault();
       msg.textContent = "Signing in…";
       const { error } = await sb.auth.signInWithPassword({ email: form.elements.email.value.trim(), password: form.elements.password.value });
-      msg.textContent = !error ? "" : error.code === "invalid_credentials" ? "Wrong email or password." : (error.message || "Couldn't sign in. Check your signal and try again.");
+      msg.textContent = !error ? "" : error.code === "invalid_credentials" ? "Wrong email or password." : (error.message || "Couldn't sign in. Check your signal.");
     });
-    box.append(el("p", {}, "Sign in with your Protein Log account to back up your weigh-ins and see them there too."), form, msg);
+    box.append("Saved on this phone. ", open, form);
   }
 
   async function start(u) {
     user = u;
-    renderAccount();
+    renderFoot();
     try { await load(); }
-    catch {
-      $("banner").hidden = false; $("banner").textContent = "Couldn't load your weigh-ins. Saving still works and uploads when you have signal.";
-      for (const [d, kg] of Object.entries(readJSON(PENDING, {}))) setLocal(d, kg);
-    }
-    render(); renderBanner();
+    catch { for (const [d, kg] of Object.entries(readJSON(PENDING, {}))) setLocal(d, kg); }
+    render();
     flushPending();
   }
+  function renderBanner() {}
   let current;
   render();
   if (sb) {

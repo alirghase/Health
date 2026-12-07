@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Train</title>
+<meta name="description" content="Eight moves to your max, three days a week: push-ups, squats, lunges, bridges and four holds.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Health">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* Train: four moves, one all-out set each, beat your best. Same Apple-style system as Food and Weight; orange is Train's colour. */
+:root {
+  --bg: #f2f2f7; --card: #ffffff; --fill: #e9e9ee; --ink: #000000; --muted: #6c6c70; --sep: #d8d8dc;
+  --accent: #c93400; --good: #248a3d; --red: #d70015;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000000; --card: #1c1c1e; --fill: #2c2c2e; --ink: #ffffff; --muted: #98989f; --sep: #38383a; --accent: #ff9f0a; --good: #30d158; --red: #ff453a; color-scheme: dark; }
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.4 var(--font); letter-spacing: -.01em; overflow-x: clip; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.appnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 10px; background: var(--fill); font: 600 14px/1 var(--font); }
+.appnav a { display: block; padding: 8px 0; border-radius: 8px; text-align: center; color: var(--ink); text-decoration: none; }
+.appnav a[aria-current="page"] { background: var(--card); box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 0 1px rgba(0,0,0,.08); }
+h1 { margin: 6px 0 0; font-size: 34px; font-weight: 700; letter-spacing: .01em; line-height: 1.1; }
+.lead { margin: 0; color: var(--muted); font-size: 15px; }
+h2 { margin: 10px 4px 0; font-size: 13px; font-weight: 400; color: var(--muted); }
+.group { background: var(--card); border-radius: 12px; overflow: hidden; }
+.move { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; }
+.move + .move { border-top: 0.5px solid var(--sep); }
+.move b { font-weight: 600; }
+.move .sub { grid-column: 1; font-size: 13px; color: var(--muted); }
+.move .sub .beat { color: var(--good); font-weight: 600; }
+.entry { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: 8px; }
+.entry input { width: 76px; height: 44px; border: 0; border-radius: 10px; background: var(--fill); text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.entry input::-webkit-outer-spin-button, .entry input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.entry input:focus { outline: 2px solid var(--accent); }
+.entry .unit { font-size: 15px; color: var(--muted); width: 1.4em; }
+.timer { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; }
+.timer svg { width: 18px; height: 18px; }
+.timer.on { background: var(--red); }
+.save { height: 52px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; margin-top: 4px; }
+.save:disabled { opacity: .5; }
+.msg { margin: 0; min-height: 1.4em; text-align: center; font-size: 15px; color: var(--muted); }
+.msg.err { color: var(--red); }
+.hist .move { grid-template-columns: minmax(0, 1fr) auto; }
+.hist .vals { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 15px; text-align: right; }
+.hist .vals .pb { color: var(--good); font-weight: 600; }
+.how { font-size: 15px; color: var(--muted); padding: 12px 16px; }
+.how p { margin: 0 0 6px; }
+.how p:last-child { margin: 0; }
+.foot { text-align: center; font-size: 14px; color: var(--muted); }
+.foot button { border: 0; background: transparent; color: var(--accent); font-weight: 600; padding: 4px; font-size: 14px; }
+.auth { display: grid; gap: 8px; margin-top: 10px; }
+.auth input { border: 0; background: var(--card); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+.auth button { height: 46px; border-radius: 12px; background: var(--accent); color: #fff; }
+.old { text-align: center; font-size: 14px; }
+.old a { color: var(--muted); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="appnav" aria-label="App"><a href="./">Food</a><a href="weight.html">Weight</a><a href="train.html" aria-current="page">Train</a></nav>
+  <h1>Train</h1>
+  <p class="lead" id="lead">Monday, Wednesday and Friday: one all-out set of each move. Beat last time.</p>
+
+  <h2 id="todayTitle">Today</h2>
+  <div class="group" id="moves"></div>
+  <button class="save" type="button" id="save">Save workout</button>
+  <p class="msg" id="msg" role="status"></p>
+
+  <h2>Recent</h2>
+  <div class="group hist" id="hist"></div>
+
+  <h2>How it works</h2>
+  <div class="group how">
+    <p>Do each move once, as many good reps (or seconds) as you can, then rest about 90 seconds before the next. About 25 minutes.</p>
+    <p>Stop when your form breaks: hips sagging, knees caving, or a rep you'd be embarrassed to count.</p>
+    <p>Next time, try for one more rep or five more seconds. Walk your 10,000 steps on the other days.</p>
+  </div>
+
+  <footer class="foot" id="foot"></footer>
+  <p class="old"><a href="../gym-plan/">Old plan and history</a></p>
+</div>
+
+<script>
+(() => {
+  // The four moves. Reps for push-ups and squats; seconds for the plank and wall sit.
+  const MOVES = [
+    { id: "push-up", name: "Push-ups", unit: "reps", cue: "Chest to a fist off the floor, body straight" },
+    { id: "squat", name: "Squats", unit: "reps", cue: "Thighs to parallel, heels down" },
+    { id: "lunge", name: "Reverse lunges", unit: "reps", cue: "Each leg. Back knee just off the floor" },
+    { id: "bridge", name: "Glute bridges", unit: "reps", cue: "Squeeze at the top for a second" },
+    { id: "plank", name: "Plank", unit: "s", cue: "On elbows, body in one straight line" },
+    { id: "side-plank", name: "Side plank", unit: "s", cue: "Each side. Hips up, elbow under shoulder" },
+    { id: "superman", name: "Superman hold", unit: "s", cue: "Face down, arms and legs lifted" },
+    { id: "wall-sit", name: "Wall sit", unit: "s", cue: "Back flat on the wall, knees at 90°" },
+  ];
+  const DAYS = [1, 3, 5];   // Mon, Wed, Fri
+  const SESSION = "max";    // rows in the Gym Plan workouts table: id = date_max
+  const LOCAL = "train:v1";
+  const SUPABASE_URL = "https://dbcuhiaggjdyeljawtxh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_F-6NUIGGX-TEtDJo8aloRw_f-s_zwcm";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
+
+  const $ = id => document.getElementById(id);
+  const z = n => String(n).padStart(2, "0");
+  const todayStr = (d = new Date()) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+  const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const pretty = s => { const t = todayStr(), y = todayStr(new Date(Date.now() - 864e5)); return s === t ? "Today" : s === y ? "Yesterday" : toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
+  const show = (m, v) => v == null ? "–" : m.unit === "s" ? (v >= 60 ? `${Math.floor(v / 60)}:${z(v % 60)}` : `${v} s`) : String(v);
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); }
+    for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+    return n;
+  }
+
+  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
+  const must = ({ data, error }) => { if (error) throw error; return data; };
+  let user = null;
+  let sessions = [];   // { date, vals: { moveId: number } }, newest last
+  let oldBest = {};    // best push-ups and squats from the old ladder plan, so your first target isn't blank
+  const draft = {};    // what's typed today, kept if you switch tabs
+
+  // ---- load and save ----
+  function valOf(entries, m) { const r = entries?.[m.id]?.[0]; const v = Number(r?.reps ?? r?.secs); return v > 0 ? v : null; }
+  async function load() {
+    if (user) {
+      const rows = must(await sb.from("workouts").select("date,session,entries").order("date"));
+      sessions = rows.filter(r => r.session === SESSION).map(r => ({ date: r.date, vals: Object.fromEntries(MOVES.map(m => [m.id, valOf(r.entries, m)])) }));
+      // Old ladder sessions: the best single set of plain push-ups and bodyweight squats.
+      oldBest = {};
+      for (const r of rows.filter(r => r.session === "strength")) {
+        for (const [slot, rung] of [["push", "push-up"], ["squat", "squat"]]) {
+          for (const s of r.entries?.[slot] || []) if (s.rung === rung && s.reps > (oldBest[rung] || 0)) oldBest[rung] = s.reps;
+        }
+      }
+    } else {
+      try { const v = JSON.parse(localStorage.getItem(LOCAL) || "[]"); sessions = Array.isArray(v) ? v : []; } catch { sessions = []; }
+    }
+    sessions.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  async function saveToday(vals) {
+    const date = todayStr();
+    sessions = [...sessions.filter(s => s.date !== date), { date, vals }].sort((a, b) => a.date.localeCompare(b.date));
+    if (!user) { try { localStorage.setItem(LOCAL, JSON.stringify(sessions)); } catch {} return "local"; }
+    const entries = Object.fromEntries(MOVES.filter(m => vals[m.id] != null).map(m => [m.id, [m.unit === "s" ? { secs: vals[m.id] } : { reps: vals[m.id] }]]));
+    must(await sb.from("workouts").upsert({ user_id: user.id, id: `${date}_${SESSION}`, date, session: SESSION, entries, saved_at: Date.now() }, { onConflict: "user_id,id" }));
+    return "online";
+  }
+
+  // ---- numbers ----
+  const before = date => sessions.filter(s => s.date < date);
+  const bestOf = (m, list) => { const vs = list.map(s => s.vals[m.id]).filter(v => v != null); if (oldBest[m.id]) vs.push(oldBest[m.id]); return vs.length ? Math.max(...vs) : null; };
+  const lastOf = (m, list) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].vals[m.id] != null) return list[i].vals[m.id]; return null; };
+
+  // ---- render ----
+  function render() {
+    const t = todayStr(), wd = new Date().getDay(), prev = before(t), done = sessions.find(s => s.date === t);
+    const lastDate = prev.at(-1)?.date;
+    $("todayTitle").textContent = done ? "Today, saved" : DAYS.includes(wd) ? "Today is a training day" : `Today is a walking day${lastDate ? `. Last workout: ${pretty(lastDate).toLowerCase()}` : ""}`;
+    const box = $("moves"); box.replaceChildren();
+    for (const m of MOVES) {
+      const best = bestOf(m, prev), last = lastOf(m, prev), beatBy = m.unit === "s" ? 5 : 1;
+      const target = best != null ? best + beatBy : null;
+      const val = draft[m.id] ?? done?.vals[m.id] ?? "";
+      const input = el("input", { type: "number", inputmode: "numeric", min: "0", max: "3600", value: val === "" ? "" : String(val), placeholder: target != null ? String(target) : "0", "aria-label": `${m.name}, ${m.unit === "s" ? "seconds" : "reps"}`, id: `in-${m.id}` });
+      input.addEventListener("input", () => { draft[m.id] = input.value; $("msg").textContent = ""; });
+      const sub = el("span", { class: "sub" });
+      if (best == null) sub.append(m.cue);
+      else sub.append(`Best ${show(m, best)}${last != null && last !== best ? ` · last ${show(m, last)}` : ""} · `, el("span", { class: "beat" }, `beat it: ${show(m, target)}`));
+      const entry = el("span", { class: "entry" }, input, el("span", { class: "unit" }, m.unit === "s" ? "s" : ""));
+      if (m.unit === "s") entry.append(timerBtn(m, input));
+      box.append(el("div", { class: "move" }, el("b", {}, m.name), entry, sub));
+    }
+    $("save").textContent = done ? "Update today's workout" : "Save workout";
+    renderHist();
+  }
+
+  // Holds: tap play to count up, tap stop to put the seconds in the box.
+  let running = null;
+  function timerBtn(m, input) {
+    const play = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    const stop = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+    const b = el("button", { type: "button", class: "timer", "aria-label": `Time the ${m.name.toLowerCase()}` });
+    b.innerHTML = play;
+    b.addEventListener("click", () => {
+      if (running && running.id === m.id) {
+        clearInterval(running.tick); running = null; b.classList.remove("on"); b.innerHTML = play;
+        draft[m.id] = input.value; if (navigator.vibrate) navigator.vibrate(30); return;
+      }
+      if (running) return;
+      const t0 = Date.now(); input.value = "0"; b.classList.add("on"); b.innerHTML = stop; b.setAttribute("aria-label", "Stop the timer");
+      running = { id: m.id, tick: setInterval(() => { input.value = String(Math.floor((Date.now() - t0) / 1000)); }, 250) };
+    });
+    return b;
+  }
+
+  function renderHist() {
+    const box = $("hist"); box.replaceChildren();
+    const list = sessions.slice(-6).reverse();
+    if (!list.length) { box.append(el("div", { class: "move" }, el("span", { class: "sub" }, "Your workouts will be listed here."))); return; }
+    for (const s of list) {
+      const earlier = before(s.date);
+      const n = MOVES.filter(m => s.vals[m.id] != null).length;
+      const pbs = MOVES.filter(m => { const v = s.vals[m.id], b = bestOf(m, earlier); return v != null && b != null && v > b; }).length;
+      const vals = el("span", { class: "vals" }, `${n} move${n === 1 ? "" : "s"}`, pbs ? ", " : "", pbs ? el("span", { class: "pb" }, `${pbs} new best${pbs === 1 ? "" : "s"}`) : null);
+      box.append(el("div", { class: "move" }, el("span", {}, pretty(s.date)), vals));
+    }
+  }
+
+  $("save").addEventListener("click", async () => {
+    const vals = {}, msg = $("msg");
+    for (const m of MOVES) { const v = Math.round(Number($(`in-${m.id}`).value)); vals[m.id] = v > 0 ? v : null; }
+    if (MOVES.every(m => vals[m.id] == null)) { msg.className = "msg err"; msg.textContent = "Type at least one number first."; return; }
+    const prev = before(todayStr());
+    const beaten = MOVES.filter(m => { const b = bestOf(m, prev); return vals[m.id] != null && b != null && vals[m.id] > b; }).map(m => m.name.toLowerCase());
+    $("save").disabled = true;
+    try {
+      const r = await saveToday(vals);
+      for (const k of Object.keys(draft)) delete draft[k];
+      msg.className = "msg";
+      msg.textContent = (beaten.length ? `New best on ${beaten.join(" and ")}. ` : "Saved. ") + (r === "local" ? "Kept on this phone." : "");
+    } catch { msg.className = "msg err"; msg.textContent = "Couldn't save. Check your signal and tap Save again."; }
+    $("save").disabled = false;
+    render();
+  });
+
+  function renderFoot() {
+    const box = $("foot"); box.replaceChildren();
+    if (user) { box.append(`Synced as ${user.email}`); return; }
+    if (!sb) { box.append("Saving on this phone (offline)."); return; }
+    const msg = el("span", {});
+    const form = el("form", { class: "auth", hidden: true },
+      el("input", { name: "email", type: "email", autocomplete: "username", placeholder: "Email", "aria-label": "Email", required: true }),
+      el("input", { name: "password", type: "password", autocomplete: "current-password", placeholder: "Password", "aria-label": "Password", required: true }),
+      el("button", { type: "submit" }, "Sign in"), msg);
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); msg.textContent = "Signing in…";
+      const { error } = await sb.auth.signInWithPassword({ email: form.elements.email.value.trim(), password: form.elements.password.value });
+      msg.textContent = !error ? "" : error.code === "invalid_credentials" ? "Wrong email or password." : (error.message || "Couldn't sign in.");
+    });
+    box.append("Saved on this phone. ", el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; } }, "Sign in to sync"), form);
+  }
+
+  async function start(u) {
+    user = u; renderFoot();
+    try { await load(); } catch { $("msg").className = "msg err"; $("msg").textContent = "Couldn't load your workouts. Check your signal."; }
+    render();
+  }
+  let current;
+  render();
+  if (sb) sb.auth.onAuthStateChange((_e, session) => {
+    const u = session?.user ?? null;
+    if (current !== undefined && (current?.id ?? null) === (u?.id ?? null)) return;
+    current = u; setTimeout(() => start(u), 0);
+  });
+  else start(null);
+})();
+</script>
+</body>
+</html>

@@ -8,116 +8,43 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="ui.css?v=3">
 <style>
-/* One screen, one job: type this morning's weight and save it. Under it, two numbers and a small line so you know it's working. */
-:root {
-  --field: #0f5c46;
-  --ink: #ffffff;
-  --soft: rgba(255,255,255,.14);
-  --muted: #c4ded3;
-  --mint: #8ff0c9;
-  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) { :root { --field: #0b2f25; --muted: #a9c9bc; } }
-* { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--field); color: var(--ink); font: 16px/1.45 var(--font); overflow-x: clip; }
-[hidden] { display: none !important; }
-button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
-.app { max-width: 480px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; padding: calc(18px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
-.top { display: flex; justify-content: space-between; align-items: baseline; }
-.top h1 { margin: 0; font-size: 17px; font-weight: 700; }
-.top a { color: var(--muted); font-size: 15px; text-decoration: none; }
-.entry { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
-.when { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 18px; background: var(--soft); font-size: 15px; font-weight: 600; }
-.when svg { width: 12px; height: 12px; }
+/* Weight: one screen, one job. The number, − / +, Save. Under it, two figures and a 30-day line. */
+.app { min-height: calc(100dvh - var(--tabbar) - 52px - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; }
+.entry { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 20px 0 8px; }
+.when { position: relative; align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--ink); padding: 6px 4px; }
+.when svg { width: 12px; height: 12px; color: var(--muted); }
 .when input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
-.dial { display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px; align-items: center; gap: 6px; margin-top: 18px; }
-.step { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--soft); font-size: 30px; line-height: 1; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.step:active { background: rgba(255,255,255,.3); }
-.num { display: flex; justify-content: center; align-items: baseline; gap: 4px; }
-.num input { width: 4.3ch; background: transparent; border: 0; border-bottom: 2px solid transparent; text-align: right; font-weight: 800; font-stretch: 125%; font-size: clamp(54px, 17.5vw, 96px); line-height: 1.05; letter-spacing: -.035em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; }
+.dial { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 4px; margin-top: 36px; }
+.step { width: 52px; height: 52px; border-radius: 50%; border: 1.5px solid var(--faint); background: transparent; font-size: 26px; font-weight: 300; line-height: 1; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: background .15s, transform .1s; }
+.step:active { background: var(--fill); transform: scale(.94); }
+.num { display: flex; flex-direction: column; align-items: center; }
+.num input { width: 100%; max-width: 4.2ch; background: transparent; border: 0; text-align: center; font-family: var(--num); font-weight: 700; font-size: clamp(72px, 24vw, 104px); line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; padding: 0; caret-color: var(--acc-text); -moz-appearance: textfield; }
 .num input::-webkit-outer-spin-button, .num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.num input:focus { outline: none; border-bottom-color: var(--mint); }
-.num span { font-size: 20px; font-weight: 600; color: var(--muted); }
-.save { margin-top: 26px; height: 58px; border: 0; border-radius: 29px; background: var(--ink); color: #0f5c46; font-size: 18px; font-weight: 700; }
-.save.done { background: var(--soft); color: var(--ink); }
-.save:disabled { opacity: .7; }
-.msg { margin: 12px 0 0; min-height: 1.45em; font-size: 15px; color: var(--muted); text-align: center; }
-.msg.err { color: #ffd7a8; }
-.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 16px; border-top: 1px solid var(--soft); }
-.figs b { display: block; font-size: 26px; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.num input:focus { outline: none; }
+.num span { font-size: 17px; font-weight: 500; color: var(--muted); margin-top: 6px; }
+.save { margin-top: 36px; }
+.save.done { background: var(--fill); color: var(--ink); }
+.figs { display: grid; grid-template-columns: 1fr 1fr; border-top: .5px solid var(--line); border-bottom: .5px solid var(--line); margin-top: 20px; }
+.figs > div { padding: 16px 0; }
+.figs > div + div { border-left: .5px solid var(--line); padding-left: 20px; }
+.figs b { display: block; font-family: var(--num); font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .figs b small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
-.figs span { font-size: 14px; color: var(--muted); }
-.figs div:last-child { text-align: right; }
-.spark { position: relative; height: 84px; margin-top: 14px; }
+.figs span { font-size: 13px; color: var(--muted); }
+.spark { position: relative; height: 110px; margin-top: 22px; }
 .spark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.spark p { margin: 0; position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); text-align: center; }
-.foot { margin-top: 18px; font-size: 14px; color: var(--muted); text-align: center; }
-.foot button { border: 0; background: transparent; color: var(--ink); text-decoration: underline; padding: 4px; font-size: 14px; }
-.auth { display: grid; gap: 8px; margin-top: 10px; }
-.auth input { border: 0; background: var(--soft); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
-.auth input::placeholder { color: var(--muted); }
-.auth button { height: 48px; border: 0; border-radius: 24px; background: var(--ink); color: #0f5c46; font-weight: 700; text-decoration: none; }
-:root { --nav-track: var(--soft); --nav-ink: var(--muted); --nav-on: #ffffff; --nav-on-ink: #0f5c46; }
-/* App switcher: the same three tabs at the top of Food, Weight and Train. */
-.appnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 12px; background: var(--nav-track); font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.appnav a { display: block; padding: 9px 0; border-radius: 9px; text-align: center; color: var(--nav-ink); text-decoration: none; }
-.appnav a[aria-current="page"] { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-/* ===== Health design system (shared by Food, Weight and Train) =====
-   Apple's own grouped-list look (HIG): system type, grey grouped background, white rounded groups with no
-   outlines, one accent per section taken from Apple Health: Nutrition green, Body purple, Activity orange. */
-:root {
-  --hs-bg: #f2f2f7; --hs-card: #ffffff; --hs-fill: #e9e9ee; --hs-ink: #000000; --hs-2: #6c6c70; --hs-sep: #d8d8dc;
-  --hs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
-  --hs-green: #248a3d; --hs-purple: #8944ab; --hs-orange: #c93400; --hs-red: #d70015; --hs-blue: #0062cc;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --hs-bg: #000000; --hs-card: #1c1c1e; --hs-fill: #2c2c2e; --hs-ink: #ffffff; --hs-2: #98989f; --hs-sep: #38383a;
-    --hs-green: #30d158; --hs-purple: #da8fff; --hs-orange: #ff9f0a; --hs-red: #ff453a; --hs-blue: #0a84ff;
-    color-scheme: dark;
-  }
-}
-.appnav { background: var(--hs-fill) !important; border-radius: 10px !important; padding: 2px !important; font: 600 14px/1 var(--hs-font) !important; }
-.appnav a { padding: 8px 0 !important; border-radius: 8px !important; color: var(--hs-ink) !important; }
-.appnav a[aria-current="page"] { background: var(--hs-card) !important; box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 0 1px rgba(0,0,0,.08) !important; }
-:root {
-  --field: var(--hs-bg); --ink: var(--hs-ink); --soft: var(--hs-fill); --muted: var(--hs-2); --mint: var(--hs-purple); --font: var(--hs-font);
-}
-body { color: var(--hs-ink); }
-.num input { font-stretch: 100% !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: var(--hs-ink) !important; font-size: clamp(64px, 22vw, 108px) !important; }
-.num input:focus { border-bottom-color: var(--hs-purple) !important; }
-.step { background: var(--hs-card) !important; color: var(--hs-purple) !important; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-.when { background: var(--hs-card) !important; color: var(--hs-ink); }
-.save { background: var(--hs-purple) !important; color: #fff !important; border-radius: 14px !important; font-weight: 600 !important; }
-.save.done { background: var(--hs-card) !important; color: var(--hs-purple) !important; }
-.msg.err { color: var(--hs-red) !important; }
-.figs { background: var(--hs-card); border: 0 !important; border-radius: 14px; padding: 14px 16px !important; }
-.figs b { font-stretch: 100% !important; font-weight: 700 !important; }
-.spark { background: var(--hs-card); border-radius: 14px; margin-top: 10px !important; height: 96px !important; }
-.spark svg { inset: 12px 14px !important; width: calc(100% - 28px) !important; height: calc(100% - 24px) !important; }
-.foot button { color: var(--hs-purple) !important; text-decoration: none !important; font-weight: 600; }
-.auth input { background: var(--hs-card) !important; }
-.auth button { background: var(--hs-purple) !important; color: #fff !important; border-radius: 12px !important; }
+.spark p { margin: 0; position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: var(--muted); text-align: center; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
 <body>
 <div class="app">
-  <nav class="appnav" aria-label="App"><a href="./">Food</a><a href="weight.html" aria-current="page">Weight</a><a href="train.html">Train</a></nav>
+  <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="weight.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M9 9.5a4 4 0 0 1 6 0M12 12l1.2-2.3"/></svg>Weight</a><a href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a></nav>
 
   <main class="entry">
     <label class="when"><span id="when">Today</span>
@@ -129,7 +56,7 @@ body { color: var(--hs-ink); }
       <label class="num"><input id="kg" type="number" inputmode="decimal" step="0.1" min="30" max="300" aria-label="Weight in kg"><span>kg</span></label>
       <button class="step" type="button" id="plus" aria-label="0.1 kg more">+</button>
     </div>
-    <button class="save" type="button" id="save">Save</button>
+    <button class="save btn-primary" type="button" id="save">Save</button>
     <p class="msg" id="msg" role="status"></p>
   </main>
 
@@ -285,7 +212,7 @@ body { color: var(--hs-ink); }
     const unit = v => [v, el("small", {}, "kg")];
     $("avg").replaceChildren(...(now != null ? unit(fmt(now)) : ["–"]));
     $("left").replaceChildren(...(left > 0 ? unit(fmt(left)) : ["Done"]));
-    $("leftSub").textContent = `to go to ${fmt(g)}`;
+    $("leftSub").textContent = `to go to ${fmt(g)} kg`;
     if (sparkObs) sparkObs.disconnect();
     sparkObs = new ResizeObserver(() => drawSpark(s, g));
     sparkObs.observe($("spark"));
@@ -304,10 +231,10 @@ body { color: var(--hs-ink); }
     let lo = Math.min(...vals) - 0.3, hi = Math.max(...vals) + 0.3;
     const X = x => (x - x0) / 29 * (W - 8) + 4, Y = v => 6 + (hi - v) / (hi - lo) * (H - 12);
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Last 30 days: 7-day average from ${fmt(pts[0].t)} to ${fmt(pts.at(-1).t)} kg` });
-    for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.5, fill: "var(--hs-2)", opacity: .35 }));
-    svg.append(el("polyline", { points: pts.map(p => `${X(p.x)},${Y(p.t)}`).join(" "), fill: "none", stroke: "var(--hs-purple)", "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.5, fill: "var(--muted)", opacity: .45 }));
+    svg.append(el("polyline", { points: pts.map(p => `${X(p.x)},${Y(p.t)}`).join(" "), fill: "none", stroke: "var(--acc-text)", "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     const last = pts.at(-1);
-    svg.append(el("circle", { cx: X(last.x), cy: Y(last.t), r: 5, fill: "var(--mint)" }));
+    svg.append(el("circle", { cx: X(last.x), cy: Y(last.t), r: 4.5, fill: "var(--acc-text)" }));
     box.append(svg);
   }
 

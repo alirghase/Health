@@ -1,8 +1,8 @@
 {
   "name": "Health",
   "short_name": "Health",
-  "id": "/protein-log/",
-  "start_url": "/protein-log/",
+  "id": "./",
+  "start_url": "./",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0e1613",

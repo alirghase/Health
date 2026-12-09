@@ -91,22 +91,25 @@ later. Signed out, it saves in the same browser store as Protein Log.
 
 ## Train page
 
-**https://alirghase.github.io/Health/train.html** is the Train tab: eight bodyweight moves (push-ups, squats,
-reverse lunges, glute bridges, plank, side plank, superman hold, wall sit), three sets of each on Monday,
-Wednesday and Friday. Type each set's reps, or time the holds with the play button (it fills the next empty set).
-Each move shows last time's sets and the total to beat (+1 rep or +5 s).
+**https://alirghase.github.io/Health/train.html** is the Train tab: a six-month program, four sessions a week (Day A
+to D, in order, on any four days), in two phases. Pick the phase at the top; the app shows the next session.
 
-- **Harder versions:** once your best set passes a line (25 reps for push-ups, squats and bridges, 20 for lunges,
-  90 s plank, 60 s side plank, 120 s wall sit), the move offers its harder version: feet-up push-ups, Bulgarian split
-  squats, Cossack squats, single-leg bridges, hollow hold, side plank with the leg raised, single-leg wall sit. Tap a
-  move to switch either way. Each version keeps its own history.
-- **Detail:** tap a move's drawing or name for its positions, your level (Beginner to Advanced, from your best single
-  set) and a line of your best set each session. Push-ups and squats use Strength Level's standards for a 90 kg man,
-  the plank Topend Sports' plank test, and the rest this plan's own targets.
+- **Phase 1, Home** (no gym, a doorway pull-up bar): A push & legs, B pull & hinge, C run & mobility, D full body.
+- **Phase 2, Gym:** A squat, B bench & pull, C run & mobility, D deadlift & upper.
+- **Logging:** each move shows sets × rep range and rest. Type each set (and the kg for weighted moves); the faint
+  numbers are today's aim. Typing a set starts the rest timer. Holds have a stopwatch. Tap a move for how to do it,
+  its levels (easiest first) and its line.
+- **Progression:** bodyweight moves add a rep (or 5 s) a set up to the top of the range, then offer the next level.
+  Weighted moves add their step (2.5 kg upper, 5 kg squat and deadlift) after every rep of every set, and drop 10%
+  after missing twice at one weight. Every sixth gym week is a deload (two sets).
+- **Test day:** every four weeks: max push-ups, max pull-ups, dead hang, deep squat hold, toe touch and a 5 km.
+- **Benchmarks to June:** your best against checkpoints for 7 Feb, 4 Apr and 6 Jun 2027 (pull-ups 3/7/12,
+  push-ups 25/33/40, bench 55/65/80 kg × 5, squat 60/80/110, deadlift 80/110/140, 5 km 30:00/27:00/under 25:00,
+  deep squat 20/40/60 s, toe touch 10/5/0 cm).
 
-Signed in, a workout is one row in the `workouts` table with session `max`, one list of sets per version
-(`{ "push-up": [{ reps }, { reps }, { reps }], "plank": [{ secs }, …], … }`). Older one-set rows read as one-set
-sessions. Your best plain push-ups and squats from the old ladder plan count as the first target.
+Signed in, a session is one row in the `workouts` table: id `date_session` (sessions `home-a` … `gym-d`, `test`),
+entries `{ "versionId": [{ reps } or { secs } or { cm }, plus kg when weighted], … }`. Rows from the old three-day plan
+(session `max`) still count as history for the same moves. Signed out, rows are kept in local storage (`train:v2`).
 
 ## Lab page
 

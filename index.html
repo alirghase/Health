@@ -1538,7 +1538,9 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     return lines.filter(l => l != null).join("\n");
   }
   // Training from the Train tab: same account and Supabase project, so its rows are readable here.
-  const SESSIONS = { legs: "Legs", push: "Push", pull: "Pull", full: "Full body" };
+  const SESSIONS = { legs: "Legs", push: "Push", pull: "Pull", full: "Full body", max: "Bodyweight (old plan)",
+    "home-a": "Home A, push & legs", "home-b": "Home B, pull & hinge", "home-c": "Home C, run & mobility", "home-d": "Home D, full body",
+    "gym-a": "Gym A, squat", "gym-b": "Gym B, bench & pull", "gym-c": "Gym C, run & mobility", "gym-d": "Gym D, deadlift & upper", test: "Test day" };
   const WORDS = { db: "dumbbell", ext: "extension", iso: "iso-lateral", rdl: "RDL", chin: "chin-up", lat: "lateral" };
   const liftName = id => { const s = id.split("-").map(w => WORDS[w] ?? w).join(" "); return s[0].toUpperCase() + s.slice(1); };
   function trainingLines(workouts, from, today) {
@@ -1547,9 +1549,15 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const days = daysBetween(ws[0].date > from ? ws[0].date : from, today) + 1;
     const lines = [`Training — ${ws.length} sessions in ${days} days (plan ≈ ${Math.round(days / 7 * 4)}, 4 a week); ${ws.filter(w => w.date > shiftDate(today, -7)).length} in the last 7 days`,
       ...ws.map(w => `- ${shortDate(w.date)}: ${SESSIONS[w.session]}`),
-      "", "Lifts, top set per session, first → latest (assisted chin-up kg is assistance: lower is stronger)"];
+      "", "Moves, top set per session, first → latest (weighted: heaviest kg × reps; bodyweight: best reps or seconds; 5 km test in mm:ss; assisted chin-up kg is assistance: lower is stronger)"];
     // Top set: the heaviest weight (least assistance for the assisted chin-up), with the most reps done at it.
     const top = (id, sets) => {
+      if (!sets.some(x => Number(x.kg) > 0)) {
+        if (id === "test-5k") { const t = Math.min(...sets.map(x => Number(x.secs) || Infinity)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; }
+        if (id === "test-toe") return `${sets[0].cm} cm from the floor`;
+        const n = Math.max(...sets.map(x => Number(x.reps ?? x.secs) || 0)), secs = sets.some(x => x.secs != null);
+        return `${n}${secs ? " s" : " reps"}${sets.length > 1 ? ` (${sets.length} sets)` : ""}`;
+      }
       const kg = id === "assisted-chin" ? Math.min(...sets.map(x => x.kg)) : Math.max(...sets.map(x => x.kg));
       return `${fmt(kg)} kg × ${Math.max(...sets.filter(x => x.kg === kg).map(x => x.reps))}`;
     };

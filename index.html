@@ -855,11 +855,25 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     if (!email || password.length < 8) { msg.className = "msg err"; msg.textContent = "Enter your email and a password of 8 or more characters."; return; }
     f.querySelectorAll("button").forEach(b => { b.disabled = true; });
     msg.className = "msg"; msg.textContent = mode === "up" ? "Creating your account…" : "Signing in…";
-    const { error } = mode === "up" ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
-    if (!error) return;   // onAuthStateChange takes over
+    let res;
+    try {
+      res = await Promise.race([
+        mode === "up"
+          ? sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+          : sb.auth.signInWithPassword({ email, password }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 20000))]);
+    } catch { res = { error: { message: "That took too long. Check your signal and try again." } }; }
+    const { data, error } = res;
     f.querySelectorAll("button").forEach(b => { b.disabled = false; });
+    if (!error && data?.session) return;   // signed in: onAuthStateChange takes over
+    if (!error) {   // new account waiting on its confirmation email
+      msg.className = "msg";
+      msg.textContent = `Almost done. Open the email we sent to ${email}, tap the link, then come back here and tap Sign in.`;
+      return;
+    }
     msg.className = "msg err";
     msg.textContent = error.status === 429 ? "Too many tries. Wait a few minutes, then try again."
+      : error.code === "email_not_confirmed" ? "Confirm your email first: tap the link in the email we sent you, then sign in."
       : error.code === "invalid_credentials" ? "Wrong email or password. New here? Tap Create account."
       : error.code === "user_already_exists" ? "There’s already an account with this email. Tap Sign in."
       : (error.message || "Something went wrong. Check your signal and try again.");

@@ -699,19 +699,20 @@
   }
   function renderHealth() {
     const box = $("health"); box.replaceChildren(); $("healthSide").textContent = "";
-    const guide = el("a", { class: "btn-quiet", href: "health-setup.html" }, "Setup guide");
+    const guide = el("a", { class: "btn-quiet", href: "health-setup.html" }, "How to connect");
     if (!user) { box.append(el("p", {}, "Steps, sleep and weight from your iPhone, sent here once a day by a Shortcut. ", el("b", {}, "Sign in below"), " to connect it.")); return; }
     if (!S.healthReady) { box.append(el("p", {}, "Almost there: the database needs its one-time update before iPhone Health can connect.")); return; }
     if (S.newKey) {
       const copy = el("button", { type: "button", class: "btn-primary", onclick: async () => {
         try { await navigator.clipboard.writeText(S.newKey); copy.textContent = "Copied"; } catch { copy.textContent = "Select the key and copy it"; }
       } }, "Copy key");
-      box.append(el("p", {}, el("b", {}, "Your sync key. "), "Copy it now and paste it into the Shortcut (step 14 of the guide). It's only shown once; you can always make a new one."),
-        el("div", { class: "keybox" }, el("code", {}, S.newKey)), copy, el("div", { style: "height:8px" }), guide);
+      box.append(el("p", {}, el("b", {}, "Your sync key. "), "Copy it, then add the Shortcut and paste the key when it asks. It's only shown once; you can always make a new one."),
+        el("div", { class: "keybox" }, el("code", {}, S.newKey)), copy, el("div", { style: "height:8px" }),
+        el("div", { class: "two" }, el("a", { class: "btn-quiet", href: "shortcut/Send%20to%20Lab.shortcut" }, "Add Shortcut"), guide));
       return;
     }
     if (!S.key) {
-      box.append(el("p", {}, "Steps, sleep and weight from your iPhone, sent here every morning by an Apple Shortcut. About 5 minutes to set up, once."),
+      box.append(el("p", {}, "Steps, sleep and weight from your iPhone, sent here by a ready-made Shortcut. About a minute to set up, once."),
         el("button", { type: "button", class: "btn-primary", onclick: makeKey }, "Connect iPhone Health"), el("div", { style: "height:8px" }), guide);
       return;
     }
@@ -721,7 +722,7 @@
     box.append(el("p", {}, S.key.last_sync_at
       ? [`Last sync brought in ${r.days ?? 0} day${r.days === 1 ? "" : "s"}`, got.length ? ` (${got.join(", ")})` : "", ". ",
          !r.sleep ? "No sleep came through: turn on a Sleep schedule in the Health app (Browse, Sleep) so the iPhone records it." : ""]
-      : "Key made. Finish the Shortcut on your iPhone and run it once; this line turns into the last sync time."),
+      : "Key made. Add the Shortcut on your iPhone and run it once; this line turns into the last sync time."),
       el("div", { class: "two" }, guide, el("button", { type: "button", class: "btn-quiet", onclick: () => { if (confirm("Make a new key? The old one stops working, so you'll paste the new one into the Shortcut.")) makeKey(); } }, "New key")));
   }
   async function makeKey() {

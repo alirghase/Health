@@ -5,7 +5,7 @@ weight and an estimate of what you burn.
 
 Live at **https://alirghase.github.io/Health/**. It's the Food tab of one app, **Health**: the tabs at
 the bottom move between Food, [Weight](weight.html), [Train](train.html) and [Lab](lab.html),
-and one home-screen icon (`manifest.webmanifest`, scoped to the whole site) opens all three. Same account everywhere.
+and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other apps on the same site install on their own) opens all three. Same account everywhere.
 
 ## How it works
 

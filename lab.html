@@ -208,10 +208,10 @@
   const WHEN = { morning: "Morning", day: "With food", night: "Before bed" };
   const FEEL = [["energy", "Energy"], ["hunger", "Hunger"], ["mood", "Mood"], ["sore", "Soreness"]];
   const WATER_GLASSES = 8;
-  // Skin and hair. Daily items are ticked every day; the others are on set weekdays (0 = Sunday), so on
-  // those days they show "today" and otherwise the days they're on. Exfoliating replaces the PM cleanse
-  // on its nights; shampoo is also due on any day you log a Train session. Saved in the day's lab_days
-  // row as groom: { id: "HH:MM" }.
+  // Skin and hair. Daily items are ticked every day; the others come round every few days, counted from
+  // the last time you ticked them, so doing one early or late moves the next one with it. Exfoliating
+  // replaces the PM cleanse on its nights; shampoo is also due on any day you log a Train session.
+  // Saved in the day's lab_days row as groom: { id: "HH:MM" }.
   const DAY3 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const GROOM = [
     { group: "Morning", items: [
@@ -220,10 +220,10 @@
     { group: "Evening", items: [
       { id: "cleanse-pm", name: "Cleanser" },
       { id: "moist-pm", name: "Moisturiser" },
-      { id: "exfoliate", name: "Exfoliating cleanser", days: [1, 4], hint: "Monday and Thursday nights, instead of your usual cleanser" } ] },
+      { id: "exfoliate", name: "Exfoliating cleanser", every: 3, hint: "every 3 days (about twice a week), at night instead of your usual cleanser" } ] },
     { group: "Hair, when you shower", items: [
       { id: "conditioner", name: "Conditioner", hint: "every wash" },
-      { id: "shampoo", name: "Shampoo", days: [1, 3, 5], afterGym: true, hint: "Monday, Wednesday and Friday, plus any day you train" } ] },
+      { id: "shampoo", name: "Shampoo", every: 2, afterGym: true, hint: "every other day, plus any day you train" } ] },
   ];
   // Strength charts: the Train tab's moves, by version id.
   // Weighted lifts chart the heaviest kg each session; the rest the best set.
@@ -516,14 +516,27 @@
   $("editSupps").addEventListener("click", () => { S.editing = !S.editing; renderSupps(); });
 
   // ---- skin and hair ----
-  const groomToday = it => !it.days || it.days.includes(toDate(todayStr()).getDay()) || (it.afterGym && trainedOn(todayStr()));
+  // Days since an item was last ticked, looking back 30 days (0 = today, null = not in that time).
+  function groomSince(id) {
+    const t = todayStr();
+    for (let i = 0; i <= 30; i++) if (S.lab[shift(t, -i)]?.groom?.[id]) return i;
+    return null;
+  }
+  // Due today: daily items always; the rest once their gap has passed since the last tick (or never ticked),
+  // or after a session for shampoo. An item already ticked today still counts as today's.
+  function groomToday(it) {
+    if (!it.every) return true;
+    const since = groomSince(it.id);
+    return since == null || since === 0 || since >= it.every || (it.afterGym && trainedOn(todayStr()));
+  }
+  const groomNext = it => DAY3[toDate(shift(todayStr(), it.every - groomSince(it.id))).getDay()];
   function renderGroom() {
     const box = $("groom"), t = todayStr(), done = S.lab[t]?.groom || {}; box.replaceChildren();
     for (const g of GROOM) {
       box.append(el("div", { class: "supp-group" }, el("span", { class: "section-label" }, g.group),
         el("div", { class: "supps" }, g.items.map(it => {
           const on = !!done[it.id];
-          const tag = on ? done[it.id] : !it.days ? null : groomToday(it) ? "today" : it.days.map(d => DAY3[d]).join(" ");
+          const tag = on ? done[it.id] : !it.every ? null : groomToday(it) ? "today" : `next ${groomNext(it)}`;
           return el("button", { type: "button", class: "supp" + (on ? " on" : ""), "aria-pressed": String(on), title: it.hint || null, onclick: () => toggleGroom(it.id) },
             el("i"), it.name, tag ? el("small", {}, tag) : null);
         }))));
@@ -532,7 +545,7 @@
     const due = GROOM.flatMap(g => g.items).filter(it => it.id !== "conditioner" && groomToday(it));
     const n = due.filter(it => done[it.id]).length;
     $("groomSide").textContent = `${n} of ${due.length} today`;
-    box.append(el("p", { class: "note" }, "Face every morning and night: cleanse, then moisturise (SPF 30+ in the morning). Exfoliate Monday and Thursday nights only, and skip it if your skin stings. Shampoo Monday, Wednesday, Friday and after any session; conditioner every time you wash."));
+    box.append(el("p", { class: "note" }, "Face every morning and night: cleanse, then moisturise (SPF 30+ in the morning). Exfoliate every 3 nights (about twice a week), and skip it if your skin stings. Shampoo every other day and after any session; conditioner every time you wash. The next day moves with the last time you ticked it."));
   }
   function toggleGroom(id) {
     const t = todayStr(), day = { ...(S.lab[t] || {}) }, groom = { ...(day.groom || {}) };

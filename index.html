@@ -416,6 +416,14 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     { group: "Vegetables (by weight)", per100: true, items: [
       ["m-veg-cbc", "Morrisons carrots, broccoli & cauliflower", "800 g bag, £1.10", 1.5, 28, ["portion", 80, [1, 2]]],
     ]},
+    // Treats, by weight, so a whole pack or a handful logs honestly. Per 100 g: doughnut kcal from the Morrisons
+    // product page (10 Dec 2026), its macros from the closest UK label (Tesco custard doughnuts, ~70 g each);
+    // tortilla chips and houmous from the Aldi labels (Snackrite, The Deli).
+    { group: "Treats (by weight)", per100: true, items: [
+      ["m-dough-custard", "Morrisons custard doughnuts", "5 pack, ~70 g each", 6.5, 262, ["doughnut", 70, [1, 2, 5]]],
+      ["a-tortilla-ls", "Snackrite lightly salted tortilla chips", "200 g bag", 5.8, 523, ["bag", 200, [0.25, 0.5, 1]]],
+      ["a-houmous", "The Deli houmous", "200 g tub", 7.7, 302, ["tub", 200, [0.25, 0.5, 1]]],
+    ]},
     // Real Greek yoghurt, weighed. Per 100 g from each shop's product page (6 Nov 2026); a bowl is 300 g.
     // Left out on purpose: "Greek style" tubs, which have about 3 g protein per 100 g.
     { group: "Aldi Greek yoghurt", per100: true, items: [
@@ -558,6 +566,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   const MACRO_BY_ID = {
     "a-oats": [60, 6, 9.8], "a-oats-scot": [60.5, 6.2, 9.7], honey: [5.7, 0, 0], scoop: [5, 3, 0], yog: [18, 2, 0], banana: [27, 0.4, 3.1], apple: [19, 0.2, 3.6],
     "m-veg-cbc": [3.8, 0.1, 2.8],
+    "m-dough-custard": [37, 9.5, 1.7], "a-tortilla-ls": [60, 27.5, 3], "a-houmous": [12.4, 23.4, 5.5],
     "y-aldi-0": [3.4, 0.2, 0], "y-aldi-honey": [12, 0.9, 0], "y-aldi-10": [3.5, 10.2, 0],
     "y-savers": [7.5, 1.2, 0], "y-aldi-ffgs": [8.5, 0.3, 0], "y-mor-ffgs": [8, 0.2, 0],
     "y-fage-0": [3, 0, 0], "y-fage-5": [3, 5, 0], "y-mor-0": [5.2, 0.5, 0], "y-mor-10": [4, 10, 0],
@@ -1008,7 +1017,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     // Pieces first (e.g. 1 and 2 fillets at their typical cooked weight), then 50 g steps.
     if (item.piece) {
       const [label, , counts = [1, 2]] = item.piece, pg = pieceG;
-      const amount = n => n === 0.5 ? "½" : n === 1.5 ? "1½" : String(n);
+      const amount = n => ({ 0.25: "¼", 0.5: "½", 1.5: "1½" })[n] || String(n);
       for (const n of counts) chips.append(el("button", { type: "button", "data-g": String(Math.round(n * pg)), onclick: () => { input.value = Math.round(n * pg); sync(); } },
         `${amount(n)} ${label}${n > 1 ? "s" : ""} · ${fmt(item.protein * n * pg / 100)}`));
     }

@@ -631,7 +631,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   const round1 = n => Math.round(n * 10) / 10;
   const fmt = n => (Math.round(n * 10) / 10).toString();
-  function targetG(p = state.profile) { return p.targetKg > 0 ? Math.round(p.targetKg * (Number(p.gPerKg) || 1.8)) : null; }
+  // Rounded to the nearest 5 g: a gram-exact target is false precision (73 kg × 2.2 = 160.6 → 160 g).
+  function targetG(p = state.profile) { return p.targetKg > 0 ? Math.round(p.targetKg * (Number(p.gPerKg) || 1.8) / 5) * 5 : null; }
   function entries(date = state.date) { return state.days[date] || []; }
   // By-weight entries keep protein per 100 g and the grams eaten; the rest keep protein per serving and a count.
   const entryG = e => e.per100 ? e.protein * e.grams / 100 : e.protein * e.qty;
@@ -1467,7 +1468,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     for (const f of FACTORS) seg.append(el("button", { type: "button", "aria-pressed": String(Number(p.gPerKg) === f), onclick: () => setProfile({ gPerKg: f }) }, `${f.toFixed(1)} g/kg`));
     const t = Number(p.targetKg);
     if (t > 0) {
-      $("calcEq").textContent = `${fmt(t)} kg × ${Number(p.gPerKg).toFixed(1)} g/kg = ${targetG()} g a day`;
+      $("calcEq").textContent = `${fmt(t)} kg × ${Number(p.gPerKg).toFixed(1)} g/kg ≈ ${targetG()} g a day`;
       $("calcRange").textContent = "";
     } else {
       $("calcEq").textContent = "Enter your target weight to set your daily protein.";

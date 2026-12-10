@@ -198,7 +198,7 @@
   const SUPABASE_KEY = "sb_publishable_rln4Pp0UOjU9OeCU2NRcYQ_DWooeqc7";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
   const FOOD_KEY = "protein-log:v1", TRAIN_KEY = "train:v1", LAB_KEY = "lab:v1", RANGE_KEY = "lab:range";
   // The plan's fundamentals. Protein and calories follow the Food tab's settings when they're set.
-  const DEF = { startKg: 90.5, goalKg: 78, protein: 170, kcal: 2000, steps: 10000, sessions: 4 };
+  const DEF = { startKg: 90.5, goalKg: 78, protein: 160, kcal: 2000, steps: 10000, sessions: 4 };
   const DEFAULT_SUPPS = [
     { id: "vit-c", name: "Vitamin C", when: "morning" },
     { id: "vit-d", name: "Vitamin D", when: "morning" },
@@ -335,7 +335,7 @@
   // ---- numbers per day ----
   const targets = () => {
     const p = S.profile || {};
-    const protein = p.target_kg > 0 ? Math.round(p.target_kg * (Number(p.g_per_kg) || 1.8)) : DEF.protein;
+    const protein = p.target_kg > 0 ? Math.round(p.target_kg * (Number(p.g_per_kg) || 1.8) / 5) * 5 : DEF.protein; // same rounding as the Food tab
     return { protein, kcal: Number(p.kcal_target) || DEF.kcal, steps: Number(p.steps_per_day) || DEF.steps, goal: Number(p.target_kg) || DEF.goalKg };
   };
   const entryG = e => e.per100 ? e.protein * e.grams / 100 : e.protein * (e.qty ?? 1);

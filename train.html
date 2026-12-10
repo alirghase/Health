@@ -691,7 +691,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     const deload = phase === "gym" && wk % 6 === 0;
     const lead = $("lead"); lead.replaceChildren(el("b", {}, `${PLAN[phase].long}, week ${wk}.`), " ",
       deload ? "Deload week: two sets of everything at the same weights. " : "",
-      nx && SESSION[nx] ? `Next: Day ${SESSION[nx].key}, ${SESSION[nx].name.toLowerCase()}.` : `${done.size} of 4 done this week. Walk, sleep, eat your protein.`);
+      nx && SESSION[nx] ? `Next: Day ${SESSION[nx].key}, ${SESSION[nx].name.toLowerCase()}.` : `${done.size} of 4 done this week. Walk and eat your protein.`);
     $("phase").replaceChildren(...Object.entries(PLAN).map(([p, P]) => el("button", { type: "button", "aria-pressed": String(p === phase),
       onclick: () => { phase = p; chosen = null; try { localStorage.setItem(PHASE_KEY, p); } catch {} render(); } }, P.long.replace(", ", " · "))));
     $("days").replaceChildren(...PLAN[phase].sessions.map(s => el("button", { type: "button", "aria-pressed": String(s.id === sid), onclick: () => { chosen = s.id; render(); } },

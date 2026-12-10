@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lab</title>
-<meta name="description" content="Everything on one screen: weight trend, protein, calories, steps, sleep, strength and supplements.">
+<meta name="description" content="Everything on one screen: weight trend, protein, calories, steps, activity, strength and supplements.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="ui.css?v=5">
 <style>
-/* Lab: every number in one place. Top to bottom: the trend, today's five fundamentals over the week,
+/* Lab: every number in one place. Top to bottom: the trend, today's fundamentals over the week,
    supplements, a 10-second check-in, what changed this week, then a chart for everything tracked. */
 .top { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; }
 .top .when { font-size: 15px; color: var(--muted); }
@@ -113,7 +113,7 @@
 .goal .pct b { color: var(--ink); font-family: var(--num); }
 
 /* Today's rings */
-.rings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 34px; }
+.rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 34px; }
 .ring { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .ring svg { width: 100%; max-width: 64px; aspect-ratio: 1; }
 .ring .rv { font: 700 13px/1 var(--num); fill: var(--ink); }
@@ -147,7 +147,7 @@
   </section>
 
   <section class="block" aria-label="The fundamentals">
-    <div class="head"><span class="section-label">The five, last 7 days</span><span class="side" id="streak"></span></div>
+    <div class="head"><span class="section-label">The basics, last 7 days</span><span class="side" id="streak"></span></div>
     <div class="matrix" id="matrix"></div>
     <div class="score"><span id="scoreText">Hit rate this week</span><b id="score">–</b></div>
   </section>
@@ -193,7 +193,7 @@
   const SUPABASE_KEY = "sb_publishable_rln4Pp0UOjU9OeCU2NRcYQ_DWooeqc7";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
   const FOOD_KEY = "protein-log:v1", TRAIN_KEY = "train:v1", LAB_KEY = "lab:v1", RANGE_KEY = "lab:range";
   // The plan's fundamentals. Protein and calories follow the Food tab's settings when they're set.
-  const DEF = { startKg: 90.5, goalKg: 78, protein: 170, kcal: 2000, steps: 10000, sleepMin: 420, sessions: 4 };
+  const DEF = { startKg: 90.5, goalKg: 78, protein: 170, kcal: 2000, steps: 10000, sessions: 4 };
   const DEFAULT_SUPPS = [
     { id: "vit-c", name: "Vitamin C", when: "morning" },
     { id: "vit-d", name: "Vitamin D", when: "morning" },
@@ -231,7 +231,6 @@
   const fromNo = n => new Date(n * 864e5).toISOString().slice(0, 10);
   const r1 = n => (Math.round(n * 10) / 10).toFixed(1);
   const int = n => Math.round(n).toLocaleString("en-GB");
-  const hm = m => `${Math.floor(m / 60)}h ${z(Math.round(m % 60))}`;
   const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
   const short = s => toDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch { return d; } };
@@ -315,16 +314,13 @@
   const targets = () => {
     const p = S.profile || {};
     const protein = p.target_kg > 0 ? Math.round(p.target_kg * (Number(p.g_per_kg) || 1.8)) : DEF.protein;
-    return { protein, kcal: Number(p.kcal_target) || DEF.kcal, steps: Number(p.steps_per_day) || DEF.steps, sleep: DEF.sleepMin, goal: Number(p.target_kg) || DEF.goalKg };
+    return { protein, kcal: Number(p.kcal_target) || DEF.kcal, steps: Number(p.steps_per_day) || DEF.steps, goal: Number(p.target_kg) || DEF.goalKg };
   };
   const entryG = e => e.per100 ? e.protein * e.grams / 100 : e.protein * (e.qty ?? 1);
   const entryK = e => e.kcal == null ? 0 : e.per100 ? e.kcal * e.grams / 100 : e.kcal * (e.qty ?? 1);
   const proteinOn = d => { const l = S.food[d]; return l?.length ? l.reduce((s, e) => s + (Number(entryG(e)) || 0), 0) : null; };
   const kcalOn = d => { const l = S.food[d]; if (!l?.length || !l.some(e => e.kcal != null)) return null; return l.reduce((s, e) => s + (Number(entryK(e)) || 0), 0); };
   const stepsOn = d => S.health[d]?.steps ?? null;
-  const sleepOn = d => S.health[d]?.sleep_min || S.health[d]?.in_bed_min || null;
-  // Sleep only shows once some has synced (it needs a watch or the iPhone's Sleep schedule).
-  const hasSleep = () => Object.keys(S.health).some(d => sleepOn(d) != null);
   const healthOn = key => d => { const v = Number(S.health[d]?.[key]); return v > 0 ? v : null; };
   const trainedOn = d => S.sessions.some(s => s.date === d && Object.keys(s.sets).length);
   // Weigh-ins: the app's own first, iPhone Health fills the days without one.
@@ -381,16 +377,15 @@
     }
   }
 
-  // Today as five rings: how far along each daily goal is.
+  // Today as rings: how far along each daily goal is.
   function renderRings() {
     const t = todayStr(), T = targets();
-    const p = proteinOn(t), k = kcalOn(t), st = stepsOn(t), sl = sleepOn(t);
+    const p = proteinOn(t), k = kcalOn(t), st = stepsOn(t);
     const taken = Object.keys(S.lab[t]?.supps || {}).filter(id => S.supps.some(x => x.id === id)).length;
     const rings = [
       { label: "Protein", f: (p || 0) / T.protein, text: p == null ? "–" : `${Math.round(p)}g` },
       { label: "Calories", f: (k || 0) / T.kcal, text: k == null ? "–" : int(k), over: k > T.kcal, hit: k != null && k <= T.kcal && false },
       { label: "Steps", f: (st || 0) / T.steps, text: st == null ? "–" : st >= 1000 ? `${r1(st / 1000)}k` : String(st) },
-      hasSleep() ? { label: "Sleep", f: (sl || 0) / T.sleep, text: sl == null ? "–" : hm(sl).replace(" ", "") } : null,
       { label: "Supps", f: S.supps.length ? taken / S.supps.length : 0, text: S.supps.length ? `${taken}/${S.supps.length}` : "–" },
     ].filter(Boolean);
     const R = 26, C = 2 * Math.PI * R;
@@ -407,14 +402,13 @@
     }));
   }
 
-  // The five fundamentals as a 7-day grid. A day you didn't log stays an empty dot, not a miss.
+  // The fundamentals as a 7-day grid. A day you didn't log stays an empty dot, not a miss.
   function rowsFor() {
     const T = targets();
     return [
       { name: "Protein", sub: `${T.protein} g`, get: proteinOn, hit: v => v >= T.protein, show: v => `${Math.round(v)} g` },
       { name: "Calories", sub: `< ${int(T.kcal)}`, get: kcalOn, hit: v => v <= T.kcal, over: v => v > T.kcal, show: v => int(v) },
       { name: "Steps", sub: `${int(T.steps)}`, get: stepsOn, hit: v => v >= T.steps, show: v => v >= 10000 ? `${r1(v / 1000)}k` : int(v) },
-      hasSleep() ? { name: "Sleep", sub: "7 h+", get: sleepOn, hit: v => v >= T.sleep, show: hm } : null,
       { name: "Training", sub: "4 a week", get: d => trainedOn(d) ? 1 : null, hit: () => true, show: () => "Done" },
     ].filter(Boolean);
   }
@@ -527,7 +521,6 @@
       weight: avg(w), waist: avg(days.map(d => Number(S.body[d]?.waist)).filter(v => v > 0)),
       protein: avg(vals(proteinOn)), proteinHit: vals(proteinOn).filter(v => v >= T.protein).length,
       kcal: avg(vals(kcalOn)), steps: avg(vals(stepsOn)), stepsHit: vals(stepsOn).filter(v => v >= T.steps).length,
-      sleep: avg(vals(sleepOn)), sleepHit: vals(sleepOn).filter(v => v >= T.sleep).length,
       distance: avg(vals(healthOn("distance_km"))), energy: avg(vals(healthOn("active_kcal"))),
       flights: avg(vals(healthOn("flights"))), speed: avg(vals(healthOn("walk_speed_kmh"))),
       sessions: days.filter(trainedOn).length,
@@ -549,7 +542,6 @@
       ["Protein, avg", a.protein, b.protein, v => `${Math.round(v)} g`, 1],
       ["Calories, avg", a.kcal, b.kcal, v => int(v), 0],
       ["Steps, avg", a.steps, b.steps, v => int(v), 1],
-      ["Sleep, avg", a.sleep, b.sleep, hm, 1],
       ["Walk + run, avg", a.distance, b.distance, v => `${r1(v)} km`, 1],
       ["Active energy, avg", a.energy, b.energy, v => `${int(v)} kcal`, 1],
       ["Flights, avg", a.flights, b.flights, v => `${Math.round(v)}`, 1],
@@ -566,7 +558,6 @@
     const opts = [
       { name: "protein", rate: a.proteinHit / Math.max(1, a.days), say: `protein hit ${a.proteinHit} of ${a.days} days. Add one high-protein snack you already like` },
       { name: "steps", rate: S.healthReady && Object.keys(S.health).length ? a.stepsHit / Math.max(1, a.days) : null, say: `10k steps on ${a.stepsHit} of ${a.days} days. A 20-minute walk after dinner covers about 2,500` },
-      { name: "sleep", rate: hasSleep() ? a.sleepHit / Math.max(1, a.days) : null, say: `7 hours on ${a.sleepHit} of ${a.days} nights. Set the magnesium as your cue: phone down 30 minutes after it` },
       { name: "training", rate: Math.min(1, a.sessions / 4), say: `${a.sessions} session${a.sessions === 1 ? "" : "s"} in 7 days. Four a week, Day A to D, is the plan` },
     ].filter(o => o.rate != null && a.days >= 3);
     const worst = opts.sort((p, q) => p.rate - q.rate)[0];
@@ -580,24 +571,18 @@
   function renderFindings() {
     const t = todayStr(), days = Array.from({ length: 90 }, (_, i) => shift(t, -i - 1));
     const out = [];
-    // Only differences big enough to matter: 100 kcal, 0.4 on a 1-5 scale, 15 minutes of sleep.
+    // Only differences big enough to matter: 0.4 on a 1-5 scale.
     const cmp = (cond, metric, say, min) => {
       const yes = [], no = [];
       for (const d of days) { const c = cond(d), m = metric(d); if (c == null || m == null) continue; (c ? yes : no).push(m); }
       if (yes.length >= 4 && no.length >= 4 && Math.abs(avg(yes) - avg(no)) >= min) out.push(say(avg(yes), avg(no), yes.length, no.length));
     };
     const feel = k => d => S.lab[d]?.check?.[k] ?? null;
-    const sleptWell = d => { const s = sleepOn(d); return s == null ? null : s >= 420; };
     const next = f => d => f(shift(d, 1));
-    cmp(sleptWell, d => d < t ? kcalOn(d) : null, (y, n, a, b) => [`After 7 h+ sleep you ate `, el("b", {}, int(y)), ` kcal on average, after a short night `, el("b", {}, int(n)), ` (${a} vs ${b} days).`], 100);
-    cmp(sleptWell, feel("hunger"), (y, n) => [`Hunger was `, el("b", {}, r1(y)), ` after 7 h+ sleep and `, el("b", {}, r1(n)), ` after a short night.`], 0.4);
-    cmp(sleptWell, feel("energy"), (y, n) => [`Energy was `, el("b", {}, r1(y)), ` after 7 h+ sleep and `, el("b", {}, r1(n)), ` after a short night.`], 0.4);
     cmp(d => { const s = stepsOn(d); return s == null ? null : s >= 10000; }, feel("mood"), (y, n) => [`Mood was `, el("b", {}, r1(y)), ` on 10k-step days and `, el("b", {}, r1(n)), ` on the rest.`], 0.4);
     cmp(d => { const p = proteinOn(d); return p == null ? null : p >= targets().protein; }, next(feel("hunger")), (y, n) => [`The day after hitting protein, hunger was `, el("b", {}, r1(y)), `; after missing it, `, el("b", {}, r1(n)), `.`], 0.4);
-    const firstSession = S.sessions[0]?.date;
-    cmp(d => firstSession && d >= firstSession ? trainedOn(d) : null, next(d => sleepOn(d)), (y, n) => [`After a training day you slept `, el("b", {}, hm(y)), `; after a rest day `, el("b", {}, hm(n)), `.`], 15);
     const box = $("findings"); box.replaceChildren();
-    if (!out.length) box.append(el("li", { class: "note" }, "Patterns between sleep, steps, food, training and how you feel show here once there are a few weeks of data (4+ days on each side of a comparison)."));
+    if (!out.length) box.append(el("li", { class: "note" }, "Patterns between steps, food, training and how you feel show here once there are a few weeks of data (4+ days on each side of a comparison)."));
     for (const k of out) box.append(el("li", {}, k));
   }
 
@@ -622,7 +607,6 @@
     charts.push({ name: "Protein", unit: "g", pts: series(S.food, proteinOn), kind: "bar", fmt: v => Math.round(v), target: T.protein, good: v => v >= T.protein });
     charts.push({ name: "Calories", unit: "kcal", pts: series(S.food, kcalOn), kind: "bar", fmt: int, target: T.kcal, good: v => v <= T.kcal, warn: v => v > T.kcal });
     charts.push({ name: "Steps", unit: "", pts: series(S.health, stepsOn), kind: "bar", fmt: int, target: T.steps, good: v => v >= T.steps, empty: "Connect iPhone Health below for steps." });
-    if (hasSleep()) charts.push({ name: "Sleep", unit: "", pts: series(S.health, sleepOn), kind: "bar", fmt: hm, target: T.sleep, good: v => v >= T.sleep });
     // More from iPhone Health, each only once it has synced.
     const more = [
       ["distance_km", "Walk + run distance", "km", "bar", r1, 8],          // about 10k steps
@@ -754,7 +738,7 @@
     const r = S.key.last_result || {};
     $("healthSide").textContent = S.key.last_sync_at ? `Synced ${ago(S.key.last_sync_at)}` : "Waiting for first sync";
     const got = [["steps", "steps"], ["distance", "distance"], ["energy", "active energy"], ["flights", "flights"], ["speed", "walking speed"],
-      ["sleep", "sleep"], ["weight", "weight"], ["rhr", "resting heart rate"], ["fat", "body fat"]].filter(([k]) => r[k] > 0).map(([, l]) => l);
+      ["weight", "weight"], ["rhr", "resting heart rate"], ["fat", "body fat"]].filter(([k]) => r[k] > 0).map(([, l]) => l);
     box.append(el("p", {}, S.key.last_sync_at
       ? [`Last sync brought in ${r.days ?? 0} day${r.days === 1 ? "" : "s"}`, got.length ? ` (${got.join(", ")})` : "", ". ",
          !r.steps ? "No steps came through: open Send to Lab once by hand and allow every Health type it asks for." : ""]

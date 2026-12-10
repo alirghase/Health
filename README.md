@@ -117,7 +117,7 @@ entries `{ "versionId": [{ reps } or { secs } or { cm }, plus kg when weighted],
 
 - **Trend:** the 7-day average weight, kg to go, the weekly pace (least squares over 28 days) and the date you'd
   reach your target at that pace, with a start-to-goal progress bar.
-- **Today:** five rings (protein, calories, steps, sleep, supplements), then the five fundamentals over the last
+- **Today:** four rings (protein, calories, steps, supplements), then the four fundamentals over the last
   7 days as dots, with a hit rate. Today counts only once it's hit.
 - **Supplements:** tap to tick (it keeps the time), grouped Morning, With food and Before bed, each with its streak.
   Edit the list in place. Starts with vitamin C, vitamin D, hair pill and magnesium.
@@ -126,9 +126,9 @@ entries `{ "versionId": [{ reps } or { secs } or { cm }, plus kg when weighted],
   focus on: the fundamental you hit least.
 - **What moves what:** comparisons such as calories after short nights, shown only with 4+ days on each side and a
   difference big enough to matter.
-- **Charts:** weight, every tape measurement, protein, calories, steps, sleep, each Train move's best set,
+- **Charts:** weight, every tape measurement, protein, calories, steps, distance, flights, walking speed, each Train move's best set,
   energy and water, over 30 days, 90 days or everything. Touch a chart to read a day.
-- **iPhone Health:** an Apple Shortcut sends steps, sleep and weight from the Health app (see
+- **iPhone Health:** an Apple Shortcut sends steps, distance, flights, active energy and walking speed from the Health app (see
   [health-setup.html](health-setup.html)). It calls `health_sync` with a per-account sync key; only the key's
   SHA-256 is stored, and the function can only add Health rows to the key's own account. Weigh-ins from the app
   win over Health's on the same day.

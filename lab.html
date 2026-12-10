@@ -157,6 +157,11 @@
     <div id="supps"></div>
   </section>
 
+  <section class="block" aria-label="Grooming">
+    <div class="head"><span class="section-label">Skin and hair</span><span class="side" id="groomSide"></span></div>
+    <div id="groom"></div>
+  </section>
+
   <section class="block" aria-label="Check-in">
     <div class="head"><span class="section-label">How you feel today</span><span class="side">1 low, 5 high</span></div>
     <div id="checkin"></div>
@@ -203,6 +208,23 @@
   const WHEN = { morning: "Morning", day: "With food", night: "Before bed" };
   const FEEL = [["energy", "Energy"], ["hunger", "Hunger"], ["mood", "Mood"], ["sore", "Soreness"]];
   const WATER_GLASSES = 8;
+  // Skin and hair. Daily items are ticked every day; the others are on set weekdays (0 = Sunday), so on
+  // those days they show "today" and otherwise the days they're on. Exfoliating replaces the PM cleanse
+  // on its nights; shampoo is also due on any day you log a Train session. Saved in the day's lab_days
+  // row as groom: { id: "HH:MM" }.
+  const DAY3 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const GROOM = [
+    { group: "Morning", items: [
+      { id: "cleanse-am", name: "Cleanser" },
+      { id: "moist-am", name: "Moisturiser + SPF" } ] },
+    { group: "Evening", items: [
+      { id: "cleanse-pm", name: "Cleanser" },
+      { id: "moist-pm", name: "Moisturiser" },
+      { id: "exfoliate", name: "Exfoliating cleanser", days: [1, 4], hint: "Monday and Thursday nights, instead of your usual cleanser" } ] },
+    { group: "Hair, when you shower", items: [
+      { id: "conditioner", name: "Conditioner", hint: "every wash" },
+      { id: "shampoo", name: "Shampoo", days: [1, 3, 5], afterGym: true, hint: "Monday, Wednesday and Friday, plus any day you train" } ] },
+  ];
   // Strength charts: the Train tab's moves, by version id.
   // Weighted lifts chart the heaviest kg each session; the rest the best set.
   const STRENGTH = [["pull-up", "Pull-ups", "reps"], ["negative-pull-up", "Negative pull-ups", "reps"], ["chin-up", "Chin-ups", "reps"],
@@ -342,7 +364,7 @@
   function render() {
     const t = todayStr();
     $("today").textContent = toDate(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
-    renderHero(); renderRings(); renderMatrix(); renderSupps(); renderCheckin(); renderWeek(); renderFindings(); renderCharts(); renderHealth(); renderFoot();
+    renderHero(); renderRings(); renderMatrix(); renderSupps(); renderGroom(); renderCheckin(); renderWeek(); renderFindings(); renderCharts(); renderHealth(); renderFoot();
   }
 
   function renderHero() {
@@ -492,6 +514,33 @@
     box.append(ed);
   }
   $("editSupps").addEventListener("click", () => { S.editing = !S.editing; renderSupps(); });
+
+  // ---- skin and hair ----
+  const groomToday = it => !it.days || it.days.includes(toDate(todayStr()).getDay()) || (it.afterGym && trainedOn(todayStr()));
+  function renderGroom() {
+    const box = $("groom"), t = todayStr(), done = S.lab[t]?.groom || {}; box.replaceChildren();
+    for (const g of GROOM) {
+      box.append(el("div", { class: "supp-group" }, el("span", { class: "section-label" }, g.group),
+        el("div", { class: "supps" }, g.items.map(it => {
+          const on = !!done[it.id];
+          const tag = on ? done[it.id] : !it.days ? null : groomToday(it) ? "today" : it.days.map(d => DAY3[d]).join(" ");
+          return el("button", { type: "button", class: "supp" + (on ? " on" : ""), "aria-pressed": String(on), title: it.hint || null, onclick: () => toggleGroom(it.id) },
+            el("i"), it.name, tag ? el("small", {}, tag) : null);
+        }))));
+    }
+    // Today's list: face every day, plus whatever's scheduled. Conditioner goes with any wash, so it isn't counted.
+    const due = GROOM.flatMap(g => g.items).filter(it => it.id !== "conditioner" && groomToday(it));
+    const n = due.filter(it => done[it.id]).length;
+    $("groomSide").textContent = `${n} of ${due.length} today`;
+    box.append(el("p", { class: "note" }, "Face every morning and night: cleanse, then moisturise (SPF 30+ in the morning). Exfoliate Monday and Thursday nights only, and skip it if your skin stings. Shampoo Monday, Wednesday, Friday and after any session; conditioner every time you wash."));
+  }
+  function toggleGroom(id) {
+    const t = todayStr(), day = { ...(S.lab[t] || {}) }, groom = { ...(day.groom || {}) };
+    if (groom[id]) delete groom[id]; else groom[id] = nowHM();
+    day.groom = groom; S.lab[t] = day;
+    if (navigator.vibrate) navigator.vibrate(8);
+    renderGroom(); saveLabDay(t);
+  }
 
   // ---- check-in ----
   function renderCheckin() {

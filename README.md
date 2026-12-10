@@ -121,6 +121,9 @@ entries `{ "versionId": [{ reps } or { secs } or { cm }, plus kg when weighted],
   7 days as dots, with a hit rate. Today counts only once it's hit.
 - **Supplements:** tap to tick (it keeps the time), grouped Morning, With food and Before bed, each with its streak.
   Edit the list in place. Starts with vitamin C, vitamin D, hair pill and magnesium.
+- **Skin and hair:** a daily tick list. Face morning and night (cleanser, then moisturiser, SPF in the morning),
+  exfoliating cleanser Monday and Thursday nights, shampoo Monday, Wednesday, Friday and any day you train,
+  conditioner every wash. Scheduled items say "today" on their days; the header counts what's due today.
 - **Check-in:** energy, hunger, mood and soreness from 1 to 5, and glasses of water.
 - **Last 7 days:** against the 7 before (on Sunday it's the Sunday review, Monday to Sunday), plus one thing to
   focus on: the fundamental you hit least.

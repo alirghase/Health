@@ -285,6 +285,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
         <input class="input" type="number" id="cProtein" placeholder="Protein g" min="0" max="300" step="0.5" inputmode="decimal" required>
         <input class="input" type="number" id="cKcal" placeholder="kcal" min="0" max="5000" step="1" inputmode="numeric" aria-label="Calories (optional)">
         <div class="row">
+          <label class="check"><input type="checkbox" id="cPer100"> Per 100 g</label>
           <label class="check"><input type="checkbox" id="cSave" checked> Save to my foods</label>
           <button class="primary" type="submit">Add</button>
         </div>
@@ -410,6 +411,10 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     { group: "Oats (by weight, dry)", per100: true, items: [
       ["a-oats", "Harvest Morn porridge oats", "dry", 11.3, 359, ["mug", 90, [0.5, 1, 1.5]]],
       ["a-oats-scot", "Harvest Morn Scottish oats", "dry", 12.3, 366, ["mug", 90, [0.5, 1, 1.5]]],
+    ]},
+    // Per 100 g from the Morrisons product page (10 Dec 2026). A portion is 80 g, one of your 5 a day.
+    { group: "Vegetables (by weight)", per100: true, items: [
+      ["m-veg-cbc", "Morrisons carrots, broccoli & cauliflower", "800 g bag, £1.10", 1.5, 28, ["portion", 80, [1, 2]]],
     ]},
     // Real Greek yoghurt, weighed. Per 100 g from each shop's product page (6 Nov 2026); a bowl is 300 g.
     // Left out on purpose: "Greek style" tubs, which have about 3 g protein per 100 g.
@@ -552,6 +557,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   // each food's protein and calories (4/4/9 kcal per g), not read off each pack. Meat and fish have no fibre.
   const MACRO_BY_ID = {
     "a-oats": [60, 6, 9.8], "a-oats-scot": [60.5, 6.2, 9.7], honey: [5.7, 0, 0], scoop: [5, 3, 0], yog: [18, 2, 0], banana: [27, 0.4, 3.1], apple: [19, 0.2, 3.6],
+    "m-veg-cbc": [3.8, 0.1, 2.8],
     "y-aldi-0": [3.4, 0.2, 0], "y-aldi-honey": [12, 0.9, 0], "y-aldi-10": [3.5, 10.2, 0],
     "y-savers": [7.5, 1.2, 0], "y-aldi-ffgs": [8.5, 0.3, 0], "y-mor-ffgs": [8, 0.2, 0],
     "y-fage-0": [3, 0, 0], "y-fage-5": [3, 5, 0], "y-mor-0": [5.2, 0.5, 0], "y-mor-10": [4, 10, 0],
@@ -1223,7 +1229,10 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const words = q.split(/\s+/).filter(Boolean);   // every word must appear, in any order
     const groups = $("groups"); groups.replaceChildren();
     const all = [];
-    if (state.custom.length) all.push({ group: "My foods", custom: true, items: state.custom.map(c => [c.id, c.name, c.serving || "", c.protein, c.kcal]) });
+    // Your own foods: per serving, or per 100 g (then you type the grams and calories follow).
+    const mine = per100 => state.custom.filter(c => !!c.per100 === per100).map(c => [c.id, c.name, c.serving || "", c.protein, c.kcal]);
+    if (mine(false).length) all.push({ group: "My foods", custom: true, items: mine(false) });
+    if (mine(true).length) all.push({ group: "My foods (by weight)", custom: true, per100: true, items: mine(true) });
     all.push(...PRESETS);
     const total = all.reduce((n, g) => n + g.items.length, 0);
     // One row per food: tap anywhere on it to add (or to choose grams for a food logged by weight).
@@ -1624,11 +1633,14 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const name = $("cName").value.trim(), protein = Number($("cProtein").value);
     const kcal = $("cKcal").value === "" ? null : Number($("cKcal").value);
     if (!name || !(protein >= 0) || (kcal != null && !(kcal >= 0))) return;
+    const per100 = $("cPer100").checked;
     if ($("cSave").checked && !state.custom.some(c => c.name.toLowerCase() === name.toLowerCase())) {
-      setCustom([...state.custom, { id: uid(), name, serving: "", protein, ...(kcal != null && { kcal }) }]);
+      setCustom([...state.custom, { id: uid(), name, serving: "", protein, ...(kcal != null && { kcal }), ...(per100 && { per100: true }) }]);
     }
-    addEntry({ name, serving: "", protein, kcal });
-    $("cName").value = ""; $("cProtein").value = ""; $("cKcal").value = "";
+    // Per 100 g: ask for the grams next, like the built-in foods logged by weight.
+    if (per100) openWeigh({ name, serving: "", protein, kcal });
+    else addEntry({ name, serving: "", protein, kcal });
+    $("cName").value = ""; $("cProtein").value = ""; $("cKcal").value = ""; $("cPer100").checked = false;
   });
   $("bFields").append(...MEASURES.map(m => el("div", { class: "field" },
     el("label", { for: `b-${m.id}` }, `${m.name} (${m.unit})`),

@@ -9,7 +9,7 @@ and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other 
 
 ## How it works
 
-- **Target:** target weight × grams per kg (1.6–2.2, default 1.8). Protein is set from the weight
+- **Target:** target weight × grams per kg (1.6–2.2, default 1.8), rounded to the nearest 5 g. Protein is set from the weight
   you're heading to, not today's, because extra fat doesn't need feeding with protein. Add your
   height and current weight to see your BMI now and at your target.
 - **Logging:** pick a meal (breakfast, lunch, dinner, snacks), then tap a food. Use − and + to change

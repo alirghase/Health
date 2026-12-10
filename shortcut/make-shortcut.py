@@ -38,23 +38,31 @@ def loop(src_uid,src_name,parts):
                act("is.workflow.actions.repeat.each",{"GroupingIdentifier":g,"WFControlFlowMode":2,"UUID":end})]
 
 key=U(); a=[act("is.workflow.actions.gettext",{"UUID":key,"WFTextActionText":"PASTE-YOUR-SYNC-KEY"})]
-s=U(); a.append(find("Steps",s,"Day"))
-steps,l=loop(s,"Health Samples",[item("Start Date","yyyy-MM-dd"),"=",item("Value")]); a+=l
-z=U(); a.append(find("Sleep Analysis",z))
-T="yyyy-MM-dd'T'HH:mm"
-sleep,l=loop(z,"Health Samples",[item("Start Date",T),"|",item("End Date",T),"|",item("Value")]); a+=l
-w=U(); a.append(find("Weight",w))
-weight,l=loop(w,"Health Samples",[item("Start Date","yyyy-MM-dd"),"=",item("Value")," ",item("Unit")]); a+=l
+D="yyyy-MM-dd"
+def daily(typ, with_unit):
+    """Find one Health type for the last 7 days, grouped by day, and turn it into 'date=value unit' lines."""
+    f=U(); a.append(find(typ,f,"Day"))
+    parts=[item("Start Date",D),"=",item("Value")]+([" ",item("Unit")] if with_unit else [])
+    end,l=loop(f,"Health Samples",parts); a.extend(l); return end
 
 def field(k,v): return {"WFItemType":0,"WFKey":txt(k),"WFValue":v}
 def dic(items): return {"Value":{"WFDictionaryFieldValueItems":items},"WFSerializationType":"WFDictionaryFieldValue"}
-post=U()
-a.append(act("is.workflow.actions.downloadurl",{"UUID":post,"WFURL":URL,"WFHTTPMethod":"POST","ShowHeaders":True,
-  "WFHTTPHeaders":dic([field("apikey",txt(ANON))]),"WFHTTPBodyType":"JSON",
-  "WFJSONValues":dic([field("key",tok([out(key,"Text")])),field("steps",tok([out(steps,"Repeat Results")])),
-                      field("sleep",tok([out(sleep,"Repeat Results")])),field("weight",tok([out(weight,"Repeat Results")]))])}))
+def post(fields):
+    u=U()
+    a.append(act("is.workflow.actions.downloadurl",{"UUID":u,"WFURL":URL,"WFHTTPMethod":"POST","ShowHeaders":True,
+      "WFHTTPHeaders":dic([field("apikey",txt(ANON))]),"WFHTTPBodyType":"JSON",
+      "WFJSONValues":dic([field("key",tok([out(key,"Text")]))]+[field(k,tok([out(e,"Repeat Results")])) for k,e in fields])}))
+    return u
+
+# 1) What every iPhone records on its own. Sent first, so the rest can never stop it.
+core=[("steps",daily("Steps",False)),("distance",daily("Walking + Running Distance",True)),
+      ("flights",daily("Flights Climbed",False)),("energy",daily("Active Energy",True))]
+first=post(core)
 a.append(act("is.workflow.actions.notification",{"WFNotificationActionTitle":"Send to Lab",
-  "WFNotificationActionBody":tok([out(post,"Contents of URL")]),"WFNotificationActionSound":False}))
+  "WFNotificationActionBody":tok([out(first,"Contents of URL")]),"WFNotificationActionSound":False}))
+# 2) Walking speed (iPhone in a pocket). Shortcuts stops with "No Samples Found" when a type has no data
+# at all, so it goes on its own, last, after everything else is safely sent.
+post([("speed",daily("Walking Speed",True))])
 
 wf={"WFWorkflowClientVersion":"2302.0.4","WFWorkflowMinimumClientVersion":900,"WFWorkflowMinimumClientVersionString":"900",
     "WFWorkflowIcon":{"WFWorkflowIconStartColor":4282601983,"WFWorkflowIconGlyphNumber":59511},

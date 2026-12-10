@@ -193,7 +193,7 @@
   const SUPABASE_KEY = "sb_publishable_rln4Pp0UOjU9OeCU2NRcYQ_DWooeqc7";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
   const FOOD_KEY = "protein-log:v1", TRAIN_KEY = "train:v1", LAB_KEY = "lab:v1", RANGE_KEY = "lab:range";
   // The plan's fundamentals. Protein and calories follow the Food tab's settings when they're set.
-  const DEF = { startKg: 90.5, goalKg: 78, protein: 170, kcal: 2000, steps: 10000, sleepMin: 420, sessions: 3 };
+  const DEF = { startKg: 90.5, goalKg: 78, protein: 170, kcal: 2000, steps: 10000, sleepMin: 420, sessions: 4 };
   const DEFAULT_SUPPS = [
     { id: "vit-c", name: "Vitamin C", when: "morning" },
     { id: "vit-d", name: "Vitamin D", when: "morning" },
@@ -204,9 +204,12 @@
   const FEEL = [["energy", "Energy"], ["hunger", "Hunger"], ["mood", "Mood"], ["sore", "Soreness"]];
   const WATER_GLASSES = 8;
   // Strength charts: the Train tab's moves, by version id.
-  const STRENGTH = [["push-up", "Push-ups", "reps"], ["feet-up-push-up", "Feet-up push-ups", "reps"], ["squat", "Squats", "reps"],
-    ["bulgarian-split-squat", "Bulgarian split squats", "reps"], ["lunge", "Reverse lunges", "reps"], ["bridge", "Glute bridges", "reps"],
-    ["plank", "Plank", "s"], ["side-plank", "Side plank", "s"], ["wall-sit", "Wall sit", "s"], ["superman", "Superman hold", "s"]];
+  // Weighted lifts chart the heaviest kg each session; the rest the best set.
+  const STRENGTH = [["pull-up", "Pull-ups", "reps"], ["negative-pull-up", "Negative pull-ups", "reps"], ["chin-up", "Chin-ups", "reps"],
+    ["push-up", "Push-ups", "reps"], ["max-push-ups", "Push-ups, max set", "reps"], ["feet-up-push-up", "Feet-up push-ups", "reps"],
+    ["pike-push-up", "Pike push-ups", "reps"], ["bulgarian-split-squat", "Bulgarian split squats", "reps"], ["dead-hang", "Dead hang", "s"],
+    ["deep-squat", "Deep squat hold", "s"], ["bench", "Bench press", "kg"], ["back-squat", "Back squat", "kg"], ["deadlift", "Deadlift", "kg"],
+    ["ohp", "Overhead press", "kg"], ["weighted-pull-up", "Weighted pull-ups", "kg"], ["plank", "Plank", "s"], ["wall-sit", "Wall sit", "s"]];
   const BODY = [["waist", "Waist", "cm"], ["neck", "Neck", "cm"], ["chest", "Chest", "cm"], ["arm", "Arm, flexed", "cm"], ["thigh", "Thigh", "cm"], ["fat", "Body fat, scale", "%"]];
 
   const $ = id => document.getElementById(id);
@@ -256,6 +259,9 @@
 
   // ---- load ----
   const setsOf = list => (Array.isArray(list) ? list : []).map(r => Number(r?.reps ?? r?.secs)).filter(v => v > 0);
+  // A Train row: best-set numbers per move, plus the heaviest kg for weighted ones.
+  const fromRow = r => ({ date: r.date, sets: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, setsOf(v)]).filter(([, v]) => v.length)),
+    kg: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, Math.max(0, ...(Array.isArray(v) ? v : []).map(x => Number(x?.kg) || 0))]).filter(([, v]) => v > 0)) });
   async function load() {
     if (user) {
       const since = shift(todayStr(), -400);
@@ -273,7 +279,7 @@
       S.profile = ok(0) || {};
       S.food = Object.fromEntries((ok(1) || []).map(r => [r.date, Array.isArray(r.entries) ? r.entries : []]));
       S.body = Object.fromEntries((ok(2) || []).map(r => [r.date, r.measures || {}]));
-      S.sessions = (ok(3) || []).map(r => ({ date: r.date, sets: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, setsOf(v)]).filter(([, v]) => v.length)) }));
+      S.sessions = (ok(3) || []).map(fromRow);
       S.health = Object.fromEntries((ok(4) || []).map(r => [r.date, r]));
       S.healthReady = ok(4) != null;   // false until the Lab's tables exist
       S.key = ok(5);
@@ -285,7 +291,8 @@
       const p = food.profile || {};
       S.profile = { target_kg: p.targetKg, g_per_kg: p.gPerKg, kcal_target: p.kcalTarget, steps_per_day: p.stepsPerDay };
       const tr = readJSON(TRAIN_KEY, []);
-      S.sessions = Array.isArray(tr) ? tr.filter(s => s.sets).map(s => ({ date: s.date, sets: s.sets })) : [];
+      const rows = readJSON("train:v2", []);
+      S.sessions = [...(Array.isArray(tr) ? tr.filter(s => s.sets).map(s => ({ date: s.date, sets: s.sets, kg: {} })) : []), ...(Array.isArray(rows) ? rows.map(fromRow) : [])];
       const lab = readJSON(LAB_KEY, {});
       S.lab = lab.days || {}; S.supps = Array.isArray(lab.supps) ? lab.supps : DEFAULT_SUPPS;
       S.health = {}; S.key = null; S.healthReady = false;
@@ -408,7 +415,7 @@
       { name: "Calories", sub: `< ${int(T.kcal)}`, get: kcalOn, hit: v => v <= T.kcal, over: v => v > T.kcal, show: v => int(v) },
       { name: "Steps", sub: `${int(T.steps)}`, get: stepsOn, hit: v => v >= T.steps, show: v => v >= 10000 ? `${r1(v / 1000)}k` : int(v) },
       hasSleep() ? { name: "Sleep", sub: "7 h+", get: sleepOn, hit: v => v >= T.sleep, show: hm } : null,
-      { name: "Training", sub: "3 a week", get: d => trainedOn(d) ? 1 : null, hit: () => true, show: () => "Done" },
+      { name: "Training", sub: "4 a week", get: d => trainedOn(d) ? 1 : null, hit: () => true, show: () => "Done" },
     ].filter(Boolean);
   }
   function renderMatrix() {
@@ -560,7 +567,7 @@
       { name: "protein", rate: a.proteinHit / Math.max(1, a.days), say: `protein hit ${a.proteinHit} of ${a.days} days. Add one high-protein snack you already like` },
       { name: "steps", rate: S.healthReady && Object.keys(S.health).length ? a.stepsHit / Math.max(1, a.days) : null, say: `10k steps on ${a.stepsHit} of ${a.days} days. A 20-minute walk after dinner covers about 2,500` },
       { name: "sleep", rate: hasSleep() ? a.sleepHit / Math.max(1, a.days) : null, say: `7 hours on ${a.sleepHit} of ${a.days} nights. Set the magnesium as your cue: phone down 30 minutes after it` },
-      { name: "training", rate: Math.min(1, a.sessions / 3), say: `${a.sessions} session${a.sessions === 1 ? "" : "s"} in 7 days. Mon, Wed and Fri are the plan` },
+      { name: "training", rate: Math.min(1, a.sessions / 4), say: `${a.sessions} session${a.sessions === 1 ? "" : "s"} in 7 days. Four a week, Day A to D, is the plan` },
     ].filter(o => o.rate != null && a.days >= 3);
     const worst = opts.sort((p, q) => p.rate - q.rate)[0];
     const f = $("focus");
@@ -632,10 +639,12 @@
         ? { name, unit, pts, kind, fmt, target, good: v => v >= target }
         : { name, unit, pts, kind, fmt, dir: key === "walk_speed_kmh" ? 1 : -1 });
     }
-    const byDate = Object.fromEntries(S.sessions.map(s => [s.date, s]));
+    // Two sessions on one day count as one.
+    const byDate = {};
+    for (const s of S.sessions) { const d = byDate[s.date] ||= { sets: {}, kg: {} }; Object.assign(d.sets, s.sets); Object.assign(d.kg, s.kg || {}); }
     for (const [id, name, unit] of STRENGTH) {
-      const pts = series(byDate, d => byDate[d].sets[id]?.length ? Math.max(...byDate[d].sets[id]) : null);
-      if (pts.length) charts.push({ name: `${name}, best set`, unit: unit === "s" ? "s" : "reps", pts, kind: "line", fmt: v => String(Math.round(v)), dir: 1 });
+      const pts = series(byDate, d => unit === "kg" ? byDate[d].kg[id] ?? null : byDate[d].sets[id]?.length ? Math.max(...byDate[d].sets[id]) : null);
+      if (pts.length) charts.push({ name: unit === "kg" ? `${name}, top weight` : `${name}, best set`, unit: unit === "reps" ? "reps" : unit, pts, kind: "line", fmt: v => unit === "kg" ? r1(v).replace(/\.0$/, "") : String(Math.round(v)), dir: 1 });
     }
     const energy = series(S.lab, d => S.lab[d]?.check?.energy ?? null);
     if (energy.length) charts.push({ name: "Energy, 7-day average", unit: "/ 5", pts: trendOf(energy), kind: "weight", fmt: r1, dir: 1, lo: 1, hi: 5 });

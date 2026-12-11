@@ -4,7 +4,7 @@ Log protein and calories by meal through the day, against a protein target set f
 weight and an estimate of what you burn.
 
 Live at **https://alirghase.github.io/Health/**. It's the Food tab of one app, **Health**: the tabs at
-the bottom move between Food, [Weight](weight.html), [Train](train.html) and [Lab](lab.html),
+the bottom move between Food, [Weight](weight.html), [Train](train.html) and [Progress](lab.html),
 and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other apps on the same site install on their own) opens all three. Same account everywhere.
 
 ## How it works
@@ -112,31 +112,35 @@ Signed in, a session is one row in the `workouts` table: id `date_session` (sess
 entries `{ "versionId": [{ reps } or { secs } or { cm }, plus kg when weighted], … }`. Rows from the old three-day plan
 (session `max`) still count as history for the same moves. Signed out, rows are kept in local storage (`train:v2`).
 
-## Lab page
+## Progress page
 
-**https://alirghase.github.io/Health/lab.html** is the Lab tab: every number in one place.
+**https://alirghase.github.io/Health/lab.html** is the Progress tab: the week and the trend. Today
+([index.html](index.html)) owns the daily checklist, next action, warnings and weigh-in. Every score, streak,
+trend and target comes from [`score.js`](score.js), so Progress and Today never disagree.
 
-- **Trend:** the 7-day average weight, kg to go, the weekly pace (least squares over 28 days) and the date you'd
-  reach your target at that pace, with a start-to-goal progress bar.
-- **Today:** four rings (protein, calories, steps, supplements), then the four fundamentals over the last
-  7 days as dots, with a hit rate. Today counts only once it's hit.
-- **Supplements:** tap to tick (it keeps the time), grouped Morning, With food and Before bed, each with its streak.
-  Edit the list in place. Starts with vitamin C, vitamin D, hair pill and magnesium.
+- **This week:** won days Monday to Sunday (a day is won at 4 of 5 points with calories passed; unlogged is a
+  miss). Finished week: 7 = A, 6 = PASS, 5 = SHORT, 4 or fewer = MISS; while it's running, "x won, y lost, z to
+  play". Then the streak of won days and last week's grade.
+- **Last week:** the Sunday review. The last finished Mon–Sun week against the one before: trend weight, waist,
+  average calories and days in 1,500–2,000, protein days (150 g+), average steps and 10k days, sessions out of 4
+  (any Train row on a date counts) and won days.
+- **Trend to 78 kg:** the EMA trend, the plan line (0.7% of body weight a week from 90.5 kg on 7 Dec), kg to the
+  78 kg milestone, pace in % body weight a week and the ETA, once there are 10 weigh-ins over 14 days. Until then
+  it says how many it has. A progress bar from 90.5 to 78 kg.
+- **Supplements:** one tap to tick (it keeps the time), grouped Morning, With food and Before bed. Edit the list in place.
+  Not part of the score.
 - **Skin and hair:** a daily tick list. Face morning and night (cleanser, then moisturiser, SPF in the morning),
-  exfoliating cleanser every 3 nights, shampoo every other day and any day you train, conditioner every wash.
-  The gaps count from the last tick, so doing one early or late moves the next one. Due items say "today",
-  the rest say which day they're next; the header counts what's due today.
-- **Check-in:** energy, hunger, mood and soreness from 1 to 5, and glasses of water.
-- **Last 7 days:** against the 7 before (on Sunday it's the Sunday review, Monday to Sunday), plus one thing to
-  focus on: the fundamental you hit least.
-- **What moves what:** comparisons such as calories after short nights, shown only with 4+ days on each side and a
-  difference big enough to matter.
-- **Charts:** weight, every tape measurement, protein, calories, steps, distance, flights, walking speed, each Train move's best set,
-  energy and water, over 30 days, 90 days or everything. Touch a chart to read a day.
-- **iPhone Health:** an Apple Shortcut sends steps, distance, flights, active energy and walking speed from the Health app (see
+  exfoliating cleanser every 3 nights, shampoo every other day and any day you train, conditioner every wash,
+  plus a 7-day plan of what's due. Not part of the score.
+- **Charts:** weight (each morning as a dot, the trend as the line), waist, protein, calories, steps and each Train
+  lift's top weight or best set, over 30 days, 90 days or everything. Touch a chart to read a day.
+- **iPhone Health** (bottom, folded): an Apple Shortcut sends steps from the Health app (see
   [health-setup.html](health-setup.html)). It calls `health_sync` with a per-account sync key; only the key's
-  SHA-256 is stored, and the function can only add Health rows to the key's own account. Weigh-ins from the app
-  win over Health's on the same day.
+  SHA-256 is stored, and the function can only add Health rows to the key's own account. If the last sync is
+  over 36 hours old a red note says so: set an iPhone automation to run the Shortcut daily at 21:00.
+
+The check-in, "What moves what", the rings and the distance, flights, speed, energy and water charts are gone
+from the page; their data stays in the database.
 
 Its tables (`health_days`, `health_sync_keys`, `lab_settings`, `lab_days`) are in [`supabase/setup.sql`](supabase/setup.sql) with
 the rest.

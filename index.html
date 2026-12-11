@@ -542,6 +542,11 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       ["a-mack-pep", "Hot smoked peppered mackerel", "ready to eat", 19, 300, ["fillet", 100]],
       ["a-mack-sweet", "Hot smoked sweetcure mackerel", "ready to eat", 18, 310, ["fillet", 100]],
     ]},
+    // Morrisons 2 Sea Bass Fillets 180g, label per 100 g "as consumed" (groceries.morrisons.com, 11 Dec 2026).
+    // The label gives a cooked fillet as 80 g (90 g raw). Skin-on farmed bass, so fattier than white fish.
+    { group: "Morrisons fish (cooked, label)", per100: true, items: [
+      ["m-seabass", "Sea bass fillets", "cooked, label", 20.5, 186, ["fillet", 80]],
+    ]},
     { group: "Aldi beef & lamb (air-fried, medium)", per100: true, items: [
       ["a-fil-scot", "Scotch Angus fillet steak 6oz", "cooked", 28, 195, ["steak", 135]],
       ["a-fil-brit-angus", "British Angus fillet steak 6oz", "cooked", 28, 195, ["steak", 135]],
@@ -591,7 +596,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     "a-sal-sockeye": [0.8, 6.6, 0.6], "a-sal-joint": [0, 13, 0], "a-sal-pieces": [0.1, 16.5, 0.5],
     "a-trout": [0, 8.5, 0], "a-sal-hs": [1.9, 9.9, 0.5], "a-sal-hs-swchilli": [2.8, 10.3, 0.6], "a-sal-kiln": [1.4, 13, 0.5],
     "a-pollock": [1, 0.2, 0.4], "a-cod": [0, 1, 0], "a-hake": [0, 1.5, 0], "a-haddock": [0, 0.8, 0], "a-tuna": [0, 1.5, 0], "a-yftuna": [0, 1.5, 0],
-    "a-basa": [0, 5, 0], "a-sbasa": [0, 5, 0], "a-mack": [0, 25, 0], "a-mack-pep": [0, 25, 0], "a-mack-sweet": [4, 25, 0],
+    "a-basa": [0, 5, 0], "a-sbasa": [0, 5, 0], "a-mack": [0, 25, 0], "a-mack-pep": [0, 25, 0], "a-mack-sweet": [4, 25, 0], "m-seabass": [0, 11.5, 0],
     "a-fil-scot": [0, 9, 0], "a-fil-brit-angus": [0, 9, 0], "a-fil-brit30": [0, 9, 0], "a-fil-ash": [0, 9, 0],
     "a-rump-ash": [0, 8.5, 0], "a-rump-ss": [0, 8.5, 0], "a-rump-bigdaddy": [0, 8.5, 0], "a-ranch-brit": [0, 8, 0], "a-ranch-scot": [0, 8, 0],
     "a-ee-steak": [0, 8.5, 0], "a-braising": [0, 8.7, 0], "a-sirloin": [0, 11, 0], "a-ribeye": [0, 18, 0], "a-ribeye-dry": [0, 18, 0],

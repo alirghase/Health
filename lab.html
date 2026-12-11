@@ -44,6 +44,22 @@
 .score b { color: var(--ink); font-family: var(--num); font-size: 20px; }
 
 /* Supplements */
+/* Skin and hair, the week ahead: one row per rotating item, today and the next 6 days. */
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 30px); align-items: center; column-gap: 4px; row-gap: 2px; margin-top: 18px; }
+.plan .day { font-size: 11px; color: var(--muted); text-align: center; font-weight: 600; line-height: 1.25; }
+.plan .day b { display: block; font-size: 13px; color: var(--ink); font-family: var(--num); }
+.plan .day.now { color: var(--acc-text); }
+.plan .name { font-size: 15px; padding: 8px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan .name small { display: block; font-size: 12px; color: var(--muted); }
+.plan .cell { width: 30px; height: 30px; border: 0; padding: 0; background: transparent; display: grid; place-items: center; border-radius: 50%; }
+.plan .cell i { width: 14px; height: 14px; border-radius: 50%; background: var(--fill); font-style: normal; display: grid; place-items: center; }
+.plan .cell.due i { width: 22px; height: 22px; background: transparent; border: 2.5px solid var(--acc-text); }
+.plan .cell.done i { width: 22px; height: 22px; background: var(--acc); color: var(--acc-ink); }
+.plan .cell.done i::after { content: "✓"; font-size: 12px; font-weight: 800; }
+.plan .cell.gym i { width: 22px; height: 22px; background: var(--fill); border: 1.5px dashed var(--faint); }
+.plan .cell.gym.on i { background: var(--ink); border: 0; }
+.plan .cell.gym.on.done i { background: var(--acc); }
+.plan .cell:active { transform: scale(.92); }
 .supp-group { margin-top: 4px; }
 .supp-group .section-label { font-size: 12px; margin: 14px 0 8px; }
 .supps { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -211,7 +227,7 @@
   // Skin and hair. Daily items are ticked every day; the others come round every few days, counted from
   // the last time you ticked them, so doing one early or late moves the next one with it. Exfoliating
   // replaces the PM cleanse on its nights; shampoo is also due on any day you log a Train session.
-  // Saved in the day's lab_days row as groom: { id: "HH:MM" }.
+  // Saved in the day's lab_days row as groom: { id: "HH:MM" }; a planned gym day as gym: true.
   const DAY3 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const GROOM = [
     { group: "Morning", items: [
@@ -527,9 +543,62 @@
   function groomToday(it) {
     if (!it.every) return true;
     const since = groomSince(it.id);
-    return since == null || since === 0 || since >= it.every || (it.afterGym && trainedOn(todayStr()));
+    return since == null || since === 0 || since >= it.every || (it.afterGym && gymOn(todayStr()));
   }
+  // A gym day: a session logged in Train, or a day you've marked in the week chart as one you plan to train.
+  const gymOn = d => trainedOn(d) || !!S.lab[d]?.gym;
   const groomNext = it => DAY3[toDate(shift(todayStr(), it.every - groomSince(it.id))).getDay()];
+  // The week ahead for one rotating item: today plus 6 days. From the last tick, it's due once its gap has
+  // passed (or on any gym day for shampoo); each due day is assumed done, so the next one counts from it.
+  function groomWeek(it) {
+    const t = todayStr(), since = groomSince(it.id);
+    let last = since == null ? null : shift(t, -since);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = shift(t, i);
+      if (i === 0) {
+        const done = !!S.lab[t]?.groom?.[it.id], due = groomToday(it);
+        if (done || due) last = t;
+        return done ? "done" : due ? "due" : "";
+      }
+      const due = last == null || dayNo(d) - dayNo(last) >= it.every || (it.afterGym && gymOn(d));
+      if (due) last = d;
+      return due ? "due" : "";
+    });
+  }
+  function renderGroomPlan(box) {
+    const t = todayStr(), days = Array.from({ length: 7 }, (_, i) => shift(t, i));
+    const grid = el("div", { class: "plan", role: "table", "aria-label": "Skin and hair, the next 7 days" }, el("span"));
+    days.forEach((d, i) => grid.append(el("span", { class: "day" + (i ? "" : " now") }, i ? DAY3[toDate(d).getDay()] : "Today", el("b", {}, String(toDate(d).getDate())))));
+    const ROWS = [["shampoo", "Shampoo", "+ conditioner"], ["exfoliate", "Exfoliate", "at night"]];
+    const items = GROOM.flatMap(g => g.items);
+    for (const [id, name, sub] of ROWS) {
+      const it = items.find(x => x.id === id), week = groomWeek(it);
+      grid.append(el("span", { class: "name" }, name, el("small", {}, sub)));
+      week.forEach((st, i) => {
+        const label = `${name}, ${i ? short(days[i]) : "today"}: ${st === "done" ? "done" : st === "due" ? "due" : "not due"}`;
+        // Only today's cell ticks; the rest show the plan.
+        grid.append(i === 0
+          ? el("button", { type: "button", class: `cell ${st}`, "aria-label": label, "aria-pressed": String(st === "done"), onclick: () => toggleGroom(id) }, el("i"))
+          : el("span", { class: `cell ${st}`, title: label, "aria-label": label }, el("i")));
+      });
+    }
+    // Gym days: logged sessions are filled in; tap any other day to plan one (shampoo follows it).
+    grid.append(el("span", { class: "name" }, "Gym", el("small", {}, "tap to plan")));
+    days.forEach((d, i) => {
+      const logged = trainedOn(d), on = logged || !!S.lab[d]?.gym;
+      const label = `Gym, ${i ? short(days[i]) : "today"}: ${logged ? "session logged" : on ? "planned" : "not planned"}`;
+      grid.append(el("button", { type: "button", class: "cell gym" + (on ? " on" : "") + (logged ? " done" : ""), "aria-label": label, "aria-pressed": String(on), disabled: logged || null,
+        onclick: () => toggleGym(d) }, el("i")));
+    });
+    box.append(grid);
+  }
+  function toggleGym(date) {
+    const day = { ...(S.lab[date] || {}) };
+    if (day.gym) delete day.gym; else day.gym = true;
+    S.lab[date] = day;
+    if (navigator.vibrate) navigator.vibrate(8);
+    renderGroom(); saveLabDay(date);
+  }
   function renderGroom() {
     const box = $("groom"), t = todayStr(), done = S.lab[t]?.groom || {}; box.replaceChildren();
     for (const g of GROOM) {
@@ -545,7 +614,8 @@
     const due = GROOM.flatMap(g => g.items).filter(it => it.id !== "conditioner" && groomToday(it));
     const n = due.filter(it => done[it.id]).length;
     $("groomSide").textContent = `${n} of ${due.length} today`;
-    box.append(el("p", { class: "note" }, "Face every morning and night: cleanse, then moisturise (SPF 30+ in the morning). Exfoliate every 3 nights (about twice a week), and skip it if your skin stings. Shampoo every other day and after any session; conditioner every time you wash. The next day moves with the last time you ticked it."));
+    renderGroomPlan(box);
+    box.append(el("p", { class: "note" }, "Ringed days are due. Face every morning and night: cleanse, then moisturise (SPF 30+ in the morning). Exfoliate every 3 nights (about twice a week), and skip it if your skin stings. Shampoo every other day and on gym days; conditioner every time you wash. Tick early or late and the week moves with you; mark the days you plan to train and shampoo follows."));
   }
   function toggleGroom(id) {
     const t = todayStr(), day = { ...(S.lab[t] || {}) }, groom = { ...(day.groom || {}) };

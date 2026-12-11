@@ -487,6 +487,11 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       // Aldi Roosters, from the pack label (oven cooked): a 305 g pack is 2 servings of 144 g cooked.
       ["a-tenders-hot", "Roosters Hot & Spicy chicken tenders", "cooked", 23.3, 247, ["half pack", 144]],
     ]},
+    // Morrisons Market Street hot deli counter. The counter has no label, so per 100 g is from Morrisons' own
+    // British Crispy Chicken Mini Fillets pack (groceries.morrisons.com, 11 Dec 2026); a fillet (~35 g) is an estimate.
+    { group: "Morrisons hot deli (by weight)", per100: true, items: [
+      ["m-deli-crispy-mini", "Morrisons crispy chicken mini fillets", "hot deli, estimate", 17.9, 207, ["fillet", 35, [3, 5, 10]]],
+    ]},
     // Weighed raw: type the weight on the pack. Protein and calories are per 100 g raw.
     { group: "By pack weight (raw)", per100: true, items: [
       ["raw-salmon", "Salmon fillet", "raw, pack weight", 20, 215, ["pack", 474, [1]]],
@@ -580,7 +585,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     "a-pasta-pesto": [42, 9.1, 4.2], "a-pasta-mac": [33.9, 5.9, 2.5], "a-pasta-tomato": [33.8, 5.3, 4.9],
     "a-chicken-cooked": [0, 4.4, 0], "a-chk-ash": [0, 3.3, 0], "a-chk-ash2": [0, 1.1, 0], "a-chk-ee": [0.2, 2.4, 0.1], "a-chk-mini": [0, 2, 0], "a-chk-diced": [0, 2.1, 0],
     sardines: [0, 13, 0], tuna: [0, 1, 0], "ee-battered": [17, 10, 1],
-    "af-chicken": [0, 3.6, 0], "a-tenders-hot": [13, 11.5, 1], "raw-salmon": [0, 15, 0],
+    "af-chicken": [0, 3.6, 0], "m-deli-crispy-mini": [14.1, 8.4, 1.7], "a-tenders-hot": [13, 11.5, 1], "raw-salmon": [0, 15, 0],
     "a-sal-scot": [1.5, 17.1, 0], "a-sal-boneless": [0.1, 16, 0], "a-sal-boneless4": [0, 14.7, 0], "a-sal-lsmoked": [1.5, 17.1, 0],
     "a-sal-gh": [2.8, 19.9, 0], "a-sal-gh-inf": [2.8, 19.9, 0], "a-sal-swchilli": [2.4, 15, 0], "a-sal-gcl": [3.4, 17.2, 0.3], "a-sal-redthai": [3.7, 15.9, 0],
     "a-sal-sockeye": [0.8, 6.6, 0.6], "a-sal-joint": [0, 13, 0], "a-sal-pieces": [0.1, 16.5, 0.5],

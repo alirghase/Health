@@ -1,11 +1,11 @@
 # Health
 
 Log protein and calories by meal through the day, against a protein target set from your target
-weight and an estimate of what you burn.
+weight and a 2,000 kcal daily cap.
 
-Live at **https://alirghase.github.io/Health/**. It's the Food tab of one app, **Health**: the tabs at
-the bottom move between Food, [Weight](weight.html), [Train](train.html) and [Lab](lab.html),
-and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other apps on the same site install on their own) opens all three. Same account everywhere.
+Live at **https://alirghase.github.io/Health/**. The home page (`index.html`) is **Today**; the Food tab described
+below lives at [`food.html`](food.html) (it was `index.html` until the tabs were restructured). The tabs at
+the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html), and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other apps on the same site install on their own) opens them all. Same account everywhere.
 
 ## How it works
 
@@ -23,24 +23,29 @@ and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other 
   to start; type any weight). No ready meals. Values are typical UK label figures. Each
   food is listed once: anything in the Aldi range below isn't repeated as a generic item.
 - **Calories:** every built-in food shows its calories next to its protein (per serving, or per 100 g
-  for foods logged by weight). The day's total sits under the protein total, against an estimate of
-  what you burn, with how far under or over you are. Each meal and each logged food shows its calories.
-- **Calorie target:** you choose it in the settings (2,200 kcal a day until you do). The bar turns orange
-  past it. The settings show it next to your estimated burn, so you can see the deficit.
-- **Burn estimate:** resting burn (Katch–McArdle from lean mass once the Body section has your waist
+  for foods logged by weight). The day's total sits under the protein total, against the daily cap, with
+  how much is left or how far over you are. Each meal and each logged food shows its calories. Every new entry
+  stores its calories (the built-in food's value when it has none of its own), and saving a day fills in any
+  missing ones from the built-in list.
+- **Calorie target:** 2,000 kcal a day unless you set another in **Your targets**. The bar turns orange past it.
+- **7-day average:** under today's calories, the average of the last 7 finished days that have food logged
+  (today doesn't count until it's over) against 2,000: green up to 2,100, amber up to 2,300, red above.
+  One day over doesn't sink the week; the average is the number to watch.
+- **Finish logging?:** after 20:00, if today is under 1,500 kcal, the calorie line asks whether you've
+  logged everything (a real day that low is almost always a half-logged one).
+- **Burn estimate (settings only, rough):** resting burn (Katch–McArdle from lean mass once the Body section has your waist
   and neck, or failing that a smart-scale body-fat reading; otherwise Mifflin–St Jeor from weight, height and age) × 1.2 for a desk day, plus walking
   for your average steps beyond the ~5,000 a desk day already covers (default 10,000; about 0.5 kcal
-  per kg per km). Gym and sport aren't counted.
-- **Real burn (a check only):** once there are 6+ weigh-ins over 14+ days in the last 28, with food
-  logged on 80% of those days, the settings show what you actually burn: average calories eaten plus
-  the weight lost (a least-squares trend × 7,700 kcal per kg), with your waist change over the same
-  days. The target doesn't use it.
+  per kg per km). Gym and sport aren't counted. It can be 300+ kcal off, so it's only shown inside the
+  settings and nothing on the main screen uses it.
+- **Real burn (a check only, in the settings):** average calories eaten plus the weight lost (a least-squares
+  trend × 7,700 kcal per kg) over the last 28 days, with your waist change. The first two weeks of a cut lose
+  glycogen and water and would inflate it, so the window starts on day 14 of the plan (21 Dec 2026) or later, and
+  it needs 20+ weigh-ins over 21+ days with food logged on 90% of them. A result outside 2,300–3,400 kcal is
+  treated as noise and not shown. The target doesn't use it.
 - **Close the gap:** today, while protein is short of target, up to three one-tap options from foods you've
   eaten in the last 14 days that would close it (1–2 servings, or the grams of a by-weight food up to 400 g),
   preferring ones that fit the calories left.
-- **Macros:** under calories, a donut of where the day's calories come from (protein, carbs, fat) with grams of
-  each, and fibre against 30 g a day. Every built-in food has carbs, fat and fibre (typical UK label and USDA values,
-  checked against its protein and calories); your own foods count once they have them.
 - **Repeat a meal:** above Your usual, yesterday's meal for the slot you're adding to, and up to four meals you've
   had in that slot in the last 30 days (most often first). One tap logs them again; Undo takes them all back.
 - **Repeat a day:** an empty day offers **Repeat my last logged day**, which copies every food from the
@@ -57,20 +62,18 @@ and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other 
 - **Your own foods:** type a name, its protein and (optionally) its calories; it's saved to **My foods**
   for one-tap adds.
 - **Last 7 days:** protein or calories (switch at the top) for each day against its target. Tap a day
-  to see or edit it. Below it, the average
-  calories over the finished days, how far under or over your burn that is, and what that means in kg
-  of fat a week.
-- **Body:** a quick weigh-in box (shows the 7-day average against the week before), the waist chart,
-  and a small trend line for each tape measurement, plus body fat from a smart scale if you have one.
-  Weight is shown as a number, not a chart.
+  to see or edit it.
+- **Body:** weigh-ins happen on Today (a **Weigh in on Today ›** link), so this section is the tape
+  measure: the waist chart and a small trend line for each tape measurement, plus body fat from a smart
+  scale if you have one. Weight is shown as a number, not a chart. Saving tape measurements for a date
+  updates that date's measures and keeps a weigh-in already logged that day.
 - **Check-in:** **Copy for Claude** copies the last 28 days as plain text (targets, each logged day's
   protein and calories, averages, body measurements and the most-logged foods) to paste into Claude or
   another AI for a summary. Food starts at your first logged day if that's later, so earlier days don't
   count as missed. Signed in, it adds your Train sessions from the same 28 days (same account), with each
   lift's first and latest top set, and asks whether your lifts are holding while your waist drops. Nothing is
   sent anywhere; it only goes to the clipboard.
-- **Example week:** a sample rotation of two main proteins a day (chicken, sardines, white fish and
-  red meat), with the day you're viewing highlighted.
+- **New day:** coming back to the app on a new day always jumps to today, so breakfast never lands on yesterday.
 
 Add it to your home screen for an app icon (`manifest.webmanifest`).
 
@@ -164,15 +167,26 @@ the rest.
 
 **Signed in** (email and password), the log is saved online in Supabase and shows up on any device
 you sign in on. One account works on every tab. Row-level security means each account can only read and write its
-own rows. The key in `index.html` is Supabase's publishable key, which is public by design. The first
-sign-in on a browser moves any log saved there into the account; days already online win.
+own rows. The key in `food.html` is Supabase's publishable key, which is public by design. The first
+sign-in on a browser moves any log saved there into the account: its foods are merged into the days already
+online by entry id, settings already online win, and a dated copy of the local log is kept in the browser
+(`protein-log:v1:moved-online:<time>`).
+
+**Food never overwrites the day online.** Every change (a food added, changed or removed, tape measurements,
+settings, custom foods) first goes into an outbox on the phone (`protein-log:v1:outbox:<user id>` in local
+storage), as operations rather than whole rows. Nothing is written online until a load from the server has
+succeeded. Each write then reads the row and merges the change into it by entry id, so foods logged on another
+device, or ones this page failed to load, are never dropped; custom foods are added and removed the same way.
+If the load fails, a banner says so with a **Retry** button, and your changes stay on the phone (and on
+screen) until a load works, then go online. Closing the app, losing signal or switching apps doesn't lose
+them: they're laid back on top of the server copy after every reload.
 
 **Signed out**, the page still works, but the log is saved only in that browser's local storage,
 and clearing the browser deletes it.
 
 ## Development
 
-One `index.html`: plain HTML, CSS and JavaScript, no build step. `supabase-js` and the fonts load
+Plain HTML, CSS and JavaScript, no build step; the Food tab is `food.html`. `supabase-js` and the fonts load
 from CDNs.
 
 The tables (`protein_days`, one row per logged day, and `protein_profile`, one row per account, which

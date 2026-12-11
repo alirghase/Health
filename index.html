@@ -1,3 +1,528 @@
 <!doctype html>
-<html lang="en-GB"><head><meta charset="utf-8"><title>Today</title><link rel="manifest" href="manifest.webmanifest"></head>
-<body><p>Today screen placeholder. <a href="food.html">Food</a></p></body></html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today</title>
+<meta name="description" content="Today in one glance: the five daily checks, the next thing to do, and whether the weight is on track.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Health">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="ui.css?v=5">
+<style>
+/* Today: am I winning today, what do I do next, am I on track. Top to bottom, in that order. */
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 8px; }
+.top h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.streak { font-size: 15px; font-weight: 600; color: var(--acc-text); white-space: nowrap; }
+.streak.zero { color: var(--muted); font-weight: 500; }
+.score { display: flex; align-items: baseline; margin-top: 14px; }
+.score .hero-num { font-size: 88px; transition: color .2s; }
+.score .hero-num.wait { color: var(--line); }
+.score .of { font-family: var(--num); font-size: 34px; font-weight: 700; color: var(--muted); letter-spacing: -.02em; margin-left: 4px; }
+.verdict { margin: 10px 0 0; font-size: 17px; font-weight: 600; min-height: 1.4em; }
+.verdict.won { color: var(--acc-text); }
+.verdict.lost { color: var(--warn); }
+.verdict.quiet { color: var(--muted); font-weight: 500; }
+.verdict button { border: 0; background: transparent; color: var(--acc-text); font-weight: 650; padding: 10px 4px; margin: -10px 0; }
+
+/* The five checks: one list, each row goes where you fix it. */
+.checks { list-style: none; margin: 22px 0 0; padding: 0; border-top: .5px solid var(--line); }
+.checks li { border-bottom: .5px solid var(--line); }
+.check { display: grid; grid-template-columns: 28px auto 1fr 14px; align-items: center; gap: 14px; min-height: 56px; padding: 8px 0; color: inherit; text-decoration: none; -webkit-user-select: none; user-select: none; }
+.check:active { opacity: .55; }
+.check .lbl { font-size: 17px; font-weight: 600; }
+.check .det { justify-self: end; text-align: right; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.check .det small { display: block; font-size: 13px; }
+.check.miss .det { color: var(--warn); }
+.check .chev { width: 8px; height: 14px; color: var(--faint); justify-self: end; }
+.mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1.75px solid var(--muted); }
+.mark svg { width: 14px; height: 14px; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hit .mark { background: var(--acc); border-color: var(--acc); }
+.hit .mark svg { stroke: var(--acc-ink); }
+.miss .mark { border-color: var(--warn); }
+.miss .mark svg { stroke: var(--warn); width: 11px; height: 11px; }
+.pending .mark svg { display: none; }
+.check.rest .mark { background: var(--fill); border-color: var(--fill); }
+.check.rest .mark svg { stroke: var(--muted); }
+.check.rest .lbl { color: var(--muted); font-weight: 500; }
+
+/* Next action: the one lime block on the screen. */
+.next { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-top: 22px; padding: 14px 18px 16px; border-radius: 16px; background: var(--acc); color: var(--acc-ink); text-decoration: none; min-height: 64px; transition: transform .12s ease; }
+a.next:active { transform: scale(.985); }
+.next small { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .62; margin-bottom: 3px; }
+.next span { font-size: 17px; font-weight: 650; line-height: 1.3; letter-spacing: -.015em; }
+.next svg { width: 9px; height: 16px; }
+.next.wait { background: var(--fill); color: var(--muted); }
+
+/* Warnings: at most two, number + cost + fix. */
+.warns { list-style: none; margin: 18px 0 0; padding: 0; }
+.warns a { display: block; padding: 14px 0 14px 16px; border-left: 3px solid var(--warn); color: inherit; text-decoration: none; margin-top: 10px; }
+.warns a:active { opacity: .55; }
+.warns p { margin: 0; font-size: 15px; line-height: 1.45; }
+.warns b { display: block; margin-top: 4px; font-size: 15px; font-weight: 650; color: var(--warn); }
+
+section.block { margin-top: 36px; }
+.block .section-label { margin-bottom: 14px; }
+
+/* This week: Mon–Sun as seven dots. */
+.dots { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.dots span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.dots i { display: grid; place-items: center; width: 30px; height: 30px; margin: 6px auto 0; border-radius: 50%; }
+.dots .today span { color: var(--ink); }
+.dots .won i { background: var(--acc); }
+.dots .won i::after { content: ""; width: 10px; height: 5px; border: solid var(--acc-ink); border-width: 0 0 2.2px 2.2px; transform: translateY(-1px) rotate(-45deg); }
+.dots .lost i { background: var(--ink); }
+.dots .lost i::before, .dots .lost i::after { content: ""; grid-area: 1 / 1; width: 11px; height: 2.2px; border-radius: 2px; background: #fff; transform: rotate(45deg); }
+.dots .lost i::after { transform: rotate(-45deg); }
+.dots .open i { border: 2px dashed var(--ink); }
+.dots .future i, .dots .pre i { width: 8px; height: 8px; margin-top: 17px; margin-bottom: 11px; background: var(--faint); }
+.dots .pre i { background: var(--line); }
+.figs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; border-top: .5px solid var(--line); border-bottom: .5px solid var(--line); }
+.figs > div { padding: 14px 0; }
+.figs > div + div { border-left: .5px solid var(--line); padding-left: 20px; }
+.figs b { display: block; font-family: var(--num); font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.figs b small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 2px; }
+.figs span { font-size: 13px; color: var(--muted); }
+
+/* Weight: trend is the big number, today's weigh-in is the stepper under it. */
+.wtop { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.wtop .hero-num { font-size: 56px; }
+.wtop .hero-num small { font-size: 20px; color: var(--muted); letter-spacing: 0; margin-left: 4px; font-weight: 650; }
+.wtop .lbl { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.wside { text-align: right; font-size: 15px; color: var(--muted); line-height: 1.55; padding-bottom: 20px; }
+.wside b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.wstatus { margin: 12px 0 0; font-size: 15px; font-weight: 600; }
+.wstatus.behind, .wstatus.toofast { color: var(--warn); }
+.wstatus.good { color: var(--acc-text); }
+.wstatus.quiet { color: var(--muted); font-weight: 500; }
+.weigh { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px 104px; align-items: center; gap: 8px; margin-top: 20px; padding: 10px; border-radius: 18px; background: var(--fill); transition: box-shadow .3s; }
+.weigh.flash { box-shadow: 0 0 0 2.5px var(--acc-text); }
+.step { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--bg); font-size: 24px; font-weight: 400; line-height: 1; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .1s; }
+.step:active { transform: scale(.92); }
+.kgbox { display: flex; align-items: baseline; justify-content: center; gap: 3px; }
+.kgbox input { width: 4.1ch; height: 44px; background: transparent; border: 0; text-align: right; font-family: var(--num); font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; padding: 0; caret-color: var(--acc-text); -moz-appearance: textfield; }
+.kgbox input::-webkit-outer-spin-button, .kgbox input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.kgbox input:focus { outline: none; }
+.kgbox span { font-size: 15px; font-weight: 600; color: var(--muted); }
+.save { height: 48px; border: 0; border-radius: 14px; background: var(--acc); color: var(--acc-ink); font-weight: 650; font-size: 16px; transition: transform .12s, opacity .2s; }
+.save:active { transform: scale(.97); }
+.save:disabled { opacity: .5; }
+.save.done { background: transparent; color: var(--acc-text); }
+.weigh + .msg { margin-top: 8px; text-align: left; }
+
+/* Next checkpoint */
+.cp b { display: block; font-size: 17px; font-weight: 650; }
+.cp p { margin: 4px 0 0; font-size: 15px; color: var(--muted); line-height: 1.5; }
+
+.foot { margin-top: 40px; }
+.stale { text-align: left; margin-top: 4px; min-height: 0; }
+@media (max-width: 360px) { .score .hero-num { font-size: 76px; } .weigh { grid-template-columns: 44px minmax(0, 1fr) 44px 88px; } .step { width: 44px; height: 44px; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script src="score.js"></script>
+<script src="today-logic.js"></script>
+</head>
+<body>
+<div class="app">
+  <nav class="appnav" aria-label="App"><a href="./" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.6 2.6 5-5.3"/></svg>Today</a><a href="food.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a><a href="lab.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16l4-5 3.2 2.8L19 7"/></svg>Progress</a></nav>
+
+  <header>
+    <div class="top"><h1 id="date">Today</h1><span class="streak zero" id="streak"></span></div>
+    <div class="score" aria-live="polite"><span class="hero-num" id="pts">–</span><span class="of">/5</span></div>
+    <p class="verdict quiet" id="verdict">Loading today…</p>
+    <p class="msg err stale" id="stale" hidden></p>
+  </header>
+
+  <ul class="checks" id="checks" aria-label="Today's five checks"></ul>
+  <div id="next"></div>
+  <ul class="warns" id="warns" aria-label="Warnings"></ul>
+
+  <section class="block" aria-labelledby="weekLbl">
+    <h2 class="section-label" id="weekLbl">This week</h2>
+    <div class="dots" id="dots"></div>
+    <div class="figs">
+      <div><b id="sessions">–</b><span>Sessions</span></div>
+      <div><b id="kcalAvg">–</b><span id="kcalAvgLbl">Kcal avg</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="weigh" aria-labelledby="weightLbl">
+    <h2 class="section-label" id="weightLbl">Weight</h2>
+    <div class="wtop">
+      <div><span class="hero-num" id="trend">–</span><span class="lbl">Trend</span></div>
+      <div class="wside"><div>Plan <b id="plan">–</b></div><div>To 78 kg <b id="togo">–</b></div></div>
+    </div>
+    <p class="wstatus quiet" id="wstatus"></p>
+    <div class="weigh" id="weighBox">
+      <button class="step" type="button" id="minus" aria-label="0.1 kg less">−</button>
+      <label class="kgbox"><input id="kg" type="number" inputmode="decimal" step="0.1" min="30" max="300" aria-label="Today's weight in kg"><span>kg</span></label>
+      <button class="step" type="button" id="plus" aria-label="0.1 kg more">+</button>
+      <button class="save" type="button" id="save">Save</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+
+  <section class="block cp" aria-labelledby="cpLbl">
+    <h2 class="section-label" id="cpLbl">Next checkpoint</h2>
+    <b id="cpWhen"></b>
+    <p id="cpGoals"></p>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<script>
+(() => {
+  const Sc = window.Score, L = window.TodayLogic, T = Sc.T;
+  const FOOD_KEY = "protein-log:v1";             // Food's signed-out store: { days: { date: [entries] }, body: { date: { weight } } }
+  const TRAIN_KEYS = ["train:v2", "train:v1"];  // Train's signed-out stores: arrays of rows with a date
+  const PENDING = "weight:pending";             // weigh-ins that couldn't reach the server yet (shared with weight.html)
+  const DAYS = 60;
+  const SUPABASE_URL = "https://ruyopifsnvlkmzqbxnsi.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_rln4Pp0UOjU9OeCU2NRcYQ_DWooeqc7";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
+
+  const $ = id => document.getElementById(id);
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs = {}, ...kids) {
+    const n = /^(svg|path)$/.test(tag) ? document.createElementNS(SVGNS, tag) : document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+    }
+    for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+    return n;
+  }
+  const fmt = n => (Math.round(n * 10) / 10).toFixed(1);
+  const int = n => Math.round(n).toLocaleString("en-GB");
+  const signed = n => (n > 0 ? "+" : n < 0 ? "−" : "±") + fmt(Math.abs(n));
+  const short = s => Sc.parse(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? d; } catch { return d; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const icon = d => el("svg", { viewBox: "0 0 14 14", "aria-hidden": "true" }, el("path", { d }));
+  const TICK = "M2.5 7.4l3 3 6-6.6", CROSS = "M3 3l8 8M11 3l-8 8";
+  const chevron = () => el("svg", { class: "chev", viewBox: "0 0 8 14", "aria-hidden": "true" }, el("path", { d: "M1.5 1.5L6.5 7l-5 5.5", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+
+  // ---- data: the last 60 days of food, weigh-ins, steps and sessions ----
+  const data = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set() };
+  const state = { ready: false, error: null, loadedAt: 0, day: Sc.today(), dirty: false };
+
+  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
+  let user = null;
+  const must = ({ data, error }) => { if (error) throw error; return data; };
+
+  async function load() {
+    const since = Sc.shift(Sc.today(), -DAYS);
+    const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set() };
+    if (user) {
+      const [f, b, h, w] = await Promise.all([
+        sb.from("protein_days").select("date,entries").gte("date", since),
+        sb.from("body_measurements").select("date,measures").gte("date", since),
+        sb.from("health_days").select("date,steps").gte("date", since),
+        sb.from("workouts").select("date").gte("date", since),
+      ]);
+      for (const r of must(f)) next.entries[r.date] = Array.isArray(r.entries) ? r.entries : [];
+      for (const r of must(b)) next.body[r.date] = r.measures && typeof r.measures === "object" ? r.measures : {};
+      for (const r of must(h)) if (r.steps != null) next.steps[r.date] = Number(r.steps);
+      for (const r of must(w)) next.trained.add(r.date);
+      // Weigh-ins saved without signal sit on top until they upload.
+      for (const [d, kg] of Object.entries(readJSON(PENDING, {}))) setBody(next.body, d, kg);
+    } else {
+      const mine = readJSON(FOOD_KEY, {});
+      const days = mine && typeof mine.days === "object" && mine.days ? mine.days : {};
+      for (const [d, list] of Object.entries(days)) if (d >= since && Array.isArray(list)) next.entries[d] = list;
+      next.body = mine && typeof mine.body === "object" && mine.body ? { ...mine.body } : {};
+      for (const k of TRAIN_KEYS) { const rows = readJSON(k, []); if (Array.isArray(rows)) for (const r of rows) if (r && typeof r.date === "string") next.trained.add(r.date); }
+    }
+    for (const [d, m] of Object.entries(next.body)) if (Number(m?.weight) > 0) next.weights[d] = Number(m.weight);
+    Object.assign(data, next);
+  }
+  function setBody(body, date, kg) {
+    const m = { ...(body[date] || {}) };
+    if (kg == null) delete m.weight; else m.weight = kg;
+    if (Object.keys(m).length) body[date] = m; else delete body[date];
+  }
+
+  // ---- weigh-in: the same merge-save and offline queue as weight.html ----
+  async function saveOnline(date, kg) {
+    const row = must(await sb.from("body_measurements").select("measures").eq("date", date).maybeSingle());
+    const m = { ...(row?.measures || {}) };
+    if (kg == null) delete m.weight; else m.weight = kg;
+    if (!Object.keys(m).length) must(await sb.from("body_measurements").delete().eq("date", date));
+    else must(await sb.from("body_measurements").upsert({ user_id: user.id, date, measures: m, saved_at: Date.now() }, { onConflict: "user_id,date" }));
+  }
+  async function persist(date, kg) {
+    setBody(data.body, date, kg);
+    if (kg == null) delete data.weights[date]; else data.weights[date] = kg;
+    if (!user) {
+      const mine = readJSON(FOOD_KEY, null);
+      const store = mine && typeof mine === "object" ? mine : { profile: null, custom: [], days: {}, body: {} };
+      store.body = { ...(store.body || {}) };
+      if (data.body[date]) store.body[date] = data.body[date]; else delete store.body[date];
+      writeJSON(FOOD_KEY, store);
+      return "local";
+    }
+    const pend = readJSON(PENDING, {}); pend[date] = kg; writeJSON(PENDING, pend);
+    try { await saveOnline(date, kg); dropPending(date, kg); return "online"; }
+    catch { return "queued"; }
+  }
+  function dropPending(date, kg) { const p = readJSON(PENDING, {}); if (date in p && p[date] === kg) { delete p[date]; writeJSON(PENDING, p); } }
+  async function flushPending() {
+    if (!user) return;
+    for (const [d, kg] of Object.entries(readJSON(PENDING, {}))) { try { await saveOnline(d, kg); dropPending(d, kg); } catch { return; } }
+  }
+
+  // ---- scoring: everything from score.js ----
+  function scoreAll(now) {
+    const results = {};
+    for (let i = 0; i <= DAYS; i++) {
+      const date = Sc.shift(now, -i);
+      results[date] = Sc.scoreDay({ date, entries: data.entries[date] || [], weight: data.weights[date] ?? null, steps: data.steps[date] ?? null, trained: data.trained.has(date) }, now);
+    }
+    return results;
+  }
+  const weighins = () => Object.entries(data.weights).map(([date, kg]) => ({ date, kg }));
+
+  // ---- render ----
+  function render() {
+    const now = Sc.today(), d = new Date(), hour = d.getHours() + d.getMinutes() / 60;
+    $("date").textContent = Sc.parse(now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    renderCheckpoint(now);
+    const stale = $("stale");
+    stale.hidden = !(state.ready && state.error);
+    if (!stale.hidden) stale.textContent = `Couldn't refresh. Showing your day as of ${new Date(state.loadedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`;
+    if (!state.ready) { renderWaiting(); renderWeight(now, null); return; }
+    const results = scoreAll(now), r = results[now];
+    renderHeader(r, Sc.streak(results, now));
+    renderChecks(r);
+    const yesterday = Sc.shift(now, -1);
+    renderNext(L.nextAction({ hour, day: r, steps: data.steps[now] ?? null, trainingDay: Sc.isTrainingDay(now), trained: data.trained.has(now),
+      yesterdayLogged: yesterday >= T.start.date ? results[yesterday].food.logged : null }));
+    renderWarnings(L.warnings({ now, results, steps: data.steps, trained: [...data.trained].sort(), weighins: weighins(), signedIn: !!user }));
+    renderWeek(now, results);
+    renderWeight(now, Sc.status(weighins(), now));
+  }
+
+  function renderWaiting() {
+    $("pts").textContent = "–"; $("pts").classList.add("wait");
+    if (!$("dots").children.length) $("dots").replaceChildren(...["M", "T", "W", "T", "F", "S", "S"].map(n => el("div", { class: "future" }, el("span", {}, n), el("i"))));
+    const v = $("verdict");
+    v.className = "verdict" + (state.error ? " lost" : " quiet");
+    v.replaceChildren(...(state.error ? ["Couldn't load today. ", el("button", { type: "button", onclick: () => refresh(true) }, "Try again")] : ["Loading today…"]));
+    if (!$("checks").children.length)
+      $("checks").replaceChildren(...["Weigh-in", "Calories", "Protein", "Steps", "Training"].map(l =>
+        el("li", {}, el("div", { class: "check pending" }, el("span", { class: "mark" }), el("span", { class: "lbl" }, l), el("span", { class: "det" }, "–"), el("span")))));
+    $("next").replaceChildren(el("div", { class: "next wait" }, el("span", {}, state.error ? "Nothing to judge until the day loads." : "Working out your next move…")));
+  }
+
+  function renderHeader(r, streak) {
+    $("pts").textContent = r.points; $("pts").classList.remove("wait");
+    const s = $("streak");
+    s.textContent = streak > 0 ? `${streak}-day streak` : "Start a streak today";
+    s.className = "streak" + (streak > 0 ? "" : " zero");
+    const v = $("verdict"), kcal = r.items[1];
+    const need = Math.max(0, T.winPoints - r.points);
+    let text, cls;
+    if (r.won) { text = "Day won."; cls = "won"; }
+    else if (r.lost) { text = kcal.state === "miss" ? "Day lost: over the calorie cap." : "Day lost."; cls = "lost"; }
+    else if (kcal.state !== "hit") { text = need <= 1 ? "Land calories and the day is won." : `${need} more to win, calories one of them.`; cls = ""; }
+    else { text = `${need} more to win.`; cls = ""; }
+    v.className = "verdict " + cls; v.textContent = text;
+  }
+
+  function fixFor(it, r) {
+    if (it.key === "weigh") return "#weigh";
+    if (it.key === "kcal" || it.key === "protein") return "food.html";
+    if (it.key === "steps") return it.state === "hit" || data.steps[r.date] != null ? null : "health-setup.html";
+    if (it.key === "train") return it.free ? null : "train.html";
+    return null;
+  }
+  function renderChecks(r) {
+    $("checks").replaceChildren(...r.items.map(it => {
+      let det = [it.detail];
+      if (it.key === "kcal" && r.food.missing > 0) det = [it.detail, el("small", {}, `(${r.food.missing} item${r.food.missing === 1 ? "" : "s"} without kcal)`)];
+      const href = fixFor(it, r);
+      const cls = `check ${it.state}${it.free ? " rest" : ""}`;
+      const kids = [el("span", { class: "mark" }, icon(it.state === "miss" ? CROSS : TICK)), el("span", { class: "lbl" }, it.label), el("span", { class: "det" }, ...det), href ? chevron() : el("span")];
+      const say = `${it.label}: ${it.state === "hit" ? "done" : it.state === "pending" ? "open" : "missed"}, ${it.detail}`;
+      return el("li", {}, href ? el("a", { class: cls, href, "aria-label": say, onclick: href === "#weigh" ? goWeigh : null }, ...kids) : el("div", { class: cls, "aria-label": say }, ...kids));
+    }));
+  }
+  function goWeigh(e) {
+    e.preventDefault();
+    $("weighBox").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+    const box = $("weighBox"); box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 1200);
+  }
+
+  function renderNext(a) {
+    const body = [el("div", {}, el("small", {}, "Next"), el("span", {}, a.text))];
+    if (a.href) body.push(el("svg", { viewBox: "0 0 9 16", "aria-hidden": "true" }, el("path", { d: "M1.5 1.5L7.5 8l-6 6.5", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })));
+    $("next").replaceChildren(a.href ? el("a", { class: "next", href: a.href, onclick: a.href === "#weigh" ? goWeigh : null }, ...body) : el("div", { class: "next" }, ...body));
+  }
+
+  function renderWarnings(list) {
+    $("warns").replaceChildren(...list.map(w => el("li", {}, el("a", { href: w.href || "#" }, el("p", {}, w.text, el("b", {}, w.fix))))));
+  }
+
+  function renderWeek(now, results) {
+    const mon = Sc.mondayOf(now), names = ["M", "T", "W", "T", "F", "S", "S"];
+    const days = names.map((_, i) => Sc.shift(mon, i));
+    $("dots").replaceChildren(...days.map((d, i) => {
+      const r = results[d];
+      const st = d > now ? "future" : d < T.start.date ? "pre" : d === now ? (r.won ? "won" : r.lost ? "lost" : "open") : r.won ? "won" : "lost";
+      const word = { future: "to come", pre: "before the plan", won: "won", lost: "lost", open: "still open" }[st];
+      return el("div", { class: `${st}${d === now ? " today" : ""}`, role: "img", "aria-label": `${Sc.parse(d).toLocaleDateString("en-GB", { weekday: "long" })}: ${word}` }, el("span", {}, names[i]), el("i"));
+    }));
+    const sessions = days.filter(d => d <= now && data.trained.has(d)).length;
+    $("sessions").replaceChildren(String(sessions), el("small", {}, `/ ${T.sessionsPerWeek}`));
+    const done = days.filter(d => d < now && d >= T.start.date && results[d].food.logged);
+    const avg = done.length ? done.reduce((s, d) => s + results[d].food.kcal, 0) / done.length : null;
+    $("kcalAvg").textContent = avg == null ? "–" : int(avg);
+    $("kcalAvgLbl").textContent = done.length ? `Kcal avg · ${done.length} day${done.length === 1 ? "" : "s"} logged` : "Kcal avg · no day done yet";
+  }
+
+  function renderWeight(now, st) {
+    const unit = v => [v, el("small", {}, "kg")];
+    if (st && st.count !== 0 && st.trendKg != null) {
+      $("trend").replaceChildren(...unit(fmt(st.trendKg)));
+      $("plan").textContent = `${fmt(st.planKg)} kg`;
+      $("togo").textContent = st.toGo > 0 ? `${fmt(st.toGo)} kg` : "Done";
+    } else {
+      $("trend").textContent = "–";
+      $("plan").textContent = `${fmt(Sc.planKg(now))} kg`;
+      $("togo").textContent = "–";
+    }
+    const ws = $("wstatus");
+    if (!st) { ws.className = "wstatus quiet"; ws.textContent = ""; }
+    else if (!st.ready) {
+      ws.className = "wstatus quiet";
+      ws.textContent = st.count >= st.need ? `Building trend: ${st.need} of ${st.need} weigh-ins, pace needs 14 days of them.` : `Building trend: ${st.count || 0} of ${st.need} weigh-ins.`;
+    } else {
+      const label = { "on track": "On track", ahead: "Ahead of plan", behind: "Behind plan", "too fast": "Too fast" }[st.state];
+      ws.className = "wstatus " + (st.state === "behind" ? "behind" : st.state === "too fast" ? "toofast" : "good");
+      ws.textContent = `${label} · ${st.perWeek >= 0 ? "−" : "+"}${fmt(Math.abs(st.perWeek))} kg a week` + (st.eta ? ` · 78 kg by ${short(st.eta)}` : "");
+    }
+    renderStepper(now);
+  }
+
+  function renderStepper(now) {
+    const have = data.weights[now] ?? null;
+    if (!state.dirty) {
+      const prev = Object.keys(data.weights).filter(d => d <= now).sort().pop();
+      $("kg").value = fmt(have ?? (prev ? data.weights[prev] : T.start.kg));
+    }
+    const v = Number($("kg").value) || 0, btn = $("save"), same = have != null && v === have;
+    btn.textContent = same ? "Saved" : have != null ? "Update" : "Save";
+    btn.classList.toggle("done", same);
+    btn.setAttribute("aria-label", same ? `Saved ${fmt(v)} kg today` : `Save ${fmt(v)} kg for today`);
+  }
+
+  function renderCheckpoint(now) {
+    const cp = T.checkpoints.find(c => c.date >= now) || T.checkpoints.at(-1);
+    const days = Sc.daysBetween(now, cp.date);
+    $("cpWhen").textContent = days > 0 ? `${cp.label} checkpoint · ${days} day${days === 1 ? "" : "s"}` : `${cp.label} checkpoint · today`;
+    $("cpGoals").textContent = cp.goals;
+  }
+
+  // ---- weigh-in input ----
+  const kgIn = $("kg");
+  function nudge(d) {
+    const v = Number(kgIn.value) || T.start.kg;
+    kgIn.value = fmt(Math.min(300, Math.max(30, v + d)));
+    state.dirty = true; $("msg").textContent = ""; renderStepper(Sc.today());
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+  for (const [id, d] of [["minus", -0.1], ["plus", 0.1]]) {
+    let t = null;
+    const stop = () => { clearTimeout(t); clearInterval(t); t = null; };
+    $(id).addEventListener("pointerdown", e => { e.preventDefault(); nudge(d); t = setTimeout(() => { t = setInterval(() => nudge(d), 80); }, 400); });
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $(id).addEventListener(ev, stop);
+    $(id).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nudge(d); } });
+  }
+  kgIn.addEventListener("input", () => { state.dirty = true; $("msg").textContent = ""; renderStepper(Sc.today()); });
+  kgIn.addEventListener("focus", () => kgIn.select());
+  kgIn.addEventListener("keydown", e => { if (e.key === "Enter") { kgIn.blur(); $("save").click(); } });
+  let confirmJump = false;
+  $("save").addEventListener("click", async () => {
+    const now = Sc.today(), v = Math.round(Number(kgIn.value) * 10) / 10, msg = $("msg");
+    if (!(v >= 30 && v <= 300)) { msg.className = "msg err"; msg.textContent = "Type your weight in kg."; return; }
+    if (data.weights[now] === v) return;
+    const before = Object.keys(data.weights).filter(d => d < now).sort().pop();
+    if (before && Math.abs(v - data.weights[before]) > 4 && !confirmJump) { confirmJump = true; msg.className = "msg err"; msg.textContent = `That's ${signed(v - data.weights[before])} kg on last time. Tap Save again if it's right.`; return; }
+    confirmJump = false;
+    $("save").disabled = true;
+    const result = await persist(now, v);
+    $("save").disabled = false;
+    state.dirty = false;
+    msg.className = "msg" + (result === "queued" ? " err" : "");
+    msg.textContent = result === "queued" ? `Saved ${fmt(v)} kg. No signal: it uploads next time.` : result === "local" ? `Saved ${fmt(v)} kg on this phone.` : `Saved ${fmt(v)} kg.`;
+    render();
+  });
+
+  // ---- account: one line at the bottom, as on Weight ----
+  function renderFoot() {
+    const box = $("foot"); box.replaceChildren();
+    if (user) { box.append(`Synced as ${user.email}`); return; }
+    if (!sb) { box.append("Offline: showing what's saved on this phone."); return; }
+    const open = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; } }, "Sign in to sync");
+    const msg = el("span", {});
+    const form = el("form", { class: "auth", hidden: true },
+      el("input", { name: "email", type: "email", autocomplete: "username", placeholder: "Email", "aria-label": "Email", required: true }),
+      el("input", { name: "password", type: "password", autocomplete: "current-password", placeholder: "Password", "aria-label": "Password", required: true }),
+      el("button", { type: "submit" }, "Sign in"), msg);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      msg.textContent = "Signing in…";
+      const { error } = await sb.auth.signInWithPassword({ email: form.elements.email.value.trim(), password: form.elements.password.value });
+      msg.textContent = !error ? "" : error.code === "invalid_credentials" ? "Wrong email or password." : (error.message || "Couldn't sign in. Check your signal.");
+    });
+    box.append("Saved on this phone. ", open, form);
+  }
+
+  // ---- start, and refresh when the phone comes back to the app ----
+  let loading = null;
+  async function refresh(force) {
+    if (loading) return loading;
+    if (!force && state.ready && Date.now() - state.loadedAt < 5 * 60e3) return;
+    loading = (async () => {
+      try { await load(); state.ready = true; state.error = null; state.loadedAt = Date.now(); }
+      catch (e) { state.error = e; }
+      finally { loading = null; }
+      render();
+    })();
+    if (!state.ready) { state.error = null; render(); }
+    return loading;
+  }
+  async function start(u) {
+    const changed = (user?.id ?? null) !== (u?.id ?? null);
+    user = u;
+    if (changed) state.ready = false;
+    renderFoot();
+    await refresh(true);
+    await flushPending();
+  }
+  render();
+  let current;
+  if (sb) {
+    sb.auth.onAuthStateChange((_e, session) => {
+      const u = session?.user ?? null;
+      if (current !== undefined && (current?.id ?? null) === (u?.id ?? null)) return;
+      current = u; setTimeout(() => start(u), 0);
+    });
+  } else start(null);
+  window.addEventListener("online", () => { flushPending().then(() => refresh(true)); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    const rolled = state.day !== Sc.today();
+    state.day = Sc.today();
+    if (rolled) state.dirty = false;
+    flushPending();
+    render();
+    refresh(rolled);
+  });
+})();
+</script>
+</body>
+</html>

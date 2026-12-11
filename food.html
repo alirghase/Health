@@ -1196,7 +1196,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const a7 = avg7(), av = $("avg7");
     av.hidden = !a7;
     if (a7) {
-      av.className = "avg7 " + (a7.avg <= AVG_GREEN ? "good" : a7.avg <= AVG_AMBER ? "amber" : "red");
+      av.className = "avg7 " + (a7.avg < 1500 ? "amber" : a7.avg <= AVG_GREEN ? "good" : a7.avg <= AVG_AMBER ? "amber" : "red");   // under 1,500 is more likely an unfinished log than a great week
       av.replaceChildren("7-day average ", el("b", {}, `${kc(a7.avg)} kcal`), ` vs ${kc(CAL_TARGET)}`, a7.n < 7 ? ` (${a7.n} logged day${a7.n === 1 ? "" : "s"})` : "");
     }
     const kbar = $("kbar"); kbar.replaceChildren();

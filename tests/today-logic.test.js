@@ -1,0 +1,86 @@
+// Run: node tests/today-logic.test.js   (no dependencies)
+// Checks the Today screen's next-action decision table and warnings against score.js.
+require("../score.js");
+require("../today-logic.js");
+const assert = require("node:assert/strict");
+const { Score: S, TodayLogic: L } = globalThis;
+
+const NOW = "2026-12-11";                    // a Friday: a planned training day
+const e = (protein, kcal) => ({ name: "x", protein, kcal, qty: 1 });
+const day = (o = {}) => S.scoreDay({ date: NOW, entries: [], weight: null, steps: null, trained: false, ...o }, NOW);
+const next = (hour, dayOpts, extra = {}) => L.nextAction({ hour, day: day(dayOpts), steps: dayOpts.steps ?? null,
+  trainingDay: S.isTrainingDay(NOW), trained: !!dayOpts.trained, yesterdayLogged: true, ...extra });
+
+let n = 0; const t = (name, fn) => { fn(); n++; console.log("ok -", name); };
+
+t("07:00, no weigh-in: weigh in first", () => assert.equal(next(7, {}).key, "weigh"));
+t("11:30, no weigh-in: stops nagging about the scale", () => assert.notEqual(next(11.5, {}).key, "weigh"));
+t("over the cap beats everything after the weigh-in", () => {
+  const a = next(19, { weight: 90, entries: [e(170, 2300)] });
+  assert.equal(a.key, "kcal"); assert.match(a.text, /^Over by 300 kcal\. Kitchen's closed\. Done eating today\.$/);
+});
+t("over the cap and short on protein: lean protein only", () => assert.match(next(19, { weight: 90, entries: [e(100, 2100)] }).text, /Lean protein only: 50 g to go/));
+t("yesterday unlogged", () => assert.equal(next(9, { weight: 90 }, { yesterdayLogged: false }).key, "yesterday"));
+t("training day, no session, morning", () => assert.match(next(9, { weight: 90 }).text, /^Training day\./));
+t("training day, no session, 18:00", () => assert.match(next(18, { weight: 90 }).text, /25-minute version counts/));
+t("protein behind 14:00 pace (50% = 80 g)", () => {
+  const a = next(14.5, { weight: 90, trained: true, entries: [e(62, 700)] });
+  assert.equal(a.key, "protein"); assert.equal(a.text, "Eat 20 g protein now: 62 of 80 g due by 14:00. 1,300 kcal left.");
+});
+t("protein on pace at 13:59 (only 25% due)", () => assert.notEqual(next(13.98, { weight: 90, trained: true, entries: [e(45, 500)] }).key, "protein"));
+t("protein behind with few kcal left: lean only", () => assert.match(next(21, { weight: 90, trained: true, entries: [e(110, 1800)] }).text, /Lean only\.$/));
+t("steps behind after 15:00", () => {
+  const a = next(16, { weight: 90, trained: true, entries: [e(90, 900)], steps: 2000 });
+  assert.equal(a.key, "steps"); assert.match(a.text, /^Walk 45 min now\. 2,000 steps synced, pace is 6,500 by 16:00\.$/);
+});
+t("steps unknown: no steps nag", () => assert.equal(next(16, { weight: 90, trained: true, entries: [e(90, 900)] }).key, "ok"));
+t("else: on track line", () => assert.equal(next(16, { weight: 90, trained: true, entries: [e(90, 900)], steps: 9000 }).text, "On track. 1,100 kcal and 70 g protein left."));
+t("rest day (Sat) skips training rule", () => {
+  const sat = "2026-12-12", r = S.scoreDay({ date: sat, entries: [e(40, 400)], weight: 90, steps: null, trained: false }, sat);
+  assert.equal(L.nextAction({ hour: 9, day: r, steps: null, trainingDay: S.isTrainingDay(sat), trained: false, yesterdayLogged: true }).key, "ok");
+});
+t("maintenance day uses the 2,800 cap", () => {
+  const xmas = "2026-12-25", r = S.scoreDay({ date: xmas, entries: [e(160, 2500)], weight: 90, steps: null, trained: false }, xmas);
+  assert.match(L.nextAction({ hour: 19, day: r, steps: null, trainingDay: false, trained: false, yesterdayLogged: true }).text, /^On track\. 300 kcal left, protein done\.$/);
+});
+
+// ---- warnings ----
+function results(spec) {   // spec: date -> {entries, weight, steps, trained}
+  const out = {};
+  for (let i = 0; i <= 20; i++) { const d = S.shift(NOW, -i); out[d] = S.scoreDay({ date: d, entries: [], weight: null, steps: null, trained: false, ...(spec[d] || {}) }, NOW); }
+  return out;
+}
+const D = i => S.shift(NOW, -i);
+t("unlogged days since plan start only (7 Dec)", () => {
+  const w = L.warnings({ now: NOW, results: results({ [D(1)]: { entries: [e(160, 1900)] } }), steps: {}, trained: [NOW], weighins: [], signedIn: false });
+  assert.equal(w[0].key, "unlogged"); assert.match(w[0].text, /^3 of the last 4 days have no food logged/);
+});
+t("over cap on 2 of last 3, with cost", () => {
+  const spec = { [D(1)]: { entries: [e(160, 2500)] }, [D(2)]: { entries: [e(160, 1900)] }, [D(3)]: { entries: [e(160, 4038)] }, [D(4)]: { entries: [e(160, 1800)] } };
+  const w = L.warnings({ now: NOW, results: results(spec), steps: {}, trained: [NOW], weighins: [], signedIn: false });
+  assert.equal(w[0].key, "over"); assert.match(w[0].text, /\(2,500, 4,038\)\. That's 2,538 kcal of deficit gone, about 330 g of fat\./);
+  assert.equal(w[1].key, "avg"); assert.match(w[1].text, /^7-day average 2,560 kcal over 4 logged days/);
+  assert.equal(w.length, 2);
+});
+t("no session in 4 days; protein short two days; no '!' or 'failed'", () => {
+  const spec = { [D(1)]: { entries: [e(120, 1800)] }, [D(2)]: { entries: [e(131, 1800)] }, [D(3)]: { entries: [e(160, 1800)] }, [D(4)]: { entries: [e(160, 1800)] } };
+  const w = L.warnings({ now: NOW, results: results(spec), steps: {}, trained: [], weighins: [], signedIn: false });
+  assert.deepEqual(w.map(x => x.key), ["session", "protein"]);
+  for (const x of w) assert.doesNotMatch(x.text + x.fix, /!|failed/i);
+});
+t("steps not synced 2+ days, signed in only", () => {
+  const spec = { [D(1)]: { entries: [e(160, 1800)] }, [D(2)]: { entries: [e(160, 1800)] }, [D(3)]: { entries: [e(160, 1800)] }, [D(4)]: { entries: [e(160, 1800)] } };
+  const base = { now: NOW, results: results(spec), steps: { [D(3)]: 12000 }, trained: [D(1)], weighins: [] };
+  assert.equal(L.warnings({ ...base, signedIn: true })[0].text, "Steps haven't synced since 8 Dec: 2 days scored a miss on steps.");
+  assert.equal(L.warnings({ ...base, signedIn: false }).length, 0);
+});
+t("pace warning only once Score.status is ready", () => {
+  const ws = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(NOW, -i), kg: 90.5 - (14 - i) * 0.01 }));
+  const w = L.warnings({ now: "2026-12-11", results: results({}), steps: {}, trained: [NOW], weighins: ws.slice(0, 5), signedIn: false });
+  assert.ok(!w.some(x => x.key === "pace"));
+  const later = "2026-12-28", ws2 = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(later, -i), kg: 90.4 - (14 - i) * 0.01 }));
+  const rs = {}; for (let i = 0; i <= 8; i++) { const d = S.shift(later, -i); rs[d] = S.scoreDay({ date: d, entries: [e(160, 1900)], weight: 90, steps: 12000, trained: true }, later); }
+  const w2 = L.warnings({ now: later, results: rs, steps: Object.fromEntries(Object.keys(rs).map(d => [d, 12000])), trained: [later], weighins: ws2, signedIn: true });
+  assert.equal(w2[0].key, "pace"); assert.match(w2[0].text, /^Trend .* kg vs .* kg on the plan line, losing 0\.1 kg a week\./);
+});
+console.log(`\n${n} passed`);

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lab</title>
-<meta name="description" content="Everything on one screen: weight trend, protein, calories, steps, activity, strength and supplements.">
+<title>Progress</title>
+<meta name="description" content="The week and the trend: this week's grade, last week's review, weight against the plan, and charts.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
@@ -12,37 +12,39 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="ui.css?v=5">
+<script src="score.js"></script>
 <style>
-/* Lab: every number in one place. Top to bottom: the trend, today's fundamentals over the week,
-   supplements, a 10-second check-in, what changed this week, then a chart for everything tracked. */
+/* Progress: the week and the trend. Today (index.html) owns the daily checklist.
+   Top to bottom: this week's grade and streak, last week's review, the weight trend against the plan,
+   supplements, skin and hair, charts, and iPhone Health tucked away at the bottom. */
 .top { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; }
 .top .when { font-size: 15px; color: var(--muted); }
 .hero { margin-top: 18px; }
-.hero .hero-num { font-size: clamp(64px, 20vw, 92px); }
-.hero .hero-num small { font-size: 24px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
-.hero p { margin: 10px 0 0; font-size: 17px; color: var(--muted); }
-.hero p b { color: var(--ink); font-weight: 600; }
+.hero-num { font-size: clamp(56px, 17vw, 80px); }
+.hero-num small { font-size: 24px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
 .block { margin-top: 40px; }
 .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
 .head .side { font-size: 14px; color: var(--muted); }
 .head button, .linkbtn { border: 0; background: transparent; color: var(--acc-text); font-weight: 600; font-size: 14px; padding: 4px 0; }
 
-/* The fundamentals: one row each, the last 7 days as dots, today's figure on the right. */
-.matrix { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 18px) 66px; align-items: center; row-gap: 2px; column-gap: 7px; }
-.matrix .day { font-size: 11px; color: var(--muted); text-align: center; font-weight: 600; }
-.matrix .day.now { color: var(--ink); }
-.matrix .name { font-size: 15px; padding: 9px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.matrix .name small { display: block; font-size: 12px; color: var(--muted); }
-.dot { width: 14px; height: 14px; border-radius: 50%; justify-self: center; background: var(--fill); }
-.dot.hit { background: var(--acc); }
-.dot.miss { background: transparent; border: 1.5px solid var(--faint); }
-.dot.open { background: transparent; border: 1.5px dashed var(--faint); }
-.dot.over { background: var(--warn); }
-.matrix .val { text-align: right; font-family: var(--num); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
-.matrix .val.hit { color: var(--acc-text); }
-.score { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: .5px solid var(--line); font-size: 15px; color: var(--muted); }
-.score b { color: var(--ink); font-family: var(--num); font-size: 20px; }
-
+/* Grade */
+.grade { display: flex; align-items: baseline; gap: 14px; margin-top: 14px; }
+.grade .big { font-family: var(--num); font-weight: 800; font-size: clamp(52px, 16vw, 72px); line-height: 1; letter-spacing: -.03em; }
+.grade .big.A, .grade .big.PASS { color: var(--acc-text); }
+.grade .big.MISS { color: var(--warn); }
+.grade .gs { font-size: 15px; color: var(--muted); line-height: 1.45; }
+.grade .gs b { color: var(--ink); font-weight: 600; }
+.wkdots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 16px; }
+.wkdots span { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.wkdots i { width: 26px; height: 26px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-style: normal; font-size: 11px; font-family: var(--num); color: var(--muted); }
+.wkdots .won i { background: var(--acc); color: var(--acc-ink); }
+.wkdots .lost i { background: transparent; border: 1.5px solid var(--warn); color: var(--warn); }
+.wkdots .open i { background: transparent; border: 1.5px dashed var(--faint); }
+.gline { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: .5px solid var(--line); font-size: 15px; color: var(--muted); }
+.gline b { color: var(--ink); font-family: var(--num); }
+.trendline { margin: 10px 0 0; font-size: 15px; color: var(--muted); line-height: 1.5; }
+.trendline b { color: var(--ink); font-weight: 600; }
+.trendline .warn { color: var(--warn); font-weight: 600; }
 /* Supplements */
 /* Skin and hair, the week ahead: one row per rotating item, today and the next 6 days. */
 .plan { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 30px); align-items: center; column-gap: 4px; row-gap: 2px; margin-top: 18px; }
@@ -63,6 +65,7 @@
 .supp-group { margin-top: 4px; }
 .supp-group .section-label { font-size: 12px; margin: 14px 0 8px; }
 .supps { display: flex; flex-wrap: wrap; gap: 8px; }
+.supps.tight .supp { height: 38px; font-size: 15px; padding: 0 12px 0 10px; }
 .supp { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1.5px solid var(--faint); background: transparent; font-size: 16px; font-weight: 500; transition: background .15s, transform .1s; }
 .supp:active { transform: scale(.97); }
 .supp i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--faint); display: grid; place-items: center; font-style: normal; }
@@ -76,17 +79,6 @@
 .editor .x { border: 0; background: transparent; color: var(--muted); font-size: 20px; }
 .editor .add { border: 1.5px dashed var(--faint); background: transparent; border-radius: 12px; height: 44px; color: var(--muted); font-weight: 600; }
 
-/* Check-in */
-.scale { display: grid; grid-template-columns: 92px repeat(5, 1fr); gap: 6px; align-items: center; margin-bottom: 6px; }
-.scale span { font-size: 15px; }
-.scale button { height: 38px; border-radius: 10px; border: 0; background: var(--fill); font-family: var(--num); font-weight: 700; font-size: 15px; color: var(--muted); }
-.scale button.on { background: var(--acc); color: var(--acc-ink); }
-.water { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px; margin-top: 6px; }
-.glasses { display: flex; gap: 5px; flex-wrap: wrap; }
-.glass { width: 26px; height: 34px; border: 1.5px solid var(--faint); border-radius: 3px 3px 7px 7px; background: transparent; padding: 0; }
-.glass.on { background: var(--acc); border-color: var(--acc); }
-.note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
-
 /* This week vs last */
 .week { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
 .week .n { padding-left: 18px; }
@@ -96,12 +88,6 @@
 .week .n.prev { color: var(--muted); font-weight: 600; }
 .week .good { color: var(--acc-text); }
 .week .bad { color: var(--warn); }
-.focus { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--fill); font-size: 15px; line-height: 1.45; }
-.focus b { color: var(--acc-text); }
-.findings { margin: 0; padding: 0; list-style: none; }
-.findings li { padding: 12px 0; border-bottom: .5px solid var(--line); font-size: 15px; line-height: 1.45; }
-.findings li b { font-family: var(--num); }
-
 /* Charts */
 .seg { display: inline-flex; background: var(--fill); border-radius: 9px; padding: 2px; }
 .seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 11px; font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -128,19 +114,16 @@
 .goal .pct { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
 .goal .pct b { color: var(--ink); font-family: var(--num); }
 
-/* Today's rings */
-.rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 34px; }
-.ring { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.ring svg { width: 100%; max-width: 64px; aspect-ratio: 1; }
-.ring .rv { font: 700 13px/1 var(--num); fill: var(--ink); }
-.ring span { font-size: 12px; color: var(--muted); font-weight: 600; }
-.ring.hit span { color: var(--acc-text); }
-
 /* Chart hover / touch read-out */
 .chart .plot .tip { position: absolute; top: -6px; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; background: var(--fill); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 2; }
 .chart .plot .tip small { color: var(--muted); font-weight: 500; margin-right: 4px; }
 
 /* iPhone Health */
+.health summary { display: flex; justify-content: space-between; align-items: baseline; cursor: pointer; list-style: none; padding: 4px 0; }
+.health summary::-webkit-details-marker { display: none; }
+.health summary .side { font-size: 14px; color: var(--muted); }
+.health details[open] summary { margin-bottom: 12px; }
+.stale { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: var(--fill); color: var(--warn) !important; font-weight: 600; }
 .health p { margin: 0 0 12px; font-size: 15px; color: var(--muted); line-height: 1.45; }
 .health p b { color: var(--ink); font-weight: 600; }
 .keybox { display: grid; gap: 8px; margin: 12px 0; padding: 14px; border-radius: 14px; background: var(--fill); }
@@ -152,20 +135,26 @@
 </head>
 <body>
 <div class="app">
-  <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="weight.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M9 9.5a4 4 0 0 1 6 0M12 12l1.2-2.3"/></svg>Weight</a><a href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a><a href="lab.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5M10.5 3v6.2L5.3 18a2 2 0 0 0 1.7 3h10a2 2 0 0 0 1.7-3l-5.2-8.8V3M7.6 14.5h8.8"/></svg>Lab</a></nav>
+  <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.6 2.6 5-5.3"/></svg>Today</a><a href="food.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a><a href="lab.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16l4-5 3.2 2.8L19 7"/></svg>Progress</a></nav>
 
-  <header class="top"><span class="section-label">Lab</span><span class="when" id="today"></span></header>
-  <section class="hero" aria-label="Weight trend">
-    <div class="hero-num" id="heroNum">–</div>
-    <p id="heroSub">Weigh in on the Weight tab to start the trend.</p>
-    <div class="goal" id="goal" hidden></div>
-    <div class="rings" id="rings" aria-label="Today"></div>
+  <header class="top"><span class="section-label">Progress</span><span class="when" id="today"></span></header>
+
+  <section aria-label="This week">
+    <div class="grade"><div class="big" id="gradeBig">–</div><div class="gs" id="gradeSub"></div></div>
+    <div class="wkdots" id="wkdots" aria-label="This week, Monday to Sunday"></div>
+    <div class="gline"><span id="streakText">Streak</span><span id="lastGrade"></span></div>
   </section>
 
-  <section class="block" aria-label="The fundamentals">
-    <div class="head"><span class="section-label">The basics, last 7 days</span><span class="side" id="streak"></span></div>
-    <div class="matrix" id="matrix"></div>
-    <div class="score"><span id="scoreText">Hit rate this week</span><b id="score">–</b></div>
+  <section class="block" aria-label="Weekly review">
+    <div class="head"><span class="section-label" id="weekTitle">Last week</span><span class="side" id="weekSide"></span></div>
+    <div class="week" id="week"></div>
+  </section>
+
+  <section class="block" aria-label="Weight trend">
+    <div class="head"><span class="section-label">Trend to 78 kg</span><span class="side" id="trendSide"></span></div>
+    <div class="hero-num" id="heroNum">–</div>
+    <p class="trendline" id="heroSub">Weigh in on Today to start the trend.</p>
+    <div class="goal" id="goal" hidden></div>
   </section>
 
   <section class="block" aria-label="Supplements">
@@ -178,22 +167,6 @@
     <div id="groom"></div>
   </section>
 
-  <section class="block" aria-label="Check-in">
-    <div class="head"><span class="section-label">How you feel today</span><span class="side">1 low, 5 high</span></div>
-    <div id="checkin"></div>
-  </section>
-
-  <section class="block" aria-label="This week">
-    <div class="head"><span class="section-label" id="weekTitle">This week</span><span class="side" id="weekSide"></span></div>
-    <div class="week" id="week"></div>
-    <p class="focus" id="focus" hidden></p>
-  </section>
-
-  <section class="block" aria-label="Findings">
-    <div class="head"><span class="section-label">What moves what</span></div>
-    <ul class="findings" id="findings"></ul>
-  </section>
-
   <section class="block" aria-label="Charts">
     <div class="head"><span class="section-label">Charts</span>
       <span class="seg" id="range"><button type="button" data-r="30">30 d</button><button type="button" data-r="90">90 d</button><button type="button" data-r="all">All</button></span></div>
@@ -201,8 +174,9 @@
   </section>
 
   <section class="block health" aria-label="iPhone Health">
-    <div class="head"><span class="section-label">iPhone Health</span><span class="side" id="healthSide"></span></div>
-    <div id="health"></div>
+    <p class="stale" id="stale" hidden></p>
+    <details id="healthBox"><summary><span class="section-label">iPhone Health</span><span class="side" id="healthSide"></span></summary>
+    <div id="health"></div></details>
   </section>
 
   <footer class="foot" id="foot"></footer>
@@ -213,8 +187,6 @@
   const SUPABASE_URL = "https://ruyopifsnvlkmzqbxnsi.supabase.co";
   const SUPABASE_KEY = "sb_publishable_rln4Pp0UOjU9OeCU2NRcYQ_DWooeqc7";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
   const FOOD_KEY = "protein-log:v1", TRAIN_KEY = "train:v1", LAB_KEY = "lab:v1", RANGE_KEY = "lab:range";
-  // The plan's fundamentals. Protein and calories follow the Food tab's settings when they're set.
-  const DEF = { startKg: 90.5, goalKg: 78, protein: 160, kcal: 2000, steps: 10000, sessions: 4 };
   const DEFAULT_SUPPS = [
     { id: "vit-c", name: "Vitamin C", when: "morning" },
     { id: "vit-d", name: "Vitamin D", when: "morning" },
@@ -222,8 +194,6 @@
     { id: "magnesium", name: "Magnesium", when: "night" },
   ];
   const WHEN = { morning: "Morning", day: "With food", night: "Before bed" };
-  const FEEL = [["energy", "Energy"], ["hunger", "Hunger"], ["mood", "Mood"], ["sore", "Soreness"]];
-  const WATER_GLASSES = 8;
   // Skin and hair. Daily items are ticked every day; the others come round every few days, counted from
   // the last time you ticked them, so doing one early or late moves the next one with it. Exfoliating
   // replaces the PM cleanse on its nights; shampoo is also due on any day you log a Train session.
@@ -243,12 +213,13 @@
   ];
   // Strength charts: the Train tab's moves, by version id.
   // Weighted lifts chart the heaviest kg each session; the rest the best set.
-  const STRENGTH = [["pull-up", "Pull-ups", "reps"], ["negative-pull-up", "Negative pull-ups", "reps"], ["chin-up", "Chin-ups", "reps"],
-    ["push-up", "Push-ups", "reps"], ["max-push-ups", "Push-ups, max set", "reps"], ["feet-up-push-up", "Feet-up push-ups", "reps"],
-    ["pike-push-up", "Pike push-ups", "reps"], ["bulgarian-split-squat", "Bulgarian split squats", "reps"], ["dead-hang", "Dead hang", "s"],
-    ["deep-squat", "Deep squat hold", "s"], ["bench", "Bench press", "kg"], ["back-squat", "Back squat", "kg"], ["deadlift", "Deadlift", "kg"],
-    ["ohp", "Overhead press", "kg"], ["weighted-pull-up", "Weighted pull-ups", "kg"], ["plank", "Plank", "s"], ["wall-sit", "Wall sit", "s"]];
-  const BODY = [["waist", "Waist", "cm"], ["neck", "Neck", "cm"], ["chest", "Chest", "cm"], ["arm", "Arm, flexed", "cm"], ["thigh", "Thigh", "cm"], ["fat", "Body fat, scale", "%"]];
+  // The June benchmarks first, then the home moves that lead to them (ids as in train.html's EX). A chart only shows once it has data.
+  const STRENGTH = [["bench", "Bench press", "kg"], ["back-squat", "Back squat", "kg"], ["deadlift", "Deadlift", "kg"], ["ohp", "Overhead press", "kg"],
+    ["weighted-pull-up", "Weighted pull-ups", "kg"], ["pull-up", "Pull-ups", "reps"], ["negative-pull-up", "Pull-up negatives", "reps"], ["chin-up", "Chin-ups", "reps"],
+    ["max-push-ups", "Push-ups, max set", "reps"], ["push-up", "Push-ups", "reps"], ["feet-up-push-up", "Feet-up push-ups", "reps"], ["archer-push-up", "Archer push-ups", "reps"],
+    ["pike-push-up", "Pike push-ups", "reps"], ["backpack-row", "Backpack rows", "reps"], ["towel-door-row", "Towel door rows", "reps"], ["one-arm-backpack-row", "One-arm backpack rows", "reps"],
+    ["bulgarian-split-squat", "Bulgarian split squats", "reps"], ["backpack-split-squat", "Backpack split squats", "reps"], ["paused-goblet-squat", "Paused goblet squats", "reps"],
+    ["backpack-single-leg-rdl", "Backpack single-leg RDLs", "reps"], ["dead-hang", "Dead hang", "s"], ["backpack-hold", "Backpack grip hold", "s"], ["deep-squat", "Deep squat hold", "s"]];
 
   const $ = id => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -283,6 +254,7 @@
     food: {},      // date -> entries[]
     body: {},      // date -> { weight, waist, ... }
     sessions: [],  // { date, sets: { versionId: [n] } }
+    trained: new Set(),   // any Train row on a date counts as trained that date (same as Today)
     health: {},    // date -> { steps, sleep_min, in_bed_min, weight_kg, distance_km, flights, active_kcal, walk_speed_kmh, resting_hr, body_fat_pct }
     lab: {},       // date -> { supps: { id: "HH:MM" }, check: { energy: 1-5 }, water }
     supps: DEFAULT_SUPPS,
@@ -317,6 +289,7 @@
       S.food = Object.fromEntries((ok(1) || []).map(r => [r.date, Array.isArray(r.entries) ? r.entries : []]));
       S.body = Object.fromEntries((ok(2) || []).map(r => [r.date, r.measures || {}]));
       S.sessions = (ok(3) || []).map(fromRow);
+      S.trained = new Set((ok(3) || []).map(r => r.date));
       S.health = Object.fromEntries((ok(4) || []).map(r => [r.date, r]));
       S.healthReady = ok(4) != null;   // false until the Lab's tables exist
       S.key = ok(5);
@@ -330,6 +303,7 @@
       const tr = readJSON(TRAIN_KEY, []);
       const rows = readJSON("train:v2", []);
       S.sessions = [...(Array.isArray(tr) ? tr.filter(s => s.sets).map(s => ({ date: s.date, sets: s.sets, kg: {} })) : []), ...(Array.isArray(rows) ? rows.map(fromRow) : [])];
+      S.trained = new Set([...(Array.isArray(tr) ? tr : []), ...(Array.isArray(rows) ? rows : [])].filter(r => r && typeof r.date === "string").map(r => r.date));
       const lab = readJSON(LAB_KEY, {});
       S.lab = lab.days || {}; S.supps = Array.isArray(lab.supps) ? lab.supps : DEFAULT_SUPPS;
       S.health = {}; S.key = null; S.healthReady = false;
@@ -348,146 +322,81 @@
   }
   function flash(t) { const f = $("foot"); f.dataset.msg = t; renderFoot(); setTimeout(() => { if (f.dataset.msg === t) { delete f.dataset.msg; renderFoot(); } }, 4000); }
 
-  // ---- numbers per day ----
-  const targets = () => {
-    const p = S.profile || {};
-    const protein = p.target_kg > 0 ? Math.round(p.target_kg * (Number(p.g_per_kg) || 1.8) / 5) * 5 : DEF.protein; // same rounding as the Food tab
-    return { protein, kcal: Number(p.kcal_target) || DEF.kcal, steps: Number(p.steps_per_day) || DEF.steps, goal: Number(p.target_kg) || DEF.goalKg };
-  };
-  const entryG = e => e.per100 ? e.protein * e.grams / 100 : e.protein * (e.qty ?? 1);
-  const entryK = e => e.kcal == null ? 0 : e.per100 ? e.kcal * e.grams / 100 : e.kcal * (e.qty ?? 1);
-  const proteinOn = d => { const l = S.food[d]; return l?.length ? l.reduce((s, e) => s + (Number(entryG(e)) || 0), 0) : null; };
-  const kcalOn = d => { const l = S.food[d]; if (!l?.length || !l.some(e => e.kcal != null)) return null; return l.reduce((s, e) => s + (Number(entryK(e)) || 0), 0); };
+  // ---- numbers per day: every rule comes from score.js, so Progress and Today never disagree ----
+  const Sc = window.Score, TT = Sc.T;
+  const T0 = { protein: TT.protein, kcal: TT.kcalMax, steps: TT.steps };
+  const proteinOn = d => { const l = S.food[d]; return l?.length ? Sc.food(l).protein : null; };
+  const kcalOn = d => { const l = S.food[d]; if (!l?.length || !l.some(e => e.kcal != null)) return null; return Sc.food(l).kcal; };
   const stepsOn = d => S.health[d]?.steps ?? null;
-  const healthOn = key => d => { const v = Number(S.health[d]?.[key]); return v > 0 ? v : null; };
-  const trainedOn = d => S.sessions.some(s => s.date === d && Object.keys(s.sets).length);
-  // Weigh-ins: the app's own first, iPhone Health fills the days without one.
-  function weights() {
-    const out = {};
-    for (const [d, h] of Object.entries(S.health)) if (Number(h.weight_kg) > 0) out[d] = Number(h.weight_kg);
-    for (const [d, m] of Object.entries(S.body)) if (Number(m?.weight) > 0) out[d] = Number(m.weight);
-    return Object.entries(out).map(([date, v]) => ({ date, x: dayNo(date), v })).sort((a, b) => a.x - b.x);
-  }
-  const trendOf = s => s.map((p, i) => { const w = s.filter((q, j) => j <= i && q.x > p.x - 7); return { ...p, t: avg(w.map(q => q.v)) }; });
-  function slope(pts) {   // per day, least squares
-    if (pts.length < 2) return null;
-    const mx = avg(pts.map(p => p.x)), my = avg(pts.map(p => p.v));
-    const sxx = pts.reduce((a, p) => a + (p.x - mx) ** 2, 0);
-    return sxx ? pts.reduce((a, p) => a + (p.x - mx) * (p.v - my), 0) / sxx : null;
-  }
+  const trainedOn = d => S.trained.has(d);
+  const weightOn = d => Number(S.body[d]?.weight) > 0 ? Number(S.body[d].weight) : null;
+  // Weigh-ins: the app's own (the same source Today scores).
+  const weighins = () => Object.keys(S.body).filter(weightOn).map(date => ({ date, kg: weightOn(date) }));
+  const dayScore = (d, now) => Sc.scoreDay({ date: d, entries: S.food[d] || [], weight: weightOn(d), steps: stepsOn(d), trained: trainedOn(d) }, now);
+  function results(now) { const out = {}; for (let i = 0; i <= 400; i++) { const d = shift(now, -i); out[d] = dayScore(d, now); } return out; }
+  const gradeOf = won => won >= 7 ? "A" : won === 6 ? "PASS" : won === 5 ? "SHORT" : "MISS";
 
   // ---- render ----
   function render() {
     const t = todayStr();
     $("today").textContent = toDate(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
-    renderHero(); renderRings(); renderMatrix(); renderSupps(); renderGroom(); renderCheckin(); renderWeek(); renderFindings(); renderCharts(); renderHealth(); renderFoot();
+    const R = results(t);
+    renderGrade(R); renderWeek(R); renderHero(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
   }
 
-  function renderHero() {
-    const T = targets(), s = trendOf(weights());
-    if (!s.length) return;
-    const now = s.at(-1).t, left = now - T.goal;
-    $("heroNum").replaceChildren(r1(now), el("small", {}, "kg"));
-    const last = s.at(-1).x, w = s.filter(p => p.x > last - 28);
-    const k = w.length >= 5 && w.at(-1).x - w[0].x >= 10 ? slope(w) : null;
-    const sub = [el("b", {}, left > 0 ? `${r1(left)} kg to go` : "Goal reached"), ` to ${r1(T.goal)} kg, 7-day average. `];
-    if (k == null) sub.push("Your pace shows after 5 weigh-ins over 10 days.");
+  // ---- this week: won days Mon–Sun, the streak, last week's grade ----
+  function renderGrade(R) {
+    const t = todayStr(), mon = Sc.mondayOf(t), days = Array.from({ length: 7 }, (_, i) => shift(mon, i));
+    let won = 0, lost = 0;
+    for (const d of days) if (d <= t) { if (R[d].won) won++; else if (R[d].lost) lost++; }
+    const toPlay = 7 - won - lost, big = $("gradeBig");
+    if (toPlay === 0) { const g = gradeOf(won); big.textContent = g; big.className = `big ${g}`; $("gradeSub").replaceChildren(el("b", {}, `${won} of 7 won`), " this week.", el("br"), "7 A · 6 PASS · 5 SHORT · ≤4 MISS"); }
     else {
-      sub.push(`${k < 0 ? "Losing" : "Gaining"} ${r1(Math.abs(k * 7))} kg a week`);
-      if (k < -0.005 && left > 0) {
-        const eta = new Date(); eta.setDate(eta.getDate() + Math.round(left / -k));
-        sub.push(", on course for ", el("b", {}, eta.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: eta.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined })), ".");
-      } else sub.push(".");
+      big.textContent = `${won}/7`; big.className = "big";
+      const best = won + toPlay;
+      $("gradeSub").replaceChildren(el("b", {}, `${won} won, ${lost} lost, ${toPlay} to play.`), el("br"),
+        best >= 6 ? `Win ${Math.max(0, 6 - won)} more for a PASS.` : best === 5 ? "Best left is SHORT: win them all." : "The week is a MISS. Keep the streak alive.");
     }
-    $("heroSub").replaceChildren(...sub);
-    // Start to goal: the heaviest of 90.5 kg and your first weigh-in, to your target.
-    const start = Math.max(DEF.startKg, s[0].v), span = start - T.goal;
-    if (span > 0) {
-      const pct = Math.max(0, Math.min(1, (start - now) / span));
-      const pos = kg => `${(start - kg) / span * 100}%`;
-      const ticks = []; for (let kg = Math.floor(start / 5) * 5; kg > T.goal; kg -= 5) { const f = (start - kg) / span; if (f > 0.15 && f < 0.8) ticks.push(kg); }
-      const g = $("goal"); g.hidden = false;
-      g.replaceChildren(
-        el("div", { class: "pct" }, el("span", {}, el("b", {}, `${Math.round(pct * 100)}%`), " of the way"), el("span", {}, `${r1(start - now)} of ${r1(span)} kg lost`)),
-        el("div", { class: "bar", role: "img", "aria-label": `${Math.round(pct * 100)}% of the way from ${r1(start)} to ${r1(T.goal)} kg` },
-          el("div", { class: "fill", style: `width:${pct * 100}%` }), ticks.map(kg => el("div", { class: "tick", style: `left:${pos(kg)}` }))),
-        el("div", { class: "marks" }, el("span", { style: "left:0" }, r1(start)), ticks.map(kg => el("span", { style: `left:${pos(kg)}` }, String(kg))), el("span", { style: "left:100%" }, `${r1(T.goal)} kg`)));
-    }
-  }
-
-  // Today as rings: how far along each daily goal is.
-  function renderRings() {
-    const t = todayStr(), T = targets();
-    const p = proteinOn(t), k = kcalOn(t), st = stepsOn(t);
-    const taken = Object.keys(S.lab[t]?.supps || {}).filter(id => S.supps.some(x => x.id === id)).length;
-    const rings = [
-      { label: "Protein", f: (p || 0) / T.protein, text: p == null ? "–" : `${Math.round(p)}g` },
-      { label: "Calories", f: (k || 0) / T.kcal, text: k == null ? "–" : int(k), over: k > T.kcal, hit: k != null && k <= T.kcal && false },
-      { label: "Steps", f: (st || 0) / T.steps, text: st == null ? "–" : st >= 1000 ? `${r1(st / 1000)}k` : String(st) },
-      { label: "Supps", f: S.supps.length ? taken / S.supps.length : 0, text: S.supps.length ? `${taken}/${S.supps.length}` : "–" },
-    ].filter(Boolean);
-    const R = 26, C = 2 * Math.PI * R;
-    $("rings").style.gridTemplateColumns = `repeat(${rings.length}, 1fr)`;
-    $("rings").replaceChildren(...rings.map(r => {
-      const f = Math.max(0, Math.min(1, r.f)), done = r.label !== "Calories" && r.f >= 1;
-      return el("div", { class: "ring" + (done ? " hit" : "") },
-        el("svg", { viewBox: "0 0 64 64", role: "img", "aria-label": `${r.label}: ${r.text}, ${Math.round(r.f * 100)}% of the goal` },
-          el("circle", { cx: 32, cy: 32, r: R, fill: "none", stroke: "var(--fill)", "stroke-width": 7 }),
-          f > 0 ? el("circle", { cx: 32, cy: 32, r: R, fill: "none", stroke: r.over ? "var(--warn)" : "var(--acc)", "stroke-width": 7, "stroke-linecap": "round",
-            "stroke-dasharray": `${Math.max(0.01, f * C - (f < 1 ? 0 : 0))} ${C}`, transform: "rotate(-90 32 32)" }) : null,
-          el("text", { x: 32, y: 36.5, "text-anchor": "middle", class: "rv" }, r.text)),
-        el("span", {}, r.label));
+    $("wkdots").replaceChildren(...days.map(d => {
+      const r = d > t ? null : R[d], cls = !r ? "" : r.won ? "won" : r.lost ? "lost" : "open";
+      if (!r) return el("span", { title: `${short(d)}: to play` }, el("i"), toDate(d).toLocaleDateString("en-GB", { weekday: "narrow" }));
+      return el("span", { class: cls, title: `${short(d)}: ${r.won ? "won" : r.lost ? "lost" : "open"} (${r.points}/5)` },
+        el("i", {}, String(r.points)), toDate(d).toLocaleDateString("en-GB", { weekday: "narrow" }));
     }));
+    const n = Sc.streak(R, t), lastMon = shift(mon, -7);
+    const lastWon = Array.from({ length: 7 }, (_, i) => shift(lastMon, i)).filter(d => R[d].won).length;
+    $("streakText").replaceChildren("Streak ", el("b", {}, `${n} day${n === 1 ? "" : "s"}`));
+    $("lastGrade").replaceChildren("Last week ", el("b", {}, `${gradeOf(lastWon)} · ${lastWon}/7`));
   }
 
-  // The fundamentals as a 7-day grid. A day you didn't log stays an empty dot, not a miss.
-  function rowsFor() {
-    const T = targets();
-    return [
-      { name: "Protein", sub: `${T.protein} g`, get: proteinOn, hit: v => v >= T.protein, show: v => `${Math.round(v)} g` },
-      { name: "Calories", sub: `< ${int(T.kcal)}`, get: kcalOn, hit: v => v <= T.kcal, over: v => v > T.kcal, show: v => int(v) },
-      { name: "Steps", sub: `${int(T.steps)}`, get: stepsOn, hit: v => v >= T.steps, show: v => v >= 10000 ? `${r1(v / 1000)}k` : int(v) },
-      { name: "Training", sub: "4 a week", get: d => trainedOn(d) ? 1 : null, hit: () => true, show: () => "Done" },
-    ].filter(Boolean);
-  }
-  function renderMatrix() {
-    const t = todayStr(), days = Array.from({ length: 7 }, (_, i) => shift(t, i - 6));
-    const box = $("matrix"); box.replaceChildren(el("span"));
-    for (const d of days) box.append(el("span", { class: "day" + (d === t ? " now" : "") }, toDate(d).toLocaleDateString("en-GB", { weekday: "narrow" })));
-    box.append(el("span", { class: "day now", style: "text-align:right" }, "Today"));
-    let hits = 0, possible = 0;
-    for (const r of rowsFor()) {
-      box.append(el("span", { class: "name" }, r.name, el("small", {}, r.sub)));
-      for (const d of days) {
-        const v = r.get(d);
-        const live = d === t;   // today is still going: only a hit (or going over) counts
-        const cls = v == null ? "" : r.hit(v) ? "hit" : r.over?.(v) ? "over" : live ? "open" : "miss";
-        box.append(el("span", { class: `dot ${cls}`, title: `${r.name}, ${short(d)}: ${v == null ? "nothing logged" : r.show(v)}` }));
-        if (r.name !== "Training" && v != null && (!live || r.hit(v) || r.over?.(v))) { possible++; if (r.hit(v)) hits++; }
-      }
-      const tv = r.get(t);
-      const train = r.name === "Training";
-      const label = train ? (tv ? "Done" : [1, 3, 5].includes(new Date().getDay()) ? "Due" : "Rest") : tv == null ? "–" : r.show(tv);
-      box.append(el("span", { class: "val" + (tv != null && r.hit(tv) ? " hit" : "") }, label));
-    }
-    // Training counts as up to 3 sessions a week.
-    const sessions = days.filter(trainedOn).length;
-    hits += Math.min(sessions, DEF.sessions); possible += DEF.sessions;
-    $("score").textContent = possible ? `${Math.round(hits / possible * 100)}%` : "–";
-    $("scoreText").textContent = `Hit rate: ${hits} of ${possible} logged`;
-    // Protein streak: days in a row at target, up to yesterday (today still counts if it's already hit).
-    const T = targets(); let n = 0, d = proteinOn(t) >= T.protein ? t : shift(t, -1);
-    while (proteinOn(d) >= T.protein) { n++; d = shift(d, -1); }
-    $("streak").textContent = n >= 2 ? `${n}-day protein streak` : "";
+  // ---- the trend against the plan, to the 78 kg milestone ----
+  function renderHero() {
+    const w = weighins(), st = Sc.status(w, todayStr());
+    if (!st.count && !w.length) return;
+    const tr = Sc.trend(w), now = tr.at(-1).trend, goal = TT.milestoneKg;
+    $("heroNum").replaceChildren(r1(now), el("small", {}, "kg trend"));
+    $("trendSide").textContent = st.ready ? st.state : "";
+    const when = d => toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const gap = now - st.planKg;
+    const sub = [el("b", {}, `${r1(Math.max(0, now - goal))} kg to 78`), ` · plan today ${r1(st.planKg)} kg (`, el("span", { class: gap > 0.75 ? "warn" : null }, `${gap > 0 ? "+" : gap < 0 ? "−" : "±"}${r1(Math.abs(gap))}`), ").", el("br")];
+    if (st.ready) sub.push(`Pace ${(st.pct * 100).toFixed(1)}% BW/week (${r1(st.perWeek)} kg). `, st.eta ? ["78 kg by ", el("b", {}, when(st.eta)), "."] : "No ETA at this pace.");
+    else sub.push(`Building trend: ${st.count} of 10 weigh-ins over 14 days.`);
+    $("heroSub").replaceChildren(...sub.flat());
+    // Start to milestone: 90.5 kg on 7 Dec to 78 kg.
+    const start = TT.start.kg, span = start - goal;
+    const pct = Math.max(0, Math.min(1, (start - now) / span));
+    const pos = kg => `${(start - kg) / span * 100}%`;
+    const ticks = [85, 80];
+    const g = $("goal"); g.hidden = false;
+    g.replaceChildren(
+      el("div", { class: "pct" }, el("span", {}, el("b", {}, `${Math.round(pct * 100)}%`), " of the way"), el("span", {}, `${r1(Math.max(0, start - now))} of ${r1(span)} kg lost`)),
+      el("div", { class: "bar", role: "img", "aria-label": `${Math.round(pct * 100)}% of the way from ${r1(start)} to ${r1(goal)} kg` },
+        el("div", { class: "fill", style: `width:${pct * 100}%` }), ticks.map(kg => el("div", { class: "tick", style: `left:${pos(kg)}` }))),
+      el("div", { class: "marks" }, el("span", { style: "left:0" }, r1(start)), ticks.map(kg => el("span", { style: `left:${pos(kg)}` }, String(kg))), el("span", { style: "left:100%" }, `${r1(goal)} kg`)));
   }
 
   // ---- supplements ----
   const nowHM = () => { const d = new Date(); return `${z(d.getHours())}:${z(d.getMinutes())}`; };
-  function suppStreak(id) {
-    const t = todayStr(); let d = S.lab[t]?.supps?.[id] ? t : shift(t, -1), n = 0;
-    while (S.lab[d]?.supps?.[id]) { n++; d = shift(d, -1); }
-    return n;
-  }
   function renderSupps() {
     const box = $("supps"), t = todayStr(); box.replaceChildren();
     $("editSupps").textContent = S.editing ? "Done" : "Edit";
@@ -498,14 +407,12 @@
       const list = S.supps.filter(s => (s.when || "morning") === w);
       if (!list.length) continue;
       box.append(el("div", { class: "supp-group" }, el("span", { class: "section-label" }, label),
-        el("div", { class: "supps" }, list.map(s => {
-          const on = !!taken[s.id], st = suppStreak(s.id);
+        el("div", { class: "supps tight" }, list.map(s => {
+          const on = !!taken[s.id];
           return el("button", { type: "button", class: "supp" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => toggleSupp(s.id) },
-            el("i"), s.name, on ? el("small", {}, taken[s.id]) : st >= 2 ? el("small", {}, `${st} d`) : null);
+            el("i"), s.name, on ? el("small", {}, taken[s.id]) : null);
         }))));
     }
-    const all = S.supps.length, done = S.supps.filter(s => taken[s.id]).length;
-    box.append(el("p", { class: "note" }, done === all ? "All taken today." : `${done} of ${all} taken today. The number on each is its streak in days.`));
   }
   function toggleSupp(id) {
     const t = todayStr(), day = { ...(S.lab[t] || {}) }, supps = { ...(day.supps || {}) };
@@ -625,104 +532,49 @@
     renderGroom(); saveLabDay(t);
   }
 
-  // ---- check-in ----
-  function renderCheckin() {
-    const t = todayStr(), day = S.lab[t] || {}, check = day.check || {}, box = $("checkin");
-    box.replaceChildren();
-    for (const [k, label] of FEEL) {
-      box.append(el("div", { class: "scale" }, el("span", {}, label),
-        [1, 2, 3, 4, 5].map(n => el("button", { type: "button", class: check[k] === n ? "on" : null, "aria-pressed": String(check[k] === n), "aria-label": `${label} ${n} of 5`,
-          onclick: () => setDay(t, d => { d.check = { ...(d.check || {}) }; if (d.check[k] === n) delete d.check[k]; else d.check[k] = n; }) }, String(n)))));
-    }
-    const w = day.water || 0;
-    box.append(el("div", { class: "water" }, el("span", {}, "Water"),
-      el("div", { class: "glasses" }, Array.from({ length: WATER_GLASSES }, (_, i) =>
-        el("button", { type: "button", class: "glass" + (i < w ? " on" : ""), "aria-label": `${i + 1} glass${i ? "es" : ""}`,
-          onclick: () => setDay(t, d => { d.water = d.water === i + 1 ? i : i + 1; }) })))));
-    box.append(el("p", { class: "note" }, `${w} of ${WATER_GLASSES} glasses (about ${r1(w * 0.25)} L). The check-in feeds "What moves what" below.`));
-  }
-  function setDay(date, fn) { const d = { ...(S.lab[date] || {}) }; fn(d); S.lab[date] = d; if (navigator.vibrate) navigator.vibrate(8); renderCheckin(); saveLabDay(date); }
-
-  // ---- this week vs last (Monday to Sunday) ----
-  function weekStats(end) {
-    const days = Array.from({ length: 7 }, (_, i) => shift(end, i - 6));
-    const T = targets(), vals = f => days.map(f).filter(v => v != null);
-    const w = weights().filter(p => days.includes(p.date)).map(p => p.v);
+  // ---- Sunday review: the last finished Mon–Sun week against the week before. Unlogged days are misses. ----
+  function weekStats(mon, R) {
+    const days = Array.from({ length: 7 }, (_, i) => shift(mon, i)), end = days[6];
+    const tr = Sc.trend(weighins().filter(p => p.date <= end));
+    const vals = f => days.map(f).filter(v => v != null);
     return {
-      days: days.length,
-      weight: avg(w), waist: avg(days.map(d => Number(S.body[d]?.waist)).filter(v => v > 0)),
-      protein: avg(vals(proteinOn)), proteinHit: vals(proteinOn).filter(v => v >= T.protein).length,
-      kcal: avg(vals(kcalOn)), steps: avg(vals(stepsOn)), stepsHit: vals(stepsOn).filter(v => v >= T.steps).length,
-      distance: avg(vals(healthOn("distance_km"))), energy: avg(vals(healthOn("active_kcal"))),
-      flights: avg(vals(healthOn("flights"))), speed: avg(vals(healthOn("walk_speed_kmh"))),
-      sessions: days.filter(trainedOn).length,
-      supps: S.supps.length ? days.filter(d => S.supps.every(s => S.lab[d]?.supps?.[s.id])).length : null,
+      trend: tr.length && Sc.daysBetween(tr.at(-1).date, end) <= 7 ? tr.at(-1).trend : null,
+      waist: avg(days.map(d => Number(S.body[d]?.waist)).filter(v => v > 0)),
+      kcal: avg(vals(kcalOn)), kcalHit: days.filter(d => R[d]?.items[1].state === "hit").length,
+      proteinHit: days.filter(d => R[d]?.items[2].state === "hit").length,
+      steps: avg(vals(stepsOn)), stepsHit: days.filter(d => R[d]?.items[3].state === "hit").length,
+      sessions: days.filter(trainedOn).length, won: days.filter(d => R[d]?.won).length,
     };
   }
-  function renderWeek() {
-    const t = todayStr(), isSunday = new Date().getDay() === 0;
-    // The last 7 finished days (on Sunday, Monday to today) against the 7 before.
-    const end = isSunday ? t : shift(t, -1);
-    const a = weekStats(end), b = weekStats(shift(end, -7)), T = targets();
-    $("weekTitle").textContent = isSunday ? "Sunday review" : "Last 7 days";
-    $("weekSide").textContent = `${short(shift(end, -6))} to ${short(end)}`;
-    const box = $("week"); box.replaceChildren(el("span", { class: "h" }, ""), el("span", { class: "h n" }, "These 7"), el("span", { class: "h n" }, "7 before"));
-    // better: which direction is good for each
+  function renderWeek(R) {
+    const t = todayStr(), lastMon = shift(Sc.mondayOf(t), -7);
+    const a = weekStats(lastMon, R), b = weekStats(shift(lastMon, -7), R);
+        $("weekSide").textContent = `${short(lastMon)} to ${short(shift(lastMon, 6))}`;
+    const box = $("week"); box.replaceChildren(el("span", { class: "h" }, ""), el("span", { class: "h n" }, "Last"), el("span", { class: "h n" }, "Before"));
+    const x7 = v => `${v}/7`;
+    // [label, last, before, format, better direction]
     const rows = [
-      ["Weight, avg", a.weight, b.weight, v => `${r1(v)} kg`, -1],
+      ["Won days", a.won, b.won, x7, 1],
+      ["Trend weight", a.trend, b.trend, v => `${r1(v)} kg`, -1],
       ["Waist, avg", a.waist, b.waist, v => `${r1(v)} cm`, -1],
-      ["Protein, avg", a.protein, b.protein, v => `${Math.round(v)} g`, 1],
-      ["Calories, avg", a.kcal, b.kcal, v => int(v), 0],
-      ["Steps, avg", a.steps, b.steps, v => int(v), 1],
-      ["Walk + run, avg", a.distance, b.distance, v => `${r1(v)} km`, 1],
-      ["Active energy, avg", a.energy, b.energy, v => `${int(v)} kcal`, 1],
-      ["Flights, avg", a.flights, b.flights, v => `${Math.round(v)}`, 1],
-      ["Walking speed", a.speed, b.speed, v => `${r1(v)} km/h`, 1],
-      ["Sessions", a.sessions, b.sessions, v => `${v}`, 1],
-      ["All supplements", a.supps, b.supps, v => `${v} days`, 1],
+      ["Calories, avg", a.kcal, b.kcal, int, 0],
+      [`Calories ${int(TT.kcalMin)}–${int(TT.kcalMax)}`, a.kcalHit, b.kcalHit, x7, 1],
+      [`Protein ≥ ${TT.proteinPass} g`, a.proteinHit, b.proteinHit, x7, 1],
+      ["Steps, avg", a.steps, b.steps, int, 1],
+      ["Steps ≥ 10k", a.stepsHit, b.stepsHit, x7, 1],
+      ["Sessions", a.sessions, b.sessions, v => `${v}/${TT.sessionsPerWeek}`, 1],
     ];
     for (const [label, x, y, f, dir] of rows) {
-      if (x == null && y == null) continue;
       const better = x != null && y != null && dir && x !== y ? ((x - y) * dir > 0 ? "good" : "bad") : "";
       box.append(el("span", {}, label), el("span", { class: `n ${better}` }, x == null ? "–" : f(x)), el("span", { class: "n prev" }, y == null ? "–" : f(y)));
     }
-    // One thing to focus on: the fundamental with the lowest hit rate this week.
-    const opts = [
-      { name: "protein", rate: a.proteinHit / Math.max(1, a.days), say: `protein hit ${a.proteinHit} of ${a.days} days. Add one high-protein snack you already like` },
-      { name: "steps", rate: S.healthReady && Object.keys(S.health).length ? a.stepsHit / Math.max(1, a.days) : null, say: `10k steps on ${a.stepsHit} of ${a.days} days. A 20-minute walk after dinner covers about 2,500` },
-      { name: "training", rate: Math.min(1, a.sessions / 4), say: `${a.sessions} session${a.sessions === 1 ? "" : "s"} in 7 days. Four a week, Day A to D, is the plan` },
-    ].filter(o => o.rate != null && a.days >= 3);
-    const worst = opts.sort((p, q) => p.rate - q.rate)[0];
-    const f = $("focus");
-    if (worst && worst.rate < 0.85) { f.hidden = false; f.replaceChildren(el("b", {}, isSunday ? `Next week, focus on ${worst.name}. ` : `Focus on ${worst.name}. `), `${worst.say[0].toUpperCase()}${worst.say.slice(1)}.`); }
-    else if (a.days >= 3) { f.hidden = false; f.replaceChildren(el("b", {}, "On track. "), "Every fundamental is above 85% this week. Keep it boring."); }
-    else f.hidden = true;
-  }
-
-  // ---- findings: compare days in two groups, only when each has 4+ days ----
-  function renderFindings() {
-    const t = todayStr(), days = Array.from({ length: 90 }, (_, i) => shift(t, -i - 1));
-    const out = [];
-    // Only differences big enough to matter: 0.4 on a 1-5 scale.
-    const cmp = (cond, metric, say, min) => {
-      const yes = [], no = [];
-      for (const d of days) { const c = cond(d), m = metric(d); if (c == null || m == null) continue; (c ? yes : no).push(m); }
-      if (yes.length >= 4 && no.length >= 4 && Math.abs(avg(yes) - avg(no)) >= min) out.push(say(avg(yes), avg(no), yes.length, no.length));
-    };
-    const feel = k => d => S.lab[d]?.check?.[k] ?? null;
-    const next = f => d => f(shift(d, 1));
-    cmp(d => { const s = stepsOn(d); return s == null ? null : s >= 10000; }, feel("mood"), (y, n) => [`Mood was `, el("b", {}, r1(y)), ` on 10k-step days and `, el("b", {}, r1(n)), ` on the rest.`], 0.4);
-    cmp(d => { const p = proteinOn(d); return p == null ? null : p >= targets().protein; }, next(feel("hunger")), (y, n) => [`The day after hitting protein, hunger was `, el("b", {}, r1(y)), `; after missing it, `, el("b", {}, r1(n)), `.`], 0.4);
-    const box = $("findings"); box.replaceChildren();
-    if (!out.length) box.append(el("li", { class: "note" }, "Patterns between steps, food, training and how you feel show here once there are a few weeks of data (4+ days on each side of a comparison)."));
-    for (const k of out) box.append(el("li", {}, k));
   }
 
   // ---- charts ----
   function renderCharts() {
     for (const b of $("range").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.r === S.range));
-    const T = targets(), t = todayStr(), tx = dayNo(t);
-    const allDates = [...Object.keys(S.food), ...Object.keys(S.body), ...Object.keys(S.health), ...S.sessions.map(s => s.date)].sort();
+    const T = T0, t = todayStr(), tx = dayNo(t);
+    const allDates = [...Object.keys(S.food), ...Object.keys(S.body), ...Object.keys(S.health), ...S.trained].sort();
     const first = allDates.length ? dayNo(allDates[0]) : tx - 29;
     const x0 = S.range === "all" ? Math.min(first, tx - 13) : tx - Number(S.range) + 1;
     const inR = p => p.x >= x0 && p.x <= tx;
@@ -730,31 +582,14 @@
 
     const box = $("charts"); box.replaceChildren();
     const charts = [];
-    const w = trendOf(weights()).filter(inR);
-    charts.push({ name: "Weight", unit: "kg", pts: w, kind: "weight", fmt: r1, target: T.goal, dir: -1 });
-    for (const [id, name, unit] of BODY) {
-      const pts = series(S.body, d => Number(S.body[d]?.[id]) > 0 ? Number(S.body[d][id]) : null);
-      if (pts.length || id === "waist") charts.push({ name, unit, pts, kind: "line", fmt: r1, dir: id === "waist" || id === "fat" ? -1 : id === "arm" ? 1 : 0, empty: id === "waist" ? "Measure your waist once a week (Food tab, Body). It's the best fat-loss signal." : null });
-    }
-    charts.push({ name: "Protein", unit: "g", pts: series(S.food, proteinOn), kind: "bar", fmt: v => Math.round(v), target: T.protein, good: v => v >= T.protein });
-    charts.push({ name: "Calories", unit: "kcal", pts: series(S.food, kcalOn), kind: "bar", fmt: int, target: T.kcal, good: v => v <= T.kcal, warn: v => v > T.kcal });
+    // Weight: each morning as a faint dot, the score.js trend as the line.
+    const w = Sc.trend(weighins()).map(p => ({ date: p.date, x: dayNo(p.date), v: p.kg, t: p.trend })).filter(inR);
+    charts.push({ name: "Weight, trend", unit: "kg", pts: w, kind: "weight", fmt: r1, target: TT.milestoneKg, dir: -1 });
+    charts.push({ name: "Waist", unit: "cm", pts: series(S.body, d => Number(S.body[d]?.waist) > 0 ? Number(S.body[d].waist) : null), kind: "line", fmt: r1, dir: -1,
+      empty: "Measure your waist on Sunday mornings (Food tab, Body). It's the best fat-loss signal." });
+    charts.push({ name: "Protein", unit: "g", pts: series(S.food, proteinOn), kind: "bar", fmt: v => Math.round(v), target: T.protein, good: v => v >= TT.proteinPass });
+    charts.push({ name: "Calories", unit: "kcal", pts: series(S.food, kcalOn), kind: "bar", fmt: int, target: T.kcal, good: v => v >= TT.kcalMin && v <= T.kcal, warn: v => v > T.kcal });
     charts.push({ name: "Steps", unit: "", pts: series(S.health, stepsOn), kind: "bar", fmt: int, target: T.steps, good: v => v >= T.steps, empty: "Connect iPhone Health below for steps." });
-    // More from iPhone Health, each only once it has synced.
-    const more = [
-      ["distance_km", "Walk + run distance", "km", "bar", r1, 8],          // about 10k steps
-      ["active_kcal", "Active energy", "kcal", "bar", int, 500],
-      ["flights", "Flights climbed", "", "bar", v => String(Math.round(v)), 10],
-      ["walk_speed_kmh", "Walking speed", "km/h", "line", r1, null],
-      ["resting_hr", "Resting heart rate", "bpm", "line", v => String(Math.round(v)), null],
-      ["body_fat_pct", "Body fat", "%", "line", r1, null],
-    ];
-    for (const [key, name, unit, kind, fmt, target] of more) {
-      const pts = series(S.health, healthOn(key));
-      if (!pts.length) continue;
-      charts.push(kind === "bar"
-        ? { name, unit, pts, kind, fmt, target, good: v => v >= target }
-        : { name, unit, pts, kind, fmt, dir: key === "walk_speed_kmh" ? 1 : -1 });
-    }
     // Two sessions on one day count as one.
     const byDate = {};
     for (const s of S.sessions) { const d = byDate[s.date] ||= { sets: {}, kg: {} }; Object.assign(d.sets, s.sets); Object.assign(d.kg, s.kg || {}); }
@@ -762,11 +597,6 @@
       const pts = series(byDate, d => unit === "kg" ? byDate[d].kg[id] ?? null : byDate[d].sets[id]?.length ? Math.max(...byDate[d].sets[id]) : null);
       if (pts.length) charts.push({ name: unit === "kg" ? `${name}, top weight` : `${name}, best set`, unit: unit === "reps" ? "reps" : unit, pts, kind: "line", fmt: v => unit === "kg" ? r1(v).replace(/\.0$/, "") : String(Math.round(v)), dir: 1 });
     }
-    const energy = series(S.lab, d => S.lab[d]?.check?.energy ?? null);
-    if (energy.length) charts.push({ name: "Energy, 7-day average", unit: "/ 5", pts: trendOf(energy), kind: "weight", fmt: r1, dir: 1, lo: 1, hi: 5 });
-    const water = series(S.lab, d => S.lab[d]?.water ?? null);
-    if (water.length) charts.push({ name: "Water", unit: "glasses", pts: water, kind: "bar", fmt: v => String(Math.round(v)), target: 6, good: v => v >= 6 });
-
     const x1now = tx;
     for (const c of charts) {
       const plot = el("div", { class: "plot" });
@@ -850,8 +680,14 @@
   }
   function renderHealth() {
     const box = $("health"); box.replaceChildren(); $("healthSide").textContent = "";
+    // Last sync: the key's own time, else the newest day with steps. Older than 36 h gets a red note outside the fold.
+    const stepDays = Object.keys(S.health).filter(d => S.health[d]?.steps != null).sort();
+    const lastAt = S.key?.last_sync_at || (stepDays.length ? `${stepDays.at(-1)}T23:59:00` : null);
+    const stale = $("stale"), old = lastAt && Date.now() - new Date(lastAt) > 36 * 3600e3;
+    stale.hidden = !old;
+    if (old) stale.textContent = `Steps haven't synced since ${ago(lastAt)}. Set an iPhone automation to run the Shortcut daily at 21:00.`;
     const guide = el("a", { class: "btn-quiet", href: "health-setup.html" }, "How to connect");
-    if (!user) { box.append(el("p", {}, "Steps and activity from your iPhone, sent here once a day by a Shortcut. ", el("b", {}, "Sign in below"), " to connect it.")); return; }
+    if (!user) { $("healthSide").textContent = "Sign in to connect"; box.append(el("p", {}, "Steps and activity from your iPhone, sent here once a day by a Shortcut. ", el("b", {}, "Sign in below"), " to connect it.")); return; }
     if (!S.healthReady) { box.append(el("p", {}, "Almost there: the database needs its one-time update before iPhone Health can connect.")); return; }
     if (S.newKey) {
       const copy = el("button", { type: "button", class: "btn-primary", onclick: async () => {
@@ -863,12 +699,13 @@
       return;
     }
     if (!S.key) {
-      box.append(el("p", {}, "Steps, distance, active energy, flights and walking speed from your iPhone, sent here by a ready-made Shortcut. About a minute to set up, once."),
+      box.append(el("p", {}, "Steps (and weight, if your scale writes to Health) from your iPhone, sent here by a ready-made Shortcut. About a minute to set up, once."),
         el("button", { type: "button", class: "btn-primary", onclick: makeKey }, "Connect iPhone Health"), el("div", { style: "height:8px" }), guide);
       return;
     }
     const r = S.key.last_result || {};
     $("healthSide").textContent = S.key.last_sync_at ? `Synced ${ago(S.key.last_sync_at)}` : "Waiting for first sync";
+    if (old) $("healthSide").style.color = "var(--warn)";
     const got = [["steps", "steps"], ["distance", "distance"], ["energy", "active energy"], ["flights", "flights"], ["speed", "walking speed"],
       ["weight", "weight"], ["rhr", "resting heart rate"], ["fat", "body fat"]].filter(([k]) => r[k] > 0).map(([, l]) => l);
     box.append(el("p", {}, S.key.last_sync_at

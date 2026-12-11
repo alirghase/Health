@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Train</title>
-<meta name="description" content="A six-month plan, four sessions a week: calisthenics at home, then barbell strength in the gym. Log every set and beat last time.">
+<meta name="description" content="A fixed training week to June: home calisthenics, then barbell strength in the gym. Today's session, every set logged, and what to beat.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
@@ -13,26 +13,24 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="ui.css?v=5">
 <style>
-/* Train: the program. Pick the day, log each set, and the app tells you what to beat. */
-h1 { margin: 6px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; }
-.lead { margin: 10px 0 0; color: var(--muted); font-size: 17px; }
-.lead b { color: var(--ink); font-weight: 600; }
-.track { height: 4px; border-radius: 2px; background: var(--line); margin-top: 20px; overflow: hidden; }
-.track span { display: block; height: 100%; background: var(--acc); border-radius: 2px; transition: width .3s ease; }
-h2 { display: flex; justify-content: space-between; gap: 10px; margin: 36px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 2px; border-radius: 12px; background: var(--fill); }
-.seg button { border: 0; background: transparent; border-radius: 10px; padding: 8px 4px; font-size: 15px; font-weight: 650; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
-.seg button small { font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
-.seg button .tick { color: var(--acc-text); }
-.phase { margin-top: 18px; }
-.days { margin-top: 8px; }
-.days button { padding: 9px 2px; }
-.sess { margin: 26px 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.sess b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
-.sess span { color: var(--muted); font-size: 14px; white-space: nowrap; }
+/* Train: a fixed week. Open it and today's session is there; log each set and the app says what to beat.
+   Text colours here all pass WCAG AA (4.5:1) on white and on the fills: never var(--faint) for text. */
+.train { --red: #b3261e; --red-bg: #fbeceb; --ph: #63685f; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px; }
+.title { margin: 0; font: 700 28px/1.1 var(--font); letter-spacing: -.02em; }
+.top .date { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.sess { margin: 18px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.sess span { font-size: 17px; font-weight: 500; letter-spacing: -.01em; color: var(--muted); }
+.sess span i, .sub i, .plan-head i { font-style: normal; white-space: nowrap; }
+.mainline { margin: 6px 0 0; font-size: 15px; font-weight: 600; color: var(--acc-text); }
+.missed { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0 0; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--red-bg); color: var(--red); font-size: 15px; font-weight: 600; }
+.missed button, .back { flex: none; border: 0; border-radius: 10px; background: var(--red); color: #fff; font-weight: 650; font-size: 14px; padding: 9px 12px; }
+.back { margin-top: 12px; background: var(--fill); color: var(--ink); }
 .note { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--fill); font-size: 14px; color: var(--ink); }
 .note.acc { background: color-mix(in srgb, var(--acc) 22%, transparent); }
+.note b { font-weight: 650; }
+h2 { display: flex; justify-content: space-between; gap: 10px; margin: 36px 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+h2 span:last-child { text-transform: none; letter-spacing: 0; font-weight: 500; }
 details.warm { margin-top: 12px; font-size: 15px; color: var(--muted); border-bottom: .5px solid var(--line); padding-bottom: 10px; }
 details.warm summary { cursor: pointer; font-weight: 600; color: var(--ink); padding: 6px 0; }
 details.warm ol { margin: 4px 0 0; padding-left: 20px; }
@@ -42,60 +40,72 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 .thumb:active { transform: scale(.94); }
 .thumb .fig { width: 100%; height: 100%; }
 .thumb .ico { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.move.part .thumb { box-shadow: inset 0 0 0 2px var(--acc); }
+.move.part .thumb { box-shadow: inset 0 0 0 2px var(--acc-text); }
 .move.done .thumb { background: var(--acc); --fig: var(--acc-ink); --fig-bg: var(--acc); color: var(--acc-ink); }
 .move .name { grid-column: 2; border: 0; background: none; padding: 0; text-align: left; font-weight: 500; font-size: 17px; display: flex; align-items: center; gap: 6px; }
-.move .name .chev { color: var(--faint); font-size: 20px; line-height: 1; transition: transform .2s; }
-.move.open .name .chev { transform: rotate(90deg); color: var(--muted); }
+.move .name .chev { color: var(--muted); font-size: 20px; line-height: 1; transition: transform .2s; }
+.move.open .name .chev { transform: rotate(90deg); }
 .move .sub { grid-column: 2; font-size: 14px; color: var(--muted); }
 .move .aim { grid-column: 1 / -1; font-size: 14px; color: var(--muted); margin-top: 8px; }
 .move .aim b { color: var(--acc-text); font-weight: 600; }
-.move .aim.warn b { color: var(--warn); }
+.move .aim.warn b { color: var(--red); }
 .sets { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 6px; margin-top: 8px; }
 .set { flex: 1; display: flex; flex-direction: column; gap: 4px; max-width: 76px; }
-.set.kg { flex: 1.3; max-width: 92px; }
-.set small { font-size: 11px; font-weight: 600; letter-spacing: .03em; color: var(--muted); padding-left: 2px; }
+.set.kg, .set.time { flex: 1.3; max-width: 96px; }
+.set small { font-size: 12px; font-weight: 600; letter-spacing: .03em; color: var(--muted); padding-left: 2px; }
 .set.kg small { color: var(--acc-text); }
-.set input { width: 100%; height: 48px; border: 0; border-radius: 12px; background: var(--fill); text-align: center; font-family: var(--num); font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; transition: box-shadow .15s; }
+.set input { width: 100%; height: 48px; border: 0; border-radius: 12px; background: var(--fill); text-align: center; font-family: var(--num); font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; padding: 0; -moz-appearance: textfield; transition: box-shadow .15s;
+  scroll-margin-bottom: calc(var(--tabbar) + 100px); }
 .set.kg input { background: color-mix(in srgb, var(--acc) 22%, var(--fill)); }
-.set input::placeholder { color: var(--faint); font-weight: 600; }
+.set input::placeholder { color: var(--ph); font-weight: 500; opacity: 1; }
 .set input::-webkit-outer-spin-button, .set input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.set input:not(:placeholder-shown) { background: color-mix(in srgb, var(--acc) 45%, var(--bg)); }
 .set input:focus { outline: none; box-shadow: 0 0 0 2px var(--acc-text); }
-.sets .timer { width: 48px; height: 48px; flex: none; margin-left: auto; }
-.upnext { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 14%, transparent); font-size: 14px; color: var(--ink); }
-.upnext b { font-weight: 600; }
-.upnext button { flex: none; border: 0; border-radius: 10px; background: var(--acc); color: var(--acc-ink); font-weight: 650; font-size: 14px; padding: 8px 14px; }
-.timer { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--acc-text); background: transparent; color: var(--acc-text); display: grid; place-items: center; transition: background .15s; }
+.sets .timer, .sets .fill { flex: none; margin-left: auto; scroll-margin-bottom: calc(var(--tabbar) + 100px); }
+.timer { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--acc-text); background: transparent; color: var(--acc-text); display: grid; place-items: center; transition: background .15s; }
 .timer svg { width: 15px; height: 15px; }
 .timer.on { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
-.savebar { position: sticky; bottom: calc(var(--tabbar) + 12px); margin-top: 20px; z-index: 5; display: grid; gap: 8px; }
-.savebar::before { content: ""; position: absolute; left: calc(-1 * var(--pad)); right: calc(-1 * var(--pad)); top: -28px; bottom: -12px; background: linear-gradient(transparent, var(--bg) 40%); z-index: -1; pointer-events: none; }
-.rest { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--ink); color: var(--bg); font-size: 15px; }
-.rest b { font-family: var(--num); font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 8px; }
+.fill { height: 48px; min-width: 48px; padding: 0 10px; border: 1.5px solid var(--acc-text); border-radius: 12px; background: transparent; color: var(--acc-text); font-weight: 650; font-size: 14px; }
+.rir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.rir span { margin-right: auto; }
+.rir button { border: 0; border-radius: 10px; background: var(--fill); color: var(--ink); font-weight: 600; font-size: 15px; min-width: 48px; height: 44px; padding: 0 10px; }
+.rir button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.upnext { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 14%, transparent); font-size: 14px; color: var(--ink); }
+.upnext.warn { background: var(--red-bg); }
+.upnext b { font-weight: 600; }
+.upnext button { flex: none; border: 0; border-radius: 10px; background: var(--acc); color: var(--acc-ink); font-weight: 650; font-size: 14px; padding: 8px 14px; }
+/* Save bar: one fixed row. The left pill shows how much is logged, or the rest countdown; the Save button never
+   moves or resizes, so a tap on it right after typing a set can't miss. The bar never grows over the sets. */
+.savebar { position: sticky; bottom: calc(var(--tabbar) + 12px); margin-top: 20px; z-index: 5; display: flex; gap: 8px; }
+.savebar::before { content: ""; position: absolute; left: calc(-1 * var(--pad)); right: calc(-1 * var(--pad)); top: -20px; bottom: -12px; background: linear-gradient(transparent, var(--bg) 35%); z-index: -1; pointer-events: none; }
+.savebar .save { flex: 0 0 36%; width: auto; white-space: nowrap; font-size: 16px; padding: 0 6px; }
+.rest { flex: 1; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px 0 14px; border-radius: 16px; background: var(--fill); color: var(--ink); font-size: 13px; line-height: 1.2; }
+.rest.on { background: var(--ink); color: var(--bg); }
+.rest.idle b { font-size: 17px; }
+.rest > span { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rest > span span { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rest.on b { font-size: 20px; }
+.rest.on button { padding: 10px 8px; }
+.rest b { flex: none; font-family: var(--num); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rest.go { background: var(--acc); color: var(--acc-ink); }
-.rest button { border: 0; border-radius: 10px; background: color-mix(in srgb, var(--bg) 18%, transparent); color: inherit; font-weight: 600; font-size: 14px; padding: 8px 12px; }
-/* Tests */
-.test { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 2px 14px; align-items: center; padding: 14px 0; border-bottom: .5px solid var(--line); }
-.test .tn { font-size: 17px; font-weight: 500; }
-.test .sub { grid-column: 1; font-size: 14px; color: var(--muted); }
-.test input { grid-row: 1 / span 2; grid-column: 2; width: 100%; height: 48px; border: 0; border-radius: 12px; background: var(--fill); text-align: center; font-family: var(--num); font-size: 22px; font-weight: 700; padding: 0; }
-.test input:focus { outline: none; box-shadow: 0 0 0 2px var(--acc-text); }
-/* Benchmarks */
-.goal { padding: 12px 0 14px; border-bottom: .5px solid var(--line); }
+.rest button { flex: none; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--bg) 18%, transparent); color: inherit; font-weight: 600; font-size: 14px; padding: 10px; }
+.rest.go button { background: color-mix(in srgb, var(--acc-ink) 12%, transparent); }
+/* Rest day: the next session as a plain list */
+.plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.plan li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: .5px solid var(--line); font-size: 16px; }
+.plan li span:last-child { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.plan-head { margin: 22px 0 0; font-size: 17px; font-weight: 650; }
+.plan-head span { font-weight: 500; color: var(--muted); }
+/* Furthest-behind goal */
+.goal { padding: 12px 0 14px; }
 .goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.goal-head span { font-size: 17px; font-weight: 500; }
-.goal-head b { font-family: var(--num); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.goal-head b small { font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--muted); }
-.cps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; }
-.cp { display: flex; flex-direction: column; gap: 3px; }
-.cp .bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 3px; }
-.cp .bar span { display: block; height: 100%; background: var(--acc); }
-.cp small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
-.cp i { font-style: normal; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
-.cp.hit small, .cp.hit i { color: var(--ink); }
-.cp.due small { color: var(--acc-text); }
-.src { margin: 10px 0 0; font-size: 12px; color: var(--faint); }
+.goal-head span { font-size: 17px; font-weight: 600; }
+.goal-head b { font-family: var(--num); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.goal-head b small { font-family: var(--font); font-size: 14px; font-weight: 500; color: var(--muted); }
+.goal .bar { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 10px 0 8px; }
+.goal .bar span { display: block; height: 100%; background: var(--acc-text); border-radius: 4px; }
+.goal p { margin: 0; font-size: 14px; color: var(--muted); }
 /* History and detail */
 .hist .move { grid-template-columns: minmax(0, 1fr) auto; min-height: 52px; padding: 10px 0; }
 .hist .move > span:first-child { font-size: 17px; }
@@ -106,7 +116,18 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 .detail .seg { margin-bottom: 14px; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .detail .seg button { font-size: 13px; font-weight: 600; padding: 8px 6px; }
 .detail .seg button small { white-space: normal; text-align: center; font-size: 12px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 2px; border-radius: 12px; background: var(--fill); }
+.seg button { border: 0; background: transparent; border-radius: 10px; padding: 8px 4px; font-size: 15px; font-weight: 650; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; }
+.seg button small { font-size: 12px; font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .charthead { margin: 20px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+/* Settings: the two one-off switches, out of the way at the bottom */
+.settings { margin-top: 36px; display: grid; gap: 10px; font-size: 14px; color: var(--muted); }
+.settings .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.settings .seg { width: 160px; }
+.settings .seg button { font-size: 14px; padding: 7px 4px; }
+.settings label { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; min-height: 44px; }
+.settings input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--acc-text); margin: 0; }
 /* Figures: near limbs solid, far limbs pale, a gap in the background colour around near arms */
 .fig { display: block; --fig: var(--ink); }
 .fig .f-near, .fig .f-body, .fig .f-far, .fig .f-gap { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -131,325 +152,435 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 .chart .dot { fill: var(--bg); stroke: var(--acc-text); stroke-width: 2; }
 .chart .dot.last { fill: var(--acc-text); }
 .nochart { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
-.how { font-size: 15px; color: var(--muted); padding-top: 10px; }
-.how p { margin: 0 0 10px; }
-.how b { color: var(--ink); font-weight: 600; }
+.train .msg.err { color: var(--red); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
 <body>
-<div class="app">
-  <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="weight.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M9 9.5a4 4 0 0 1 6 0M12 12l1.2-2.3"/></svg>Weight</a><a href="train.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a><a href="lab.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3h5M10.5 3v6.2L5.3 18a2 2 0 0 0 1.7 3h10a2 2 0 0 0 1.7-3l-5.2-8.8V3M7.6 14.5h8.8"/></svg>Lab</a></nav>
-  <h1>Train</h1>
-  <p class="lead" id="lead">Four sessions a week. Beat last time.</p>
-  <div class="seg phase" role="group" aria-label="Phase" id="phase"></div>
-  <div class="seg days" role="group" aria-label="Session" id="days"></div>
+<div class="app train">
+  <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.6 2.6 5-5.3"/></svg>Today</a><a href="food.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="train.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a><a href="lab.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16l4-5 3.2 2.8L19 7"/></svg>Progress</a></nav>
+  <div class="top"><h1 class="title">Train</h1><span class="date" id="date"></span></div>
 
   <div id="today"></div>
   <div class="group" id="moves"></div>
-  <div class="savebar">
-    <div class="rest" id="rest" role="timer" aria-live="polite" hidden></div>
+  <div class="savebar" id="savebar">
+    <div class="rest idle" id="rest" role="timer" aria-live="polite"></div>
     <button class="save btn-primary" type="button" id="save">Save workout</button>
   </div>
   <p class="msg" id="msg" role="status"></p>
 
-  <h2><span>Benchmarks to June</span><span id="goalCount"></span></h2>
-  <div class="group" id="goals"></div>
+  <h2><span>Furthest behind</span><span id="goalWhen"></span></h2>
+  <div id="goal"></div>
 
   <h2>Recent</h2>
   <div class="group hist" id="hist"></div>
 
-  <h2>How it works</h2>
-  <div class="group how">
-    <p><b>The week:</b> four sessions, A to D, in order. Monday, Tuesday, Thursday and Friday fits a work week, but any four days work: the app always shows the next one. Walk your 10,000 steps every day.</p>
-    <p><b>Phase 1, Home (until you have a gym):</b> calisthenics and a doorway pull-up bar, the one thing to buy. Pulling is the priority: 12 strict pull-ups is the hardest goal. Until the bar arrives, Day B and D use floor pulldowns.</p>
-    <p><b>Phase 2, Gym:</b> squat, bench and deadlift for sets of 5, with pull-ups, dips and accessories. Switch to it at the top the first time you train in the new gym.</p>
-    <p><b>Every set:</b> stop with one or two good reps left. Never grind ugly reps. Rest as shown; the timer starts when you type a set.</p>
-    <p><b>Moving up, bodyweight:</b> each move has a rep range. Add a rep a set each session. When every set hits the top, the app offers the harder version.</p>
-    <p><b>Moving up, barbell:</b> when you get every rep of every set, add the weight shown next time (2.5 kg upper body, 5 kg squat and deadlift). Miss twice at the same weight and it drops you 10% to build back. That's normal on a cut.</p>
-    <p><b>Deload:</b> every sixth week in the gym, do two sets of everything at the same weights. You come back stronger.</p>
-    <p><b>Test day:</b> every four weeks, instead of a session. It checks you against the June benchmarks.</p>
-  </div>
+  <div class="settings" id="settings"></div>
 
   <footer class="foot" id="foot"></footer>
 </div>
 <script>
 (() => {
-  // ---- the program ----
-  // A move is a slot in a session with a ladder of versions, easiest first. A version can override the move's
-  // sets, rep range (lo–hi), rest, unit or kg. Versions keep their own history, so moving up starts a fresh line.
-  // unit: reps (default), s, rounds or min. kg: logged with a weight (each hand for dumbbells). each: per leg or side.
-  const MOVES = {
-    push: { sets: 4, lo: 8, hi: 15, rest: 90, versions: [
-      { id: "push-up", name: "Push-ups", cue: "Hands under shoulders, body straight, chest to a fist off the floor" },
-      { id: "feet-up-push-up", name: "Feet-up push-ups", cue: "Feet on a chair or the sofa, body straight, chest to a fist off the floor" },
-      { id: "archer-push-up", name: "Archer push-ups", each: true, lo: 5, hi: 10, cue: "Hands wide. Lower towards one hand while the other arm stays straight. Each side" }] },
-    push2: { sets: 3, lo: 8, hi: 15, rest: 90, versions: [
-      { id: "close-push-up", name: "Close push-ups", cue: "Hands under your chest, elbows tucked to your sides. Triceps" },
-      { id: "pseudo-planche-push-up", name: "Pseudo-planche push-ups", lo: 6, hi: 12, cue: "Hands by your hips, fingers turned out, lean forward over them" }] },
-    pike: { sets: 3, lo: 6, hi: 10, rest: 90, versions: [
-      { id: "pike-push-up", name: "Pike push-ups", cue: "Hips high. Lower the top of your head to just in front of your hands, then press back up. Shoulders" },
-      { id: "elevated-pike-push-up", name: "Feet-up pike push-ups", cue: "Feet on a chair, hips over your shoulders, head to the floor. The road to handstand push-ups" }] },
-    bss: { sets: 3, lo: 8, hi: 12, rest: 90, each: true, versions: [
-      { id: "bulgarian-split-squat", name: "Bulgarian split squats", cue: "Back foot on the sofa, 3 s down, back knee towards the floor, front heel down. Each leg" },
-      { id: "backpack-split-squat", name: "Backpack split squats", cue: "The same holding a loaded backpack (books or water bottles). Each leg" }] },
-    "sl-bridge": { sets: 3, lo: 10, hi: 15, rest: 60, each: true, versions: [
-      { id: "single-bridge", name: "Single-leg bridges", cue: "One foot down, the other knee pulled in, 2 s squeeze at the top. Each leg" },
-      { id: "single-hip-thrust", name: "Single-leg hip thrusts", cue: "Shoulders on the edge of the sofa, one foot down, hips up and squeeze 2 s. Each leg" }] },
-    ytw: { sets: 2, lo: 8, hi: 12, rest: 45, versions: [
-      { id: "ytw", name: "Y-T-W raises", cue: "Face down, thumbs up. Lift your arms in a Y, then a T, then a W, squeezing your shoulder blades. Reps of each letter" }] },
-    hollow: { sets: 3, lo: 20, hi: 40, rest: 45, unit: "s", versions: [
-      { id: "hollow", name: "Hollow hold", cue: "Lower back pressed into the floor, shoulders and legs just off it" },
-      { id: "hollow-rock", name: "Hollow rocks", unit: "reps", lo: 15, hi: 30, cue: "Hold the hollow shape and rock from shoulders to hips" }] },
-    "side-plank": { sets: 2, lo: 30, hi: 60, rest: 30, unit: "s", each: true, versions: [
-      { id: "side-plank", name: "Side plank", cue: "Elbow under shoulder, hips high, body straight. Each side" },
-      { id: "side-plank-raise", name: "Side plank, leg raised", lo: 20, hi: 45, cue: "In a side plank, lift your top leg and hold. Each side" }] },
-    pull: { sets: 4, lo: 3, hi: 8, rest: 150, versions: [
-      { id: "floor-pulldown", name: "Floor pulldowns (no bar yet)", sets: 3, lo: 10, hi: 15, rest: 60, cue: "Face down, arms overhead, thumbs up. Pull your elbows down to your ribs and squeeze 2 s. Switch to negatives the day your bar arrives" },
-      { id: "negative-pull-up", name: "Negative pull-ups", sets: 5, lo: 3, hi: 5, rest: 120, cue: "Jump or step up to chin over the bar, then lower for a slow 5 s to a dead hang" },
-      { id: "pull-up", name: "Pull-ups", cue: "Overhand, from a dead hang to chin over the bar. No kipping" },
-      { id: "weighted-pull-up", name: "Weighted pull-ups", kg: true, inc: 2.5, lo: 5, hi: 5, rest: 180, cue: "Added weight on a belt or a dumbbell between your feet. The same strict reps" }] },
-    chin: { sets: 3, lo: 4, hi: 10, rest: 120, versions: [
-      { id: "snow-angel", name: "Reverse snow angels (no bar yet)", lo: 10, hi: 15, rest: 45, cue: "Face down, arms by your sides, lift them off the floor and sweep them overhead and back" },
-      { id: "negative-chin-up", name: "Negative chin-ups", sets: 4, lo: 3, hi: 5, cue: "Underhand grip. Chin over the bar, then lower for 5 s" },
-      { id: "chin-up", name: "Chin-ups", cue: "Underhand, shoulder-width. Dead hang to chin over the bar" }] },
-    hang: { sets: 2, lo: 30, hi: 60, rest: 60, unit: "s", versions: [
-      { id: "dead-hang", name: "Dead hang", cue: "Hang from the bar as long as you can, shoulders active. Grip for 12 pull-ups. Skip it until the bar arrives" }] },
-    "sl-rdl": { sets: 3, lo: 8, hi: 12, rest: 60, each: true, versions: [
-      { id: "single-leg-rdl", name: "Single-leg RDLs", cue: "Soft knee, hinge at the hip until your body is level, reach for the floor, squeeze up. Each leg" },
-      { id: "backpack-single-leg-rdl", name: "Backpack single-leg RDLs", cue: "Holding a loaded backpack. Each leg" }] },
-    cossack: { sets: 3, lo: 6, hi: 10, rest: 60, each: true, versions: [
-      { id: "cossack", name: "Cossack squats", cue: "Wide stance, sit over one leg with the other straight, heels down. Each side" }] },
-    lunge: { sets: 3, lo: 10, hi: 15, rest: 60, each: true, versions: [
-      { id: "lunge", name: "Reverse lunges", cue: "Step back, back knee just off the floor. Each leg" },
-      { id: "backpack-lunge", name: "Backpack reverse lunges", cue: "With a loaded backpack. Each leg" }] },
-    legraise: { sets: 3, lo: 8, hi: 15, rest: 60, versions: [
-      { id: "lying-leg-raise", name: "Lying leg raises", cue: "Lower back pressed down, legs straight, lower slowly" },
-      { id: "hanging-knee-raise", name: "Hanging knee raises", cue: "From a dead hang, knees to chest without swinging" },
-      { id: "hanging-leg-raise", name: "Hanging leg raises", cue: "Straight legs to hip height or higher, no swing" }] },
-    plank: { sets: 2, lo: 45, hi: 90, rest: 45, unit: "s", versions: [
-      { id: "plank", name: "Plank", cue: "On elbows, squeeze glutes and thighs, body in one straight line" }] },
-    burpee: { sets: 5, lo: 8, hi: 12, rest: 30, versions: [
-      { id: "burpee", name: "Burpees", cue: "Chest to the floor, jump at the top, 30 s rest between rounds. The finisher" }] },
-    run: { sets: 1, rest: 0, versions: [
-      { id: "intervals-1", name: "Run: 1 min fast, 1 min walk", unit: "rounds", lo: 6, hi: 10, cue: "5 min brisk walk first. Fast means hard but steady: too hard to chat. Type the rounds you finish" },
-      { id: "intervals-2", name: "Run: 2 min fast, 1 min walk", unit: "rounds", lo: 5, hi: 8, cue: "5 min brisk walk first, then 2 min fast and 1 min walking. Type the rounds" },
-      { id: "tempo-run", name: "Tempo run", unit: "min", lo: 15, hi: 25, cue: "5 min easy, then comfortably hard without stopping (about 5:15–5:30 a km to start). Type the minutes" }] },
-    "deep-squat": { sets: 3, lo: 30, hi: 60, rest: 30, unit: "s", versions: [
-      { id: "deep-squat-assisted", name: "Deep squat hold, holding on", cue: "Hold a door frame, sit as low as you can with your heels down, chest up" },
-      { id: "deep-squat", name: "Deep squat hold", cue: "Flat feet, hips below knees, chest up, no support. The goal is 60 s" }] },
-    couch: { sets: 2, lo: 45, hi: 60, rest: 15, unit: "s", each: true, versions: [
-      { id: "couch-stretch", name: "Couch stretch", cue: "Back knee on a cushion against the sofa, shin up it, squeeze that glute. Undoes sitting. Each side" }] },
-    fold: { sets: 2, lo: 30, hi: 60, rest: 15, unit: "s", versions: [
-      { id: "forward-fold", name: "Forward fold", cue: "Legs straight, hang from the hips, let your head drop, sink a little lower on each breath out. For touching your toes" }] },
+  // ---- exercises ----
+  // Every exercise is a version with its own id: the key its sets are saved under, so it keeps its own history.
+  // Its fields override the slot's prescription. unit: reps (default), s, min, or time (mm:ss). kg: logged with a
+  // weight (each hand for dumbbells). inc: the smallest jump. each: per leg, side or hand.
+  // kind says how it progresses (see advise): main, sec, pct, pull, bw (the default), hold, max, run, time, mob.
+  const EX = {
+    // Pushing
+    "push-up": { name: "Push-ups", cue: "Hands under shoulders, body straight, chest to a fist off the floor" },
+    "feet-up-push-up": { name: "Feet-up push-ups", cue: "Feet on a chair or the sofa, body straight, chest to a fist off the floor" },
+    "archer-push-up": { name: "Archer push-ups", each: "side", lo: 5, hi: 10, cue: "Hands wide. Lower towards one hand while the other arm stays straight" },
+    "close-push-up": { name: "Close push-ups", cue: "Hands under your chest, elbows tucked to your sides. Triceps" },
+    "pseudo-planche-push-up": { name: "Pseudo-planche push-ups", lo: 6, hi: 12, cue: "Hands by your hips, fingers turned out, lean forward over them" },
+    "pike-push-up": { name: "Pike push-ups", cue: "Hips high. Lower the top of your head to just in front of your hands, then press back up. Shoulders" },
+    "elevated-pike-push-up": { name: "Feet-up pike push-ups", cue: "Feet on a chair, hips over your shoulders, head to the floor. The road to handstand push-ups" },
+    "max-push-ups": { name: "Push-ups, one max set", kind: "max", cue: "Last thing of the session: one set of as many strict reps as you can, chest to a fist off the floor. Your weekly benchmark for the 40" },
+    // Pulling. The bar moves have a no-bar version in the slot (see WEEK).
+    "negative-pull-up": { name: "Pull-up negatives", sets: 5, lo: 3, hi: 3, rest: 120, cue: "Jump or step up to chin over the bar, then lower for a slow 5 s to a dead hang. Under 3 strict pull-ups, this is how you get them" },
+    "pull-up": { name: "Pull-ups", kind: "pull", cue: "Overhand, from a dead hang to chin over the bar. No kipping" },
+    "weighted-pull-up": { name: "Weighted pull-ups", kg: true, inc: 2.5, kind: "sec", cue: "Added weight on a belt or a dumbbell between your feet. The same strict reps" },
+    "negative-chin-up": { name: "Chin-up negatives", lo: 3, hi: 5, cue: "Underhand grip. Chin over the bar, then lower for 5 s" },
+    "chin-up": { name: "Chin-ups", kind: "pull", cue: "Underhand, shoulder-width. Dead hang to chin over the bar" },
+    "dead-hang": { name: "Dead hang", unit: "s", kind: "max", cue: "Hang from the bar as long as you can, shoulders active. Grip for 12 pull-ups" },
+    "backpack-hold": { name: "Backpack grip hold", unit: "s", kind: "max", each: "hand", cue: "No bar yet: hold the loaded backpack by its top handle at your side as long as you can. Grip for pull-ups" },
+    "backpack-row": { name: "Backpack bent-over rows", cue: "Hinge to about 45°, back flat, pull the loaded backpack (10–15 kg of books or water bottles) to your belly and squeeze 1 s" },
+    "one-arm-backpack-row": { name: "One-arm backpack rows", each: "side", cue: "Free hand and knee on the bed or a chair, back flat, row the backpack to your hip" },
+    "towel-door-row": { name: "Towel door rows", cue: "No bar yet: open a solid door, loop a towel round both handles, feet either side of the door edge. Lean back on straight arms and row your chest to the door. Feet closer to the door makes it harder" },
+    // Legs
+    "bulgarian-split-squat": { name: "Bulgarian split squats", each: "leg", cue: "Back foot on the sofa, 3 s down, back knee towards the floor, front heel down" },
+    "backpack-split-squat": { name: "Backpack Bulgarian split squats", each: "leg", cue: "Back foot on the sofa, loaded backpack on. 3 s down, back knee towards the floor, front heel down" },
+    "single-leg-rdl": { name: "Single-leg RDLs", each: "leg", cue: "Soft knee, hinge at the hip until your body is level, reach for the floor, squeeze up" },
+    "backpack-single-leg-rdl": { name: "Backpack single-leg RDLs", each: "leg", cue: "Holding the loaded backpack. Soft knee, hinge until your body is level, squeeze up" },
+    "single-bridge": { name: "Single-leg bridges", each: "leg", cue: "One foot down, the other knee pulled in, 2 s squeeze at the top" },
+    "single-hip-thrust": { name: "Single-leg hip thrusts", each: "leg", cue: "Shoulders on the edge of the sofa, one foot down, hips up and squeeze 2 s" },
+    "paused-goblet-squat": { name: "Paused backpack goblet squats", cue: "Hug the loaded backpack to your chest, sit between your heels, pause 2 s at the bottom, stand" },
+    "lunge": { name: "Reverse lunges", each: "leg", cue: "Step back, back knee just off the floor" },
+    "backpack-lunge": { name: "Backpack reverse lunges", each: "leg", cue: "With the loaded backpack on. Step back, back knee just off the floor" },
+    "slider-leg-curl": { name: "Sock-slider leg curls", cue: "On your back, heels on socks on a hard floor (or a towel). Hips up, curl your heels to your bum, slide back out without dropping your hips" },
+    "single-slider-leg-curl": { name: "Single-leg slider curls", each: "leg", lo: 6, hi: 10, cue: "The same on one leg, the other in the air" },
+    // Core
+    "hollow": { name: "Hollow hold", unit: "s", kind: "hold", cue: "Lower back pressed into the floor, shoulders and legs just off it" },
+    "hollow-rock": { name: "Hollow rocks", lo: 15, hi: 30, cue: "Hold the hollow shape and rock from shoulders to hips" },
+    "lying-leg-raise": { name: "Lying leg raises", cue: "Lower back pressed down, legs straight, lower slowly" },
+    "hanging-knee-raise": { name: "Hanging knee raises", cue: "From a dead hang, knees to chest without swinging" },
+    "hanging-leg-raise": { name: "Hanging leg raises", cue: "Straight legs to hip height or higher, no swing" },
+    "ab-wheel": { name: "Ab wheel rollouts", cue: "From your knees, roll out until your hips are about to sag, pull back with your abs, not your hips" },
+    // Runs and mobility
+    "run-walk": { name: "Zone 2 run-walk", unit: "min", kind: "run", cue: "Easy enough to talk in full sentences the whole way. Walk whenever you can't. Type the minutes" },
+    "easy-run": { name: "Easy run", unit: "min", kind: "run", cue: "Conversational pace, nose-breathing if you can. Add 5 minutes a week up to 45. Type the minutes" },
+    "parkrun": { name: "parkrun, 5 km", unit: "time", kind: "time", cue: "Saturday 9:00, free and timed. Type your time as mm:ss" },
+    "deep-squat-assisted": { name: "Deep squat hold, holding on", unit: "s", kind: "hold", cue: "Hold a door frame, sit as low as you can with your heels down, chest up" },
+    "deep-squat": { name: "Deep squat hold", unit: "s", kind: "hold", cue: "Flat feet, hips below knees, chest up, no support. The goal is 60 s" },
+    "couch-stretch": { name: "Couch stretch", unit: "s", kind: "mob", each: "side", cue: "Back knee on a cushion against the sofa, shin up it, squeeze that glute. Undoes sitting" },
     // Gym
-    squat: { kg: true, sets: 4, lo: 5, hi: 5, rest: 180, inc: 5, versions: [
-      { id: "back-squat", name: "Back squat", cue: "Bar on your upper back, brace, hips below knees, drive up. Start light: a weight you could do 8 times" }] },
-    rdl: { kg: true, sets: 3, lo: 8, hi: 10, rest: 120, inc: 5, versions: [
-      { id: "rdl", name: "Romanian deadlift", cue: "Soft knees, hips back, bar close to your legs, down to mid-shin, squeeze up" }] },
-    "db-split": { kg: true, sets: 3, lo: 8, hi: 12, rest: 90, inc: 2, each: true, versions: [
-      { id: "db-split-squat", name: "Dumbbell split squats", cue: "Bulgarian split squats holding dumbbells. kg is each hand. Each leg" }] },
-    bench: { kg: true, sets: 4, lo: 5, hi: 5, rest: 180, inc: 2.5, versions: [
-      { id: "bench", name: "Bench press", cue: "Shoulder blades pinched, feet down, bar to your lower chest, press. Set the safety arms" }] },
-    ohp: { kg: true, sets: 3, lo: 6, hi: 8, rest: 120, inc: 2.5, versions: [
-      { id: "ohp", name: "Overhead press", cue: "Standing, glutes tight, bar from collarbone to overhead, head through at the top" }] },
-    row: { kg: true, sets: 3, lo: 8, hi: 12, rest: 90, inc: 5, versions: [
-      { id: "cable-row", name: "Seated cable row", cue: "Chest up, pull to your belly, squeeze your shoulder blades together" }] },
-    facepull: { kg: true, sets: 2, lo: 12, hi: 15, rest: 60, inc: 2.5, versions: [
-      { id: "face-pull", name: "Face pulls", cue: "Rope at face height, pull to your ears, thumbs back. Keeps shoulders healthy" }] },
-    maxpush: { sets: 1, lo: 20, hi: 40, rest: 0, versions: [
-      { id: "max-push-ups", name: "Push-ups, one max set", cue: "Last thing of the day: one set of as many strict reps as you can. The 40 goal" }] },
-    deadlift: { kg: true, sets: 3, lo: 5, hi: 5, rest: 180, inc: 5, versions: [
-      { id: "deadlift", name: "Deadlift", cue: "Bar over mid-foot, flat back, push the floor away, lock out with your glutes" }] },
-    incline: { kg: true, sets: 3, lo: 8, hi: 12, rest: 120, inc: 2, versions: [
-      { id: "incline-db-press", name: "Incline dumbbell press", cue: "Bench at 30°, kg is each hand. Upper chest" }] },
-    dips: { sets: 3, lo: 6, hi: 12, rest: 90, versions: [
-      { id: "dip", name: "Dips", cue: "Parallel bars, lean forward a little, shoulders below elbows, press up" },
-      { id: "weighted-dip", name: "Weighted dips", kg: true, inc: 2.5, lo: 6, hi: 8, rest: 120, cue: "Belt or a dumbbell between your feet" }] },
-    lateral: { kg: true, sets: 3, lo: 12, hi: 20, rest: 60, inc: 1, versions: [
-      { id: "lateral-raise", name: "Lateral raises", cue: "kg is each hand. Lead with the elbows up to shoulder height. Wider shoulders" }] },
+    "back-squat": { name: "Back squat", kg: true, inc: 5, kind: "main", cue: "Bar on your upper back, brace, hips below knees, drive up" },
+    "rdl": { name: "Romanian deadlift", kg: true, inc: 5, kind: "sec", cue: "Soft knees, hips back, bar close to your legs, down to mid-shin, squeeze up" },
+    "db-split-squat": { name: "Dumbbell Bulgarian split squats", kg: true, inc: 2, kind: "sec", each: "leg", cue: "Back foot on the bench, a dumbbell in each hand (kg is each hand)" },
+    "bench": { name: "Bench press", kg: true, inc: 2.5, kind: "main", cue: "Shoulder blades pinched, feet down, bar to your lower chest, press. Set the safety arms" },
+    "ohp": { name: "Standing overhead press", kg: true, inc: 2.5, kind: "main", cue: "Glutes tight, bar from collarbone to overhead, head through at the top" },
+    "cable-row": { name: "Seated cable row", kg: true, inc: 2.5, kind: "sec", cue: "Chest up, pull to your belly, squeeze your shoulder blades together" },
+    "lateral-raise": { name: "Lateral raises", kg: true, inc: 1, kind: "sec", cue: "kg is each hand. Lead with the elbows up to shoulder height. Wider shoulders" },
+    "deadlift": { name: "Deadlift", kg: true, inc: 5, kind: "main", cue: "Bar over mid-foot, flat back, push the floor away, lock out with your glutes" },
+    "paused-squat": { name: "Paused squat", kg: true, kind: "pct", of: "back-squat", f: 0.8, cue: "About 80% of Monday's squat. 2 s still at the bottom, then drive up. Easy: 3 reps left" },
+    "leg-curl": { name: "Leg curl", kg: true, inc: 2.5, kind: "sec", cue: "Machine, slow on the way down" },
+    "paused-bench": { name: "Paused bench", kg: true, kind: "pct", of: "bench", f: 0.87, cue: "About 87% of Tuesday's bench. Bar still on your chest for 1 s, then press" },
+    "one-arm-db-row": { name: "One-arm dumbbell row", kg: true, inc: 2, kind: "sec", each: "side", cue: "Hand and knee on the bench, back flat, row to your hip" },
+    "dip": { name: "Dips", cue: "Parallel bars, lean forward a little, shoulders below elbows, press up" },
+    "weighted-dip": { name: "Weighted dips", kg: true, inc: 2.5, kind: "sec", lo: 6, hi: 8, rest: 120, cue: "Belt or a dumbbell between your feet" },
   };
-  for (const [id, m] of Object.entries(MOVES)) { m.id = id; m.versions.forEach((v, i) => { v.idx = i; v.move = m; }); }
-  const VERSION = Object.fromEntries(Object.values(MOVES).flatMap(m => m.versions.map(v => [v.id, v])));
-  // A version's settings: the move's, then its own.
-  const cfgOf = v => { const { versions, id, ...m } = v.move; return { unit: "reps", sets: 3, rest: 60, ...m, ...v }; };
+  for (const [id, x] of Object.entries(EX)) x.id = id;
 
   const WARM = {
-    push: ["2 min jumping jacks or brisk marching", "5 world's greatest stretches each side", "10 slow bodyweight squats", "10 scapula push-ups", "2 × 20 s deep squat hold"],
-    pull: ["2 min jumping jacks", "10 arm circles each way", "10 scapula pull-ups on the bar: arms straight, pull your shoulders down", "10 hip hinges, hands on hips", "5 world's greatest stretches each side"],
-    run: ["5 min brisk walk", "10 leg swings each way, each leg", "10 walking lunges", "20 s easy jog building to your fast pace"],
+    upper: ["2 min jumping jacks or brisk marching", "10 arm circles each way", "10 scapula push-ups", "5 world's greatest stretches each side", "First move: one easy set at half your reps"],
+    legs: ["2 min jumping jacks or brisk marching", "5 world's greatest stretches each side", "10 slow bodyweight squats", "10 hip hinges, hands on hips", "2 × 20 s deep squat hold"],
+    run: ["5 min brisk walk", "10 leg swings each way, each leg", "10 walking lunges"],
     gym: ["5 min on the bike or an incline walk", "5 world's greatest stretches each side", "The first lift: empty bar × 10, then three jumps to your working weight (5, 3 and 1 reps)"],
   };
-  const PLAN = {
-    home: { name: "Home", long: "Phase 1, Home", sessions: [
-      { id: "home-a", key: "A", name: "Push & legs", mins: 45, warm: WARM.push, moves: ["push", "bss", "pike", "sl-bridge", "ytw", "hollow", "side-plank"] },
-      { id: "home-b", key: "B", name: "Pull & hinge", mins: 45, warm: WARM.pull, moves: ["pull", "hang", "sl-rdl", "cossack", "legraise"] },
-      { id: "home-c", key: "C", name: "Run & mobility", mins: 35, warm: WARM.run, moves: ["run", "deep-squat", "couch", "fold"] },
-      { id: "home-d", key: "D", name: "Full body", mins: 45, warm: WARM.push, moves: ["chin", "push2", "lunge", "plank", "burpee"] }] },
-    gym: { name: "Gym", long: "Phase 2, Gym", sessions: [
-      { id: "gym-a", key: "A", name: "Squat", mins: 60, warm: WARM.gym, moves: ["squat", "rdl", "db-split", "legraise"] },
-      { id: "gym-b", key: "B", name: "Bench & pull", mins: 60, warm: WARM.gym, moves: ["bench", "pull", "ohp", "row", "facepull", "maxpush"] },
-      { id: "gym-c", key: "C", name: "Run & mobility", mins: 35, warm: WARM.run, moves: ["run", "deep-squat", "couch", "fold"] },
-      { id: "gym-d", key: "D", name: "Deadlift & upper", mins: 60, warm: WARM.gym, moves: ["deadlift", "incline", "chin", "dips", "lateral", "hollow"] }] },
+
+  // ---- the fixed week ----
+  // Keyed by Date.getDay() (0 = Sunday). A slot: ladder (version ids, easiest first, `start` = the level a new
+  // user begins on), its sets × lo–hi reps, rir (reps left in the tank), rest (s). `bar`: the version to use in
+  // Phase 1 when there's no pull-up bar. `key` names the ladder, so the level you pick carries across days.
+  const P1 = { rir: "1–2", rest: 90 };   // Phase 1: every set 1–2 reps short of failure, 90–120 s rest
+  const WEEK = {
+    home: {
+      1: { id: "home-mon", name: "Upper 1", mins: 45, warm: WARM.upper, moves: [
+        { key: "pull", ladder: ["negative-pull-up", "pull-up", "weighted-pull-up"], sets: 4, lo: 3, hi: 8, ...P1, rest: 120, bar: { id: "backpack-row", sets: 4, lo: 10, hi: 15 } },
+        { key: "push", ladder: ["push-up", "feet-up-push-up", "archer-push-up"], sets: 4, lo: 8, hi: 15, ...P1 },
+        { key: "row1", ladder: ["one-arm-backpack-row"], sets: 3, lo: 10, hi: 15, ...P1 },
+        { key: "pike", ladder: ["pike-push-up", "elevated-pike-push-up"], sets: 3, lo: 6, hi: 10, ...P1 },
+        { key: "hang", ladder: ["dead-hang"], sets: 2, rest: 60, bar: { id: "backpack-hold" } }] },
+      2: { id: "home-tue", name: "Legs 1", mins: 40, warm: WARM.legs, moves: [
+        { key: "bss", ladder: ["bulgarian-split-squat", "backpack-split-squat"], start: 1, sets: 4, lo: 8, hi: 12, ...P1 },
+        { key: "sl-rdl", ladder: ["single-leg-rdl", "backpack-single-leg-rdl"], start: 1, sets: 3, lo: 8, hi: 12, ...P1 },
+        { key: "sl-bridge", ladder: ["single-bridge", "single-hip-thrust"], start: 1, sets: 3, lo: 10, hi: 15, ...P1, rest: 60 },
+        { key: "hollow", ladder: ["hollow", "hollow-rock"], sets: 3, lo: 20, hi: 40, rest: 45 }] },
+      3: { id: "home-wed", name: "Zone 2 + mobility", mins: 45, run: true, warm: WARM.run, moves: [
+        { key: "run", ladder: ["run-walk"], sets: 1, lo: 25, hi: 35, rest: 0 },
+        { key: "deep-squat", ladder: ["deep-squat-assisted", "deep-squat"], sets: 3, lo: 30, hi: 60, rest: 30 },
+        { key: "couch", ladder: ["couch-stretch"], sets: 2, lo: 45, hi: 45, rest: 15 }] },
+      4: { id: "home-thu", name: "Upper 2", mins: 45, warm: WARM.upper, moves: [
+        { key: "chin", ladder: ["negative-chin-up", "chin-up"], sets: 4, lo: 3, hi: 8, ...P1, rest: 120, bar: { id: "towel-door-row", sets: 4, lo: 10, hi: 15 } },
+        { key: "push-fu", ladder: ["feet-up-push-up", "archer-push-up"], sets: 3, lo: 8, hi: 12, ...P1 },
+        { key: "row2", ladder: ["backpack-row"], sets: 3, lo: 10, hi: 15, ...P1 },
+        { key: "push2", ladder: ["close-push-up", "pseudo-planche-push-up"], sets: 3, lo: 8, hi: 15, ...P1 },
+        { key: "hang", ladder: ["dead-hang"], sets: 2, rest: 60, bar: { id: "backpack-hold" } }] },
+      5: { id: "home-fri", name: "Legs 2", mins: 40, warm: WARM.legs, moves: [
+        { key: "goblet", ladder: ["paused-goblet-squat"], sets: 3, lo: 15, hi: 20, ...P1 },
+        { key: "lunge", ladder: ["lunge", "backpack-lunge"], start: 1, sets: 3, lo: 10, hi: 15, ...P1 },
+        { key: "curl", ladder: ["slider-leg-curl", "single-slider-leg-curl"], sets: 3, lo: 8, hi: 12, ...P1 },
+        { key: "legraise", ladder: ["lying-leg-raise", "hanging-knee-raise", "hanging-leg-raise"], sets: 3, lo: 8, hi: 15, ...P1, rest: 60 },
+        { key: "maxpush", ladder: ["max-push-ups"], sets: 1, rest: 0 }] },
+      6: { id: "home-sat", name: "parkrun", mins: 45, run: true, warm: WARM.run, moves: [
+        { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "Steady run-walk: walk when you need to and still finish" }] },
+    },
+    gym: {
+      1: { id: "gym-mon", name: "Squat", mins: 60, warm: WARM.gym, moves: [
+        { key: "squat", ladder: ["back-squat"], sets: 3, lo: 4, hi: 6, rir: "1–2", rest: 180 },
+        { key: "rdl", ladder: ["rdl"], sets: 3, lo: 6, hi: 10, rir: "2", rest: 120 },
+        { key: "db-split", ladder: ["db-split-squat"], sets: 2, lo: 8, hi: 12, rir: "1–2", rest: 90 },
+        { key: "hlr", ladder: ["hanging-knee-raise", "hanging-leg-raise"], start: 1, sets: 3, lo: 8, hi: 15, rest: 60 }] },
+      2: { id: "gym-tue", name: "Bench", mins: 60, warm: WARM.gym, moves: [
+        { key: "bench", ladder: ["bench"], sets: 3, lo: 4, hi: 6, rir: "1–2", rest: 180 },
+        { key: "pull", ladder: ["negative-pull-up", "pull-up", "weighted-pull-up"], sets: 4, lo: 3, hi: 8, rir: "1", rest: 150 },
+        { key: "ohp", ladder: ["ohp"], sets: 3, lo: 6, hi: 10, rir: "2", rest: 120 },
+        { key: "row", ladder: ["cable-row"], sets: 3, lo: 8, hi: 12, rir: "1", rest: 90 },
+        { key: "lateral", ladder: ["lateral-raise"], sets: 3, lo: 12, hi: 20, rir: "0–1", rest: 60 }] },
+      3: { id: "gym-wed", name: "Easy run", mins: 45, run: true, warm: WARM.run, moves: [
+        { key: "run", ladder: ["easy-run"], sets: 1, lo: 30, hi: 45, rest: 0 }] },
+      4: { id: "gym-thu", name: "Deadlift", mins: 60, warm: WARM.gym, moves: [
+        { key: "deadlift", ladder: ["deadlift"], sets: 3, lo: 4, hi: 6, rir: "1–2", rest: 180 },
+        { key: "paused-squat", ladder: ["paused-squat"], sets: 3, lo: 5, hi: 5, rir: "3", rest: 150 },
+        { key: "leg-curl", ladder: ["leg-curl"], sets: 3, lo: 10, hi: 15, rir: "1", rest: 60 },
+        { key: "ab-wheel", ladder: ["ab-wheel"], sets: 3, lo: 8, hi: 12, rest: 60 }] },
+      5: { id: "gym-fri", name: "Pull", mins: 60, warm: WARM.gym, moves: [
+        { key: "pull", ladder: ["negative-pull-up", "pull-up", "weighted-pull-up"], sets: 5, lo: 3, hi: 8, rir: "2", rest: 150 },
+        { key: "paused-bench", ladder: ["paused-bench"], sets: 3, lo: 6, hi: 8, rir: "2", rest: 150 },
+        { key: "db-row", ladder: ["one-arm-db-row"], sets: 3, lo: 8, hi: 12, rir: "1–2", rest: 90 },
+        { key: "dips", ladder: ["dip", "weighted-dip"], sets: 3, lo: 6, hi: 12, rir: "1–2", rest: 90 },
+        { key: "maxpush", ladder: ["max-push-ups"], sets: 1, rest: 0 }] },
+      6: { id: "gym-sat", name: "parkrun", mins: 45, run: true, warm: WARM.run, moves: [
+        { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "At tempo: comfortably hard, not all-out (all-out only in checkpoint weeks)" }] },
+    },
   };
-  const SESSION = Object.fromEntries(Object.entries(PLAN).flatMap(([p, P]) => P.sessions.map(s => [s.id, { ...s, phase: p }])));
+  const PHASES = { home: "Home", gym: "Gym" };
+  const STRENGTH_DAYS = [1, 2, 4, 5];
+  const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const SESSION = {};   // id -> { ...session, phase, dow }
+  for (const [p, wk] of Object.entries(WEEK)) for (const [d, s] of Object.entries(wk)) SESSION[s.id] = Object.assign(s, { phase: p, dow: Number(d) });
+  // Rows from the old floating A–D plan and test day stay readable as history.
+  const LEGACY = { "home-a": "Day A · Push & legs", "home-b": "Day B · Pull & hinge", "home-c": "Day C · Run & mobility", "home-d": "Day D · Full body",
+    "gym-a": "Day A · Squat", "gym-b": "Day B · Bench & pull", "gym-c": "Day C · Run & mobility", "gym-d": "Day D · Deadlift & upper", test: "Test day", max: "Old three-day plan" };
+  // Version ids that only exist in old rows, for the history and benchmarks.
+  const OLD_UNITS = { "test-5k": "time", "test-hang": "s", "test-deep-squat": "s", "test-toe": "cm", "side-plank": "s", "side-plank-raise": "s", plank: "s", "intervals-1": "rounds", "intervals-2": "rounds", "tempo-run": "min", "forward-fold": "s" };
 
-  // Test day, every four weeks. cm can be zero or below (past your toes); time is typed as mm:ss.
-  const TESTS = [
-    { id: "test-push-up", name: "Push-ups, one max set", unit: "reps", note: "Strict, chest to a fist off the floor" },
-    { id: "test-pull-up", name: "Pull-ups, one max set", unit: "reps", note: "Dead hang to chin over. 0 is fine for now" },
-    { id: "test-hang", name: "Dead hang", unit: "s", note: "As long as you can hold" },
-    { id: "test-deep-squat", name: "Deep squat hold, flat feet", unit: "s", note: "Hips below knees, no support" },
-    { id: "test-toe", name: "Toe touch", unit: "cm", note: "cm from fingertips to the floor, legs straight. 0 is touching" },
-    { id: "test-5k", name: "5 km", unit: "time", note: "mm:ss. Run-walk is fine to start" },
-  ];
-  const TEST = Object.fromEntries(TESTS.map(t => [t.id, t]));
-
-  // Benchmarks: checkpoints for early February, early April and early June 2027, towards the six-month goals.
-  // reps: best single set of any of `ids`. lift: heaviest kg with 5+ reps. time: lowest. cm: latest, lower is better.
+  // Checkpoints: the last day of a normal training week. That week's sessions carry a note: one top set at RIR 0.
   const CHECKS = ["2027-02-07", "2027-04-04", "2027-06-06"];
+  const CHECK_LABEL = ["7 Feb", "4 Apr", "6 Jun"];
+  // Deloads: gym weeks 6, 12, 17 and 21, counted from the week of the first Gym-phase session. 12 and 21 end on
+  // the April and June checkpoints if the gym starts the week of 11 Jan.
+  const DELOADS = [6, 12, 17, 21];
+
+  // Benchmarks. Only the one furthest behind its next checkpoint is shown.
   const GOALS = [
-    { name: "Pull-ups", kind: "reps", ids: ["pull-up", "test-pull-up"], cps: [3, 7, 12] },
-    { name: "Push-ups, unbroken", kind: "reps", ids: ["push-up", "max-push-ups", "test-push-up"], cps: [25, 33, 40] },
-    { name: "Bench press", kind: "lift", ids: ["bench"], cps: [55, 65, 80], unit: "kg × 5" },
-    { name: "Squat", kind: "lift", ids: ["back-squat"], cps: [60, 80, 110], unit: "kg × 5" },
-    { name: "Deadlift", kind: "lift", ids: ["deadlift"], cps: [80, 110, 140], unit: "kg × 5" },
-    { name: "5 km run", kind: "time", ids: ["test-5k"], cps: [1800, 1620, 1499] },
-    { name: "Deep squat hold", kind: "reps", ids: ["deep-squat", "test-deep-squat"], cps: [20, 40, 60], unit: "s" },
-    { name: "Toe touch", kind: "cm", ids: ["test-toe"], cps: [10, 5, 0], unit: "cm to go" },
+    { name: "Pull-ups", kind: "reps", ids: ["pull-up", "weighted-pull-up", "test-pull-up"], cps: [3, 8, 12], unit: "strict reps" },
+    { name: "Push-ups", kind: "reps", ids: ["push-up", "max-push-ups", "test-push-up"], cps: [25, 33, 40], unit: "in one set" },
+    { name: "Bench press", kind: "lift", ids: ["bench"], cps: [55, 65, 80], gym: true },
+    { name: "Squat", kind: "lift", ids: ["back-squat"], cps: [60, 80, 110], gym: true },
+    { name: "Deadlift", kind: "lift", ids: ["deadlift"], cps: [80, 110, 140], gym: true },
+    { name: "5 km", kind: "time", ids: ["parkrun", "test-5k"], cps: [1800, 1620, 1499] },
   ];
 
-  const ROW_LOCAL = "train:v2";   // signed out: rows as saved online, { id, date, session, entries }
-  const OLD_LOCAL = "train:v1";
-  const PICK = "train:version";   // move id -> the version you chose
-  const PHASE_KEY = "train:phase";
+  const ROW_LOCAL = "train:v2";   // signed out: rows as saved online, { id, date, session, entries, saved_at }
+  const OLD_LOCAL = "train:v1";   // the three-day plan before that
+  const PICK = "train:version";   // ladder key -> the version you chose
+  const PHASE_KEY = "train:phase", SINCE_KEY = "train:phase-since", BAR_KEY = "train:bar";
   const SUPABASE_URL = "https://ruyopifsnvlkmzqbxnsi.supabase.co";
   const SUPABASE_KEY = "sb_publishable_rln4Pp0UOjU9OeCU2NRcYQ_DWooeqc7";   // public by design: the row rules, not this key, protect the data. gitleaks:allow
 
   const $ = id => document.getElementById(id);
   const z = n => String(n).padStart(2, "0");
   const todayStr = (d = new Date()) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
-  const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  // Noon, so day arithmetic is safe across the clock changes.
+  const toDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); };
+  const shift = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return todayStr(d); };
   const daysBetween = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5);
-  const pretty = s => { const t = todayStr(), y = todayStr(new Date(Date.now() - 864e5)); return s === t ? "Today" : s === y ? "Yesterday" : toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
+  const dow = s => toDate(s).getDay();
+  const mondayOf = s => shift(s, -((dow(s) + 6) % 7));
+  const pretty = s => { const t = todayStr(); return s === t ? "Today" : s === shift(t, -1) ? "Yesterday" : toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
   const short = s => toDate(s).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const longDate = s => toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const mmss = x => `${Math.floor(x / 60)}:${z(Math.round(x % 60))}`;
   const show = (unit, x) => x == null ? "–" : unit === "s" ? (x >= 60 ? mmss(x) : `${x} s`) : unit === "time" ? mmss(x) : unit === "min" ? `${x} min` : unit === "cm" ? `${x} cm` : String(x);
-  const unitWord = (c) => c.unit === "s" ? " s" : c.unit === "rounds" ? " rounds" : c.unit === "min" ? " min" : "";
-  const kgStr = x => `${Number.isInteger(x) ? x : x.toFixed(1).replace(/\.0$/, "")} kg`;
+  const unitWord = c => c.unit === "s" ? " s" : c.unit === "min" ? " min" : "";
+  const kgStr = x => `${Number.isInteger(x) ? x : x.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")} kg`;
+  const restStr = s => s >= 120 ? `${s % 60 ? (s / 60).toFixed(1) : s / 60} min` : `${s} s`;
   const sum = a => a.reduce((s, x) => s + x, 0);
+  const roundTo = (x, step) => Math.round(x / step) * step;
   function el(tag, attrs = {}, ...kids) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) { if (v == null || v === false) continue; if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); }
     for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
     return n;
   }
+  const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? d; } catch { return d; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const readKey = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const writeKey = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
   const must = ({ data, error }) => { if (error) throw error; return data; };
   let user = null;
-  let rows = [];        // { date, session, sets: { id: [{ n, kg }] } }, oldest first
-  const draft = {};     // typed but not saved, kept while you switch days: "session|id|set" -> text
-  const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? d; } catch { return d; } };
-  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  let rows = [];        // { id, date, session, sets: { versionId: [{ n, kg, rir }] } }, oldest first
+  const draft = {};     // typed but not saved: "session|version|set" -> text
   let picks = readJSON(PICK, {}) || {};
+  let hasBar = readKey(BAR_KEY) === "1";
 
-  // ---- load and save ----
-  // A saved set is { reps } or { secs } (or { cm } on test day), plus kg for weighted moves.
+  // ---- a slot's prescription ----
+  // The slot's numbers, then the version's own (a level can change sets or reps), then the no-bar override.
+  const isAlt = (slot, id) => slot.bar?.id === id;
+  function cfgOf(slot, id) {
+    const x = EX[id] || { id, name: id, unit: OLD_UNITS[id] || "reps" };
+    const { ladder, bar, key, start, tip, ...s } = slot;
+    const c = { unit: "reps", sets: 3, rest: 90, kind: x.kg ? "sec" : "bw", ...s, ...x, ...(isAlt(slot, id) ? bar : {}), id };
+    if (c.unit === "s" && c.kind === "bw") c.kind = "hold";
+    if (tip) c.cue = `${tip}. ${x.cue}`;
+    return c;
+  }
+  const eachWord = c => c.each ? ` each ${c.each}` : "";
+  const rangeStr = c => c.kind === "max" ? "max" : c.kind === "time" ? "5 km" : c.lo == null ? "" : c.lo === c.hi ? `${c.hi}` : `${c.lo}–${c.hi}`;
+  const presc = (c, nSets = c.sets) => c.kind === "time" ? "5 km" : c.kind === "run" ? `${rangeStr(c)} min` : `${nSets} × ${rangeStr(c)}${c.kind === "max" ? "" : unitWord(c)}${eachWord(c)}`;
+
+  // ---- load, migrate and save ----
+  // A saved set is { reps } or { secs } (or { cm } from old test days), plus kg for weighted moves and rir
+  // (reps left) on the last set of a main lift when you marked it.
   const parseSets = list => (Array.isArray(list) ? list : []).map(r => {
     const n = Number(r?.reps ?? r?.secs ?? r?.cm);
-    return { n, kg: r?.kg != null ? Number(r.kg) : null, cm: r?.cm != null };
+    return { n, kg: r?.kg != null ? Number(r.kg) : null, rir: r?.rir != null ? Number(r.rir) : null, cm: r?.cm != null };
   }).filter(s => Number.isFinite(s.n) && (s.cm || s.n > 0));
-  const fromRow = r => ({ date: r.date, session: r.session,
+  const fromRow = r => ({ id: r.id || `${r.date}_${r.session}`, date: r.date, session: r.session,
     sets: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, parseSets(v)]).filter(([, s]) => s.length)) });
-  // Older local saves from the three-day plan: { date, sets: { id: [n] } } or { date, vals: { id: n } }.
-  const fromOldLocal = s => ({ date: s.date, session: "max", sets: Object.fromEntries(Object.entries(s.sets || Object.fromEntries(Object.entries(s.vals || {}).map(([k, v]) => [k === "push" ? "push-up" : k, [v]])))
-    .map(([k, a]) => [k, (Array.isArray(a) ? a : [a]).filter(n => n > 0).map(n => ({ n, kg: null }))]).filter(([, a]) => a.length)) });
-  let localRows = [];
-  async function load() {
-    if (user) {
-      const data = must(await sb.from("workouts").select("date,session,entries").order("date"));
-      rows = data.map(fromRow);
-    } else {
-      localRows = readJSON(ROW_LOCAL, []);
-      if (!Array.isArray(localRows)) localRows = [];
-      const old = readJSON(OLD_LOCAL, []);
-      rows = [...(Array.isArray(old) ? old.map(fromOldLocal) : []), ...localRows.map(fromRow)];
+  // Older local saves from the three-day plan: { date, sets: { id: [n] } } or { date, vals: { id: n } }, as rows.
+  const oldToRow = s => ({ id: `${s.date}_max`, date: s.date, session: "max", saved_at: 0, entries: Object.fromEntries(Object.entries(s.sets || Object.fromEntries(Object.entries(s.vals || {}).map(([k, v]) => [k === "push" ? "push-up" : k, [v]])))
+    .map(([k, a]) => [k, (Array.isArray(a) ? a : [a]).filter(n => n > 0).map(n => ({ reps: n }))]).filter(([, a]) => a.length)) });
+  function localRows() {
+    const v2 = readJSON(ROW_LOCAL, []), v1 = readJSON(OLD_LOCAL, []);
+    return [...(Array.isArray(v1) ? v1.filter(s => s && s.date).map(oldToRow) : []), ...(Array.isArray(v2) ? v2.filter(r => r && r.date && r.session) : [])]
+      .map(r => ({ ...r, id: r.id || `${r.date}_${r.session}` }));
+  }
+  // Signed in: rows saved on this phone while signed out go online. A row whose id is already online is merged
+  // move by move: moves only on this phone are added, the online sets win where both have the move.
+  // What was moved is kept in a timestamped backup key, so nothing is lost if this goes wrong.
+  async function migrateLocal() {
+    const local = localRows();
+    if (!local.length) return 0;
+    const online = new Map();
+    for (let i = 0; i < local.length; i += 100) {
+      for (const r of must(await sb.from("workouts").select("id,date,session,entries,saved_at").in("id", local.slice(i, i + 100).map(r => r.id)))) online.set(r.id, r);
     }
+    const up = [];
+    for (const r of local) {
+      const o = online.get(r.id);
+      if (!o) { up.push({ user_id: user.id, id: r.id, date: r.date, session: r.session, entries: r.entries || {}, saved_at: r.saved_at || Date.now() }); continue; }
+      const extra = Object.keys(r.entries || {}).filter(k => !(k in (o.entries || {})));
+      if (extra.length) up.push({ user_id: user.id, id: o.id, date: o.date, session: o.session, entries: { ...r.entries, ...o.entries }, saved_at: Math.max(o.saved_at || 0, r.saved_at || 0) });
+    }
+    if (up.length) must(await sb.from("workouts").upsert(up, { onConflict: "user_id,id" }));
+    writeJSON(`train:moved-online:${Date.now()}`, { v2: readJSON(ROW_LOCAL, []), v1: readJSON(OLD_LOCAL, []) });
+    try { localStorage.removeItem(ROW_LOCAL); localStorage.removeItem(OLD_LOCAL); } catch {}
+    return up.length;
+  }
+  async function load() {
+    const local = localRows().map(fromRow);
+    if (user) {
+      const online = must(await sb.from("workouts").select("id,date,session,entries").order("date")).map(fromRow);
+      // Anything still only on this phone (a failed move) shows too; online wins on the same id.
+      const ids = new Set(online.map(r => r.id));
+      rows = [...online, ...local.filter(r => !ids.has(r.id))];
+    } else rows = local;
     rows.sort((a, b) => a.date.localeCompare(b.date));
   }
+  const unitOf = id => EX[id]?.unit || OLD_UNITS[id] || "reps";
   const toEntries = sets => Object.fromEntries(Object.entries(sets).map(([id, s]) => {
-    const unit = TEST[id]?.unit || cfgOf(VERSION[id]).unit;
-    return [id, s.map(x => ({ ...(unit === "s" || unit === "time" ? { secs: x.n } : unit === "cm" ? { cm: x.n } : { reps: x.n }), ...(x.kg != null ? { kg: x.kg } : {}) }))];
+    const unit = unitOf(id);
+    return [id, s.map(x => ({ ...(unit === "s" || unit === "time" ? { secs: x.n } : unit === "cm" ? { cm: x.n } : { reps: x.n }), ...(x.kg != null ? { kg: x.kg } : {}), ...(x.rir != null ? { rir: x.rir } : {}) }))];
   }));
-  async function saveRow(session, sets) {
-    const date = todayStr(), id = `${date}_${session}`, entries = toEntries(sets);
-    rows = [...rows.filter(r => !(r.date === date && r.session === session)), { date, session, sets }].sort((a, b) => a.date.localeCompare(b.date));
+  // A session is filed under the day it was opened for, not the moment Save is tapped.
+  async function saveRow(date, session, sets) {
+    const id = `${date}_${session}`, entries = toEntries(sets), saved_at = Date.now();
     if (!user) {
-      localRows = [...localRows.filter(r => r.id !== id), { id, date, session, entries, saved_at: Date.now() }];
-      writeJSON(ROW_LOCAL, localRows); return "local";
-    }
-    must(await sb.from("workouts").upsert({ user_id: user.id, id, date, session, entries, saved_at: Date.now() }, { onConflict: "user_id,id" }));
-    return "online";
+      const v2 = readJSON(ROW_LOCAL, []);
+      writeJSON(ROW_LOCAL, [...(Array.isArray(v2) ? v2 : []).filter(r => r.id !== id), { id, date, session, entries, saved_at }]);
+    } else must(await sb.from("workouts").upsert({ user_id: user.id, id, date, session, entries, saved_at }, { onConflict: "user_id,id" }));
+    rows = [...rows.filter(r => r.id !== id), { id, date, session, sets }].sort((a, b) => a.date.localeCompare(b.date));
+    return user ? "online" : "local";
   }
 
   // ---- history ----
   // Every past session of a version (not counting the row you're editing), oldest first.
   const histOf = (id, skip) => rows.filter(r => r !== skip && r.sets[id]?.length).map(r => r.sets[id]);
   const best = (id, skip) => { const h = histOf(id, skip).flat(); return h.length ? Math.max(...h.map(s => s.n)) : null; };
-  function versionFor(m, row) {
-    const saved = row && m.versions.find(v => row.sets[v.id]);
+  const topKg = s => Math.max(...s.map(x => x.kg || 0));
+  function versionFor(slot, row) {
+    if (slot.bar && !hasBar) return slot.bar.id;   // only Phase 1 slots have a no-bar version
+    const saved = row && slot.ladder.find(id => row.sets[id]);
     if (saved) return saved;
-    if (picks[m.id] && VERSION[picks[m.id]]?.move === m) return VERSION[picks[m.id]];
-    for (let i = rows.length - 1; i >= 0; i--) { const v = m.versions.find(v => rows[i].sets[v.id]); if (v) return v; }
-    return m.versions[0];
+    if (picks[slot.key] && slot.ladder.includes(picks[slot.key])) return picks[slot.key];
+    for (let i = rows.length - 1; i >= 0; i--) { const id = slot.ladder.find(id => rows[i].sets[id]); if (id) return id; }
+    return slot.ladder[slot.start || 0];
   }
-  function pick(m, v) { picks[m.id] = v.id; writeJSON(PICK, picks); render(); }
+  function pick(slot, id) { picks[slot.key] = id; writeJSON(PICK, picks); render(); }
 
-  // What to do today, from the last two times. Bodyweight: one more rep (or 5 s) a set up to the top of the range;
-  // all sets at the top means move up. Weighted: every rep of every set means add `inc`; missing at the same weight
-  // twice running means drop 10% and build back.
-  const roundTo = (x, step) => Math.round(x / step) * step;
-  function advise(c, hist) {
-    const last = hist.at(-1), range = c.lo === c.hi ? `${c.hi}` : `${c.lo}–${c.hi}`;
-    if (!last) return { aim: [], kg: null, text: c.kg ? `First time: choose a weight you could do about ${c.hi + 3} times, and do ${c.sets} × ${range}.` : null };
-    if (!c.kg) {
-      const step = c.unit === "s" ? 5 : 1, top = last.length >= c.sets && last.slice(0, c.sets).every(s => s.n >= c.hi);
-      const aim = [...Array(c.sets)].map((_, i) => Math.min(c.hi, (last[i]?.n ?? last.at(-1).n) + step));
-      return { aim, up: top, text: top ? null : `Aim ${aim.map(n => show(c.unit, n)).join(" · ")}` };
+  // ---- progression ----
+  // What to do today, from the last time (two for a reset). Returns { aim: [per set], kg, text, warn, up, down }.
+  // main: double progression. All sets at the top of the range with a rep left -> add inc (5 kg squat and deadlift,
+  //   2.5 kg bench and OHP). Two sessions running at one weight with any set under the bottom -> drop 5%.
+  // sec: every set at the top of the range -> the smallest jump. pct: a share of a main lift's latest weight.
+  // pull: one more rep on one set each session; every set at the top -> weighted. Under 3 strict -> negatives.
+  // bw: one more rep a set (5 s for holds) to the top, then the next level. run: 5 more minutes a week.
+  function advise(c, hist, ctx) {
+    const last = hist.at(-1), range = rangeStr(c), n = ctx.nSets;
+    if (c.kind === "mob") return { aim: [], text: null };
+    if (c.kind === "max" || c.kind === "time") {
+      const b = hist.length ? (c.kind === "time" ? Math.min(...hist.flat().map(s => s.n)) : Math.max(...hist.flat().map(s => s.n))) : null;
+      return { aim: [], text: b == null ? null : `Beat your best: ${show(c.unit, b)}${c.kind === "time" ? "" : c.unit === "s" ? "" : " reps"}.`, best: b };
     }
-    const kgOf = s => Math.max(...s.map(x => x.kg || 0));
-    const missed = (s, kg) => { const at = s.filter(x => (x.kg || 0) === kg); return at.length < c.sets || at.some(x => x.n < c.lo); };
-    const kg = kgOf(last), at = last.filter(x => (x.kg || 0) === kg);
-    if (at.length >= c.sets && at.every(x => x.n >= c.hi)) return { kg: kg + c.inc, aim: Array(c.sets).fill(c.lo), text: `Every rep last time: add ${c.inc} kg.`, plus: true };
-    const prev = hist.at(-2);
-    if (missed(last, kg) && prev && kgOf(prev) === kg && missed(prev, kg)) {
-      const down = Math.max(c.inc, roundTo(kg * 0.9, c.inc));
-      return { kg: down, aim: Array(c.sets).fill(c.hi), text: `Stuck twice at ${kgStr(kg)}: drop to ${kgStr(down)} and build back.`, warn: true };
+    if (c.kind === "run") {
+      if (!last) return { aim: [c.lo], text: null };
+      const m = Math.min(c.hi, Math.max(c.lo, last[0].n + (ctx.deload ? 0 : 5)));
+      return { aim: [m], text: `Last ${last[0].n} min: aim ${m} min.` };
     }
-    const aim = [...Array(c.sets)].map((_, i) => Math.min(c.hi, (at[i]?.n ?? c.lo - 1) + 1));
-    return { kg, aim, text: `Same weight, aim ${aim.join(" · ")}.` };
+    if (c.kind === "pct") {
+      const main = histOf(c.of).at(-1), kg = main ? Math.max(roundTo(topKg(main) * c.f, 2.5), 0) : null;
+      return { kg, aim: Array(n).fill(c.lo), text: kg ? `${Math.round(c.f * 100)}% of ${EX[c.of].name.toLowerCase()} ${kgStr(topKg(main))}: ${kgStr(kg)}.` : `About ${Math.round(c.f * 100)}% of your ${EX[c.of].name.toLowerCase()} weight.` };
+    }
+    if (!last) return { aim: [], kg: null, text: c.kg ? `First time: a weight you could lift about ${c.hi + 2} times. Do ${n} × ${range}.` : null };
+    if (c.kg) {
+      const kg = topKg(last), at = last.filter(x => (x.kg || 0) === kg);
+      if (ctx.deload) return { kg, aim: Array(n).fill(c.lo), text: `Deload: ${kgStr(kg)}, ${n} sets.` };
+      const topped = at.length >= c.sets && at.slice(0, c.sets).every(x => x.n >= c.hi);
+      const lastRir = last.at(-1)?.rir;
+      if (topped && !(c.kind === "main" && lastRir === 0)) return { kg: kg + c.inc, aim: Array(n).fill(c.lo), text: `${c.sets} × ${c.hi} last time: add ${kgStr(c.inc)}.`, plus: true };
+      if (c.kind === "main") {
+        const under = s => s.filter(x => (x.kg || 0) === kg).some(x => x.n < c.lo) || s.filter(x => (x.kg || 0) === kg).length < c.sets;
+        const prev = hist.at(-2);
+        if (under(last) && prev && topKg(prev) === kg && under(prev)) {
+          let down = roundTo(kg * 0.95, 2.5); if (down >= kg) down = kg - 2.5;
+          return { kg: down, aim: Array(n).fill(c.hi), text: `Under ${c.lo} twice at ${kgStr(kg)}: drop 5% to ${kgStr(down)} and build back.`, warn: true };
+        }
+        if (topped) return { kg, aim: Array(n).fill(c.hi), text: `All ${c.hi}s, but the last set was a grind: stay at ${kgStr(kg)}.` };
+      }
+      const aim = [...Array(n)].map((_, i) => Math.min(c.hi, (at[i]?.n ?? c.lo - 1) + 1));
+      return { kg, aim, text: `Same weight, aim ${aim.join(" · ")}.` };
+    }
+    const step = c.unit === "s" ? 5 : 1;
+    if (ctx.deload) { const aim = [...Array(n)].map((_, i) => last[i]?.n ?? last.at(-1).n); return { aim, text: `Deload: ${aim.map(x => show(c.unit, x)).join(" · ")}, no more.` }; }
+    if (c.kind === "pull") {
+      const base = [...Array(c.sets)].map((_, i) => last[i]?.n ?? last.at(-1).n);
+      if (Math.max(...last.map(s => s.n)) < 3) return { aim: base.slice(0, n), text: `Under 3 strict reps last time: do negatives until you have 3.`, warn: true, down: true };
+      if (base.every(x => x >= c.hi)) return { aim: base.slice(0, n), up: true, text: null };
+      const lowest = base.indexOf(Math.min(...base)), aim = base.map((x, i) => i === lowest ? Math.min(c.hi, x + 1) : x);
+      return { aim: aim.slice(0, n), text: `One more rep on one set: ${aim.slice(0, n).join(" · ")}.` };
+    }
+    const top = last.length >= c.sets && last.slice(0, c.sets).every(s => s.n >= c.hi);
+    const aim = [...Array(n)].map((_, i) => Math.min(c.hi, (last[i]?.n ?? last.at(-1).n) + step));
+    return { aim, up: top, text: top ? null : `Aim ${aim.map(x => show(c.unit, x)).join(" · ")}.` };
   }
 
-  // ---- the week ----
-  const mondayOf = (d = new Date()) => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return todayStr(x); };
-  const planRows = p => rows.filter(r => SESSION[r.session]?.phase === p);
+  // ---- the week, from the date ----
+  let phase = "home";
+  let sessDate = todayStr();   // the day the open session is for: set when the page opens, kept past midnight
+  let chosen = null;           // a session opened from the missed line; null = the date's own session
   function phaseNow() {
-    const saved = localStorage.getItem(PHASE_KEY);
-    if (PLAN[saved]) return saved;
-    for (let i = rows.length - 1; i >= 0; i--) if (SESSION[rows[i].session]) return SESSION[rows[i].session].phase;
+    const saved = readKey(PHASE_KEY);
+    if (WEEK[saved]) return saved;
+    for (let i = rows.length - 1; i >= 0; i--) if (/^gym-/.test(rows[i].session)) return "gym";
     return "home";
   }
-  let phase = "home", chosen = null;   // chosen: the session you tapped, else the next one
-  const weekOf = p => { const r = planRows(p); return r.length ? Math.floor(daysBetween(r[0].date, todayStr()) / 7) + 1 : 1; };
-  const lastTest = () => rows.filter(r => r.session === "test").at(-1);
-  function doneThisWeek(p) { const mon = mondayOf(); return new Set(planRows(p).filter(r => r.date >= mon).map(r => r.session)); }
-  function nextUp(p) {
-    const t = todayStr(), today = rows.find(r => r.date === t && (SESSION[r.session]?.phase === p || r.session === "test"));
-    if (today) return today.session;
-    const done = doneThisWeek(p);
-    return PLAN[p].sessions.find(s => !done.has(s.id))?.id || null;
+  function setPhase(p) {
+    if (p === phase) return;
+    phase = p; chosen = null; writeKey(PHASE_KEY, p); writeKey(SINCE_KEY, todayStr()); render();
   }
+  const sessionFor = date => WEEK[phase][dow(date)] || null;
+  const weekRows = date => { const mon = mondayOf(date), sun = shift(mon, 6); return rows.filter(r => r.date >= mon && r.date <= sun); };
+  // A fixed day is done when its session was logged on any day this week, or (old plan) anything was logged that day.
+  function doneFor(s, date) {
+    const wr = weekRows(date), on = shift(mondayOf(date), (s.dow + 6) % 7);
+    return wr.some(r => r.session === s.id) || wr.some(r => r.date === on && !SESSION[r.session]);
+  }
+  // Strength days earlier this week with nothing logged, since you switched to this phase.
+  function missed(date) {
+    const since = readKey(SINCE_KEY) || "0000", mon = mondayOf(date);
+    return STRENGTH_DAYS.map(d => ({ d, on: shift(mon, d - 1), s: WEEK[phase][d] })).filter(x => x.on < date && x.on >= since && !doneFor(x.s, date));
+  }
+  // Gym week number, from the Monday of the first Gym-phase session.
+  function gymWeek(date) {
+    const first = rows.find(r => /^gym-/.test(r.session));
+    return first ? Math.floor(daysBetween(mondayOf(first.date), mondayOf(date)) / 7) + 1 : 1;
+  }
+  const checkIn = date => { const i = CHECKS.findIndex(c => date <= c && date >= mondayOf(c)); return i; };
+
   // ---- figures ----
   // Each move drawn side-on in its positions, from the figure code of the old Gym Plan app.
   const FL = 96, G = FL - 2.5; // the floor, and the centre line of a limb resting on it
@@ -641,6 +772,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   };
   function iconFor(c) {
     if (c.kg) return /db|dumbbell|incline|lateral|face|row/.test(c.id) ? "db" : "barbell";
+    if (/row|backpack-hold/.test(c.id)) return "db";
     if (/pull|chin|hang|hanging|dip/.test(c.id) && !/floor|snow/.test(c.id)) return "bar";
     if (/run|tempo|intervals/.test(c.id)) return "run";
     if (/stretch|fold|deep|rdl|leg-raise|burpee/.test(c.id)) return "stretch";
@@ -652,13 +784,18 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[iconFor(c)]}</svg>`;
   }
 
-  // ---- a move's detail: drawings, cue, versions and its line ----
+
+  FIGS["paused-goblet-squat"] = FIGS.squat;
+  FIGS["db-split-squat"] = FIGS["bulgarian-split-squat"];
+
+  // ---- a move's sheet: drawings, cue, levels and its line ----
   let open = null;
-  function detailEl(m, v, c) {
-    const box = el("div", { class: "detail", id: `detail-${m.id}` });
-    if (m.versions.length > 1) box.append(el("div", { class: "seg", role: "group", "aria-label": "Version" },
-      ...m.versions.map(x => el("button", { type: "button", "aria-pressed": String(x.id === v.id), onclick: () => pick(m, x) }, `Level ${x.idx + 1}`, el("small", {}, x.name)))));
-    const frames = figFrames(v.id);
+  function detailEl(slot, id, c) {
+    const box = el("div", { class: "detail", id: `detail-${slot.key}` });
+    if (isAlt(slot, id)) box.append(el("p", { class: "note" }, "No pull-up bar yet, so this replaces ", el("b", {}, EX[slot.ladder[slot.start || 0]].name.toLowerCase()), ". The day the bar is up, tick “I have a pull-up bar” at the bottom of this page."));
+    else if (slot.ladder.length > 1) box.append(el("div", { class: "seg", role: "group", "aria-label": "Level" },
+      ...slot.ladder.map((x, i) => el("button", { type: "button", "aria-pressed": String(x === id), onclick: () => pick(slot, x) }, `Level ${i + 1}`, el("small", {}, EX[x].name)))));
+    const frames = figFrames(id);
     if (frames.length) {
       const pics = el("div", { class: "pics", role: "img", "aria-label": frames.map(f => f.label).join(", then ") });
       for (const [i, f] of frames.entries()) {
@@ -668,147 +805,211 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
       }
       box.append(pics);
     }
-    box.append(el("p", { class: "cue" }, `${c.cue}. ${c.sets} ${c.sets === 1 ? "set" : "sets"} of ${c.lo === c.hi ? c.hi : `${c.lo}–${c.hi}`}${unitWord(c)}${c.rest ? `, ${c.rest >= 60 ? `${c.rest / 60} min` : `${c.rest} s`} rest` : ""}.`));
-    // Each session's top set (heaviest kg for weighted moves).
-    const pts = rows.filter(r => r.sets[v.id]?.length).slice(-14).map(r => ({ d: r.date, v: c.kg ? Math.max(...r.sets[v.id].map(s => s.kg || 0)) : Math.max(...r.sets[v.id].map(s => s.n)) }));
-    if (pts.length < 2) { box.append(el("p", { class: "nochart" }, "Your line starts after two sessions of this version.")); return box; }
+    box.append(el("p", { class: "cue" }, `${c.cue}. ${presc(c)}${c.rir ? `, ${c.rir} reps left in the tank` : ""}${c.rest ? `, ${restStr(c.rest)} rest` : ""}.`));
+    // Each session's top set (heaviest kg for weighted moves, fastest for timed runs).
+    const pts = rows.filter(r => r.sets[id]?.length).slice(-14).map(r => ({ d: r.date, v: c.kg ? topKg(r.sets[id]) : c.unit === "time" ? Math.min(...r.sets[id].map(s => s.n)) : Math.max(...r.sets[id].map(s => s.n)) }));
+    if (pts.length < 2) { box.append(el("p", { class: "nochart" }, "Your line starts after two sessions of this move.")); return box; }
     const W = 340, H = 130, pad = 12, padB = 22, hi = Math.max(...pts.map(p => p.v)) * 1.06, lo = Math.min(...pts.map(p => p.v)) * 0.9;
     const x = i => 4 + i * (W - 8) / (pts.length - 1), y = val => pad + (hi - val) / ((hi - lo) || 1) * (H - pad - padB);
-    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.name}: ${pts.map(p => c.kg ? kgStr(p.v) : show(c.unit, p.v)).join(", ")}">`;
+    const fmt = v => c.kg ? kgStr(v) : show(c.unit, v);
+    let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.name}: ${pts.map(p => fmt(p.v)).join(", ")}">`;
     svg += `<polyline class="ln" points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")}"/>`;
     pts.forEach((p, i) => { svg += `<circle class="${i === pts.length - 1 ? "dot last" : "dot"}" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });
-    svg += `<text class="ax" x="0" y="${H - 4}">${short(pts[0].d)}</text><text class="ax" x="${W}" y="${H - 4}" text-anchor="end">${short(pts.at(-1).d)} · ${c.kg ? kgStr(pts.at(-1).v) : show(c.unit, pts.at(-1).v)}</text></svg>`;
+    svg += `<text class="ax" x="0" y="${H - 4}">${short(pts[0].d)}</text><text class="ax" x="${W}" y="${H - 4}" text-anchor="end">${short(pts.at(-1).d)} · ${fmt(pts.at(-1).v)}</text></svg>`;
     const ch = el("div", { class: "chartbox" }); ch.innerHTML = svg;
-    box.append(el("p", { class: "charthead" }, c.kg ? "Top weight each session" : "Best set each session"), ch);
+    box.append(el("p", { class: "charthead" }, c.kg ? "Top weight each session" : c.unit === "time" ? "Time each run" : "Best set each session"), ch);
     return box;
   }
 
   // ---- render ----
-  const current = () => chosen || nextUp(phase) || PLAN[phase].sessions[0].id;
+  const viewing = () => chosen ? SESSION[chosen] : sessionFor(sessDate);
+  const draftKey = (s, id, i) => `${sessDate}|${s.id}|${id}|${i}`;
+  const hasDraft = () => Object.keys(draft).some(k => draft[k] !== "" && draft[k] != null);
+  // Sets this session: deload weeks 2, gym week 1 one fewer.
+  function context() {
+    const wk = phase === "gym" ? gymWeek(sessDate) : null;
+    return { wk, deload: phase === "gym" && DELOADS.includes(wk), first: phase === "gym" && wk === 1, check: checkIn(sessDate) };
+  }
+  const setsFor = (c, ctx) => c.sets === 1 ? 1 : ctx.deload ? Math.min(2, c.sets) : ctx.first ? Math.max(1, c.sets - 1) : c.sets;
+  const dayShort = d => DAY[d].slice(0, 3);
+
   function render() {
-    const t = todayStr(), sid = current(), done = doneThisWeek(phase), wk = weekOf(phase);
-    const nx = nextUp(phase), lt = lastTest(), testDue = !lt || daysBetween(lt.date, t) >= 28;
-    const deload = phase === "gym" && wk % 6 === 0;
-    const lead = $("lead"); lead.replaceChildren(el("b", {}, `${PLAN[phase].long}, week ${wk}.`), " ",
-      deload ? "Deload week: two sets of everything at the same weights. " : "",
-      nx && SESSION[nx] ? `Next: Day ${SESSION[nx].key}, ${SESSION[nx].name.toLowerCase()}.` : `${done.size} of 4 done this week. Walk and eat your protein.`);
-    $("phase").replaceChildren(...Object.entries(PLAN).map(([p, P]) => el("button", { type: "button", "aria-pressed": String(p === phase),
-      onclick: () => { phase = p; chosen = null; try { localStorage.setItem(PHASE_KEY, p); } catch {} render(); } }, P.long.replace(", ", " · "))));
-    $("days").replaceChildren(...PLAN[phase].sessions.map(s => el("button", { type: "button", "aria-pressed": String(s.id === sid), onclick: () => { chosen = s.id; render(); } },
-      el("span", {}, s.key, done.has(s.id) ? el("span", { class: "tick" }, " ✓") : null), el("small", {}, s.name))),
-      el("button", { type: "button", "aria-pressed": String(sid === "test"), onclick: () => { chosen = "test"; render(); } }, el("span", {}, "Test", testDue ? el("span", { class: "tick" }, " •") : null), el("small", {}, testDue ? "Due" : `${short(lt.date)}`)));
-    if (sid === "test") renderTest(testDue); else renderSession(SESSION[sid], deload);
-    renderGoals(); renderHist();
+    const t = todayStr();
+    $("date").textContent = sessDate === t ? longDate(t) : `For ${longDate(sessDate)}`;
+    const s = viewing();
+    if (s) renderSession(s); else renderRest();
+    renderGoal(); renderHist(); renderSettings();
   }
 
-  function renderSession(s, deload) {
-    const t = todayStr(), row = rows.find(r => r.date === t && r.session === s.id);
-    const head = $("today"); head.replaceChildren(...[
-      el("div", { class: "sess" }, el("b", {}, `Day ${s.key} · ${s.name}`), el("span", {}, row ? "Saved today" : `about ${s.mins} min`)),
-      deload ? el("p", { class: "note acc" }, "Deload week: two sets of each move, same weights, then go home.") : null,
+  function missedLine() {
+    if (chosen) return null;
+    const m = missed(sessDate);
+    if (!m.length) return null;
+    const name = x => `${dayShort(x.d)} ${x.s.name}`, target = m.at(-1);
+    // Squat is the hardest goal: a missed Monday is made up, and Thursday's paused squat skipped to save the legs.
+    const extra = target.s.id === "gym-mon" ? ", skip Thu paused squat" : "";
+    const text = m.length === 1 ? `Missed ${name(target)}: do it today${extra}.` : `Missed ${m.slice(0, -1).map(name).join(", ")} and ${name(target)}: do ${target.s.name} today${extra}.`;
+    return el("div", { class: "missed", role: "alert" }, el("span", {}, text),
+      el("button", { type: "button", onclick: () => { chosen = target.s.id; open = null; render(); scrollTo({ top: 0 }); } }, "Open it"));
+  }
+
+  function renderRest() {
+    const d = dow(sessDate);
+    let k = 1; while (!sessionFor(shift(sessDate, k)) && k < 7) k++;
+    const nextDate = shift(sessDate, k), nx = sessionFor(nextDate);
+    $("today").replaceChildren(...[
+      el("p", { class: "sess" }, `${DAY[d]} · Rest day`),
+      el("p", { class: "mainline" }, "10,000 steps and a forward fold, 2 × 60 s. That's all."),
+      missedLine(),
+      el("p", { class: "note" }, "Nothing to lift. Recovery is where the strength goes in: eat your protein and sleep 7+ hours."),
+      nx ? el("p", { class: "plan-head" }, `Next: ${DAY[nx.dow]} · ${nx.name}`, el("span", {}, " ", el("i", {}, `· ${nx.moves.length} ${nx.moves.length === 1 ? "move" : "moves"}`), " ", el("i", {}, `· ~${nx.mins} min`))) : null,
+      nx ? el("ul", { class: "plan" }, ...nx.moves.map(slot => { const c = cfgOf(slot, versionFor(slot, null)); return el("li", {}, el("span", {}, c.name), el("span", {}, presc(c))); })) : null,
+    ].filter(Boolean));
+    $("moves").replaceChildren();
+    $("savebar").hidden = true;
+  }
+
+  function checkNote(s, ctx) {
+    if (ctx.check < 0) return null;
+    const when = CHECK_LABEL[ctx.check];
+    if (/parkrun/.test(s.id)) return `Checkpoint (${when}): run it all-out. This is your 5 km benchmark.`;
+    if (s.run) return `Checkpoint (${when}): after the run, time one deep squat hold (flat feet) and see how close your fingers get to your toes.`;
+    const first = cfgOf(s.moves[0], versionFor(s.moves[0], null));
+    const main = s.moves.map(sl => cfgOf(sl, versionFor(sl, null))).find(c => c.kind === "main");
+    if (main) return `Checkpoint (${when}): make the last set of ${main.name.toLowerCase()} one top set of 5 at RIR 0, nothing left. That's your benchmark.`;
+    if (first.kind === "pull") return `Checkpoint (${when}): start with one max set of strict ${first.name.toLowerCase()}. That's your benchmark.`;
+    return `Checkpoint (${when}): make the last set of ${first.name.toLowerCase()} a max set, RIR 0. Then the session as normal.`;
+  }
+
+  function renderSession(s) {
+    $("savebar").hidden = false;
+    const row = rows.find(r => r.date === sessDate && r.session === s.id), ctx = context();
+    const slots = s.moves.map(slot => { const id = versionFor(slot, row), c = cfgOf(slot, id); return { slot, id, c, hist: histOf(id, row) }; });
+    for (const x of slots) { x.n = setsFor(x.c, ctx); x.a = advise(x.c, x.hist, { nSets: x.n, deload: ctx.deload }); }
+    // The headline: the day, the session, how big it is. On gym days, the main lift and what to beat.
+    const headBits = s.run ? [`~${s.mins} min`] : [`${slots.length} ${slots.length === 1 ? "move" : "moves"}`, `~${s.mins} min`]; if (row) headBits.push("saved ✓");
+    const title = chosen ? `${DAY[s.dow]}'s ${s.name}, today` : `${DAY[dow(sessDate)]} · ${s.name}`;
+    const main = slots.find(x => x.c.kind === "main");
+    let mainline = null;
+    if (main && main.hist.length) {
+      const last = main.hist.at(-1), kg = main.a.kg ?? topKg(last);
+      mainline = `${main.c.name} ${kgStr(kg)}, ${main.n}×${rangeStr(main.c)}. ${ctx.deload ? "Deload: same weight, nothing extra." : main.a.plus ? "New weight." : main.a.warn ? "Reset 5%, build back." : `Beat ${last.filter(x => (x.kg || 0) === topKg(last)).map(x => x.n).join(", ")}.`}`;
+    }
+    const notes = [];
+    if (ctx.first) notes.push(el("p", { class: "note acc" }, el("b", {}, "Gym week 1. "), "One set fewer on everything, at about 85–90% of what you could lift. Find your weights; no grinding."));
+    if (ctx.deload) notes.push(el("p", { class: "note acc" }, el("b", {}, `Deload, gym week ${ctx.wk}. `), "Two sets of each move at the same weights, then go home. You come back stronger."));
+    const cn = checkNote(s, ctx); if (cn) notes.push(el("p", { class: "note acc" }, cn));
+    $("today").replaceChildren(...[
+      el("p", { class: "sess" }, title, el("span", {}, ...headBits.map(b => [" ", el("i", {}, `· ${b}`)]))),
+      mainline ? el("p", { class: "mainline" }, mainline) : null,
+      missedLine(),
+      chosen ? el("button", { class: "back", type: "button", onclick: () => { chosen = null; open = null; render(); } }, `Back to ${DAY[dow(sessDate)]}'s session`) : null,
+      ...notes,
       el("details", { class: "warm" }, el("summary", {}, "Warm-up, 5 minutes"), el("ol", {}, ...s.warm.map(w => el("li", {}, w))))].filter(Boolean));
+
     const box = $("moves"); box.replaceChildren();
-    for (const [mi, mid] of s.moves.entries()) {
-      const after = s.moves[mi + 1] ? cfgOf(versionFor(MOVES[s.moves[mi + 1]], row)).name : null;
-      const m = MOVES[mid], v = versionFor(m, row), c = cfgOf(v), hist = histOf(v.id, row), a = advise(c, hist), nSets = deload ? Math.min(2, c.sets) : c.sets;
-      const saved = row?.sets[v.id] || [];
-      const key = i => `${s.id}|${v.id}|${i}`;
+    for (const [mi, x] of slots.entries()) {
+      const { slot, id, c, hist, a, n: nSets } = x;
+      const after = slots[mi + 1]?.c.name || "cool down: walk for 5 minutes";
+      const saved = row?.sets[id] || [];
+      const timed = c.unit === "time";
       const mk = (i, attrs) => {
-        const val = draft[key(i)] ?? (i === "kg" ? (saved[0]?.kg != null ? String(saved[0].kg) : "") : saved[i] != null ? String(saved[i].n) : "");
-        const input = el("input", { type: "number", inputmode: i === "kg" ? "decimal" : "numeric", min: "0", max: "3600", step: i === "kg" ? "0.5" : "1", value: val, id: `in-${mid}-${i}`, ...attrs });
-        input.addEventListener("input", () => { draft[key(i)] = input.value; $("msg").textContent = ""; progress(); });
-        if (i !== "kg") input.addEventListener("change", () => { if (input.value && c.rest) startRest(c.rest, i + 1 < nSets ? `${c.name}, set ${i + 2}` : after || "cool down and stretch"); });
+        const k = draftKey(s, id, i);
+        const savedVal = i === "kg" ? (saved[0]?.kg != null ? String(saved[0].kg) : "") : saved[i] != null ? (timed ? mmss(saved[i].n) : String(saved[i].n)) : "";
+        const input = el("input", { type: timed ? "text" : "number", inputmode: i === "kg" ? "decimal" : "numeric", value: draft[k] ?? savedVal, id: `in-${slot.key}-${i}`,
+          ...(timed ? { pattern: "[0-9:.]*", autocomplete: "off" } : { min: "0", max: "3600", step: i === "kg" ? "0.5" : "1" }), ...attrs });
+        input.addEventListener("input", () => { draft[k] = input.value; $("msg").textContent = ""; progress(); });
+        if (i !== "kg") input.addEventListener("change", () => { if (input.value && c.rest) startRest(c.rest, i + 1 < nSets ? `Set ${i + 2} of ${nSets}` : after); });
         return input;
       };
-      const ph = i => a.aim[i] != null ? String(a.aim[i]) : `${c.lo}`;
-      const inputs = [...Array(nSets)].map((_, i) => mk(i, { placeholder: ph(i), "aria-label": `${c.name}, set ${i + 1}, ${c.unit === "s" ? "seconds" : c.unit}` }));
+      const ph = i => timed ? (a.best ? mmss(a.best) : "mm:ss") : a.aim[i] != null ? String(a.aim[i]) : c.kind === "max" ? (a.best != null ? String(a.best + (c.unit === "s" ? 5 : 1)) : "max") : String(c.lo ?? "");
+      const unitLabel = c.unit === "reps" ? "Reps" : c.unit === "s" ? "Seconds" : c.unit === "min" ? "Minutes" : "Time";
+      const inputs = [...Array(nSets)].map((_, i) => mk(i, { class: "rep", placeholder: ph(i), "aria-label": `${c.name}, ${nSets === 1 ? "" : `set ${i + 1}, `}${unitLabel.toLowerCase()}` }));
       const kgIn = c.kg ? mk("kg", { placeholder: a.kg != null ? String(a.kg) : "kg", "aria-label": `${c.name}, kg` }) : null;
+      // Fill in the aim: one tap for a move done as prescribed, then fix only the misses.
+      const canFill = !timed && c.kind !== "max" && c.kind !== "mob" && c.unit !== "s" && a.aim.length;
+      const fillBtn = canFill ? el("button", { type: "button", class: "fill", "aria-label": `Fill in ${c.name.toLowerCase()} as aimed`, onclick: () => {
+        inputs.forEach((inp, i) => { if (!inp.value && a.aim[i] != null) { inp.value = String(a.aim[i]); draft[draftKey(s, id, i)] = inp.value; } });
+        if (kgIn && !kgIn.value && a.kg != null) { kgIn.value = String(a.kg); draft[draftKey(s, id, "kg")] = kgIn.value; }
+        progress(); if (c.rest) startRest(c.rest, after);
+      } }, "✓ Aim") : null;
       const sets = el("div", { class: "sets" },
         kgIn ? el("label", { class: "set kg" }, el("small", {}, "kg"), kgIn) : null,
-        ...inputs.map((inp, i) => el("label", { class: "set" }, el("small", {}, nSets === 1 ? (c.unit === "reps" ? "Reps" : c.unit === "s" ? "Seconds" : c.unit[0].toUpperCase() + c.unit.slice(1)) : `Set ${i + 1}`), inp)),
-        c.unit === "s" ? timerBtn(mid, c, inputs) : null);
-      const range = c.lo === c.hi ? `${c.hi}` : `${c.lo}–${c.hi}`;
+        ...inputs.map((inp, i) => el("label", { class: "set" + (timed ? " time" : "") }, el("small", {}, nSets === 1 ? unitLabel : `Set ${i + 1}`), inp)),
+        c.unit === "s" ? timerBtn(slot.key, c, inputs) : fillBtn);
+      const sub = el("span", { class: "sub" }, el("i", {}, presc(c, nSets)), c.rir ? [" ", el("i", {}, `· leave ${c.rir}`)] : "", c.rest ? [" ", el("i", {}, `· rest ${restStr(c.rest)}`)] : "");
       const last = hist.at(-1);
-      const sub = el("span", { class: "sub" }, `${nSets} × ${range}${unitWord(c)}${c.each ? (/side/i.test(c.cue) ? " each side" : " each leg") : ""}`,
-        c.rest ? ` · rest ${c.rest >= 60 ? `${c.rest / 60} min` : `${c.rest} s`}` : "");
-      const aim = el("div", { class: "aim" + (a.warn ? " warn" : "") },
-        last ? `Last ${c.kg ? `${kgStr(Math.max(...last.map(x => x.kg || 0)))} × ` : ""}${last.map(x => show(c.unit === "s" ? "s" : "", x.n)).join(" · ")}. ` : "",
-        a.text ? el("b", {}, a.text) : !last ? `First time: find your level inside ${range}${unitWord(c)}, stopping each set with a rep or two left.` : null);
-      const toggle = () => { open = open === mid ? null : mid; render(); if (open) $(`detail-${mid}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
-      const thumb = el("button", { class: "thumb", type: "button", "aria-expanded": String(open === mid), "aria-label": `How to do ${c.name.toLowerCase()}`, onclick: toggle });
+      const lastStr = last ? `Last ${c.kg ? `${kgStr(topKg(last))} × ` : ""}${last.map(v => timed ? mmss(v.n) : show(c.unit === "s" ? "s" : "", v.n)).join(" · ")}. ` : "";
+      const aim = el("div", { class: "aim" + (a.warn ? " warn" : "") }, c.kind === "max" || c.kind === "time" ? "" : lastStr,
+        a.text ? el("b", {}, a.text) : !last && c.kind !== "mob" ? (c.kind === "max" ? "First time: as many strict reps as you can. This is your baseline." : timed ? "First time: run-walk it and type your time. This is your baseline." : `First time: find your level inside ${rangeStr(c)}${unitWord(c)}, stopping each set with ${c.rir || "1–2"} reps left.`) : null);
+      const toggle = () => { open = open === slot.key ? null : slot.key; render(); if (open) $(`detail-${slot.key}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+      const thumb = el("button", { class: "thumb", type: "button", "aria-expanded": String(open === slot.key), "aria-label": `How to do ${c.name.toLowerCase()}`, onclick: toggle });
       thumb.innerHTML = thumbHTML(c);
       const name = el("button", { class: "name", type: "button", onclick: toggle }, c.name, el("span", { class: "chev", "aria-hidden": "true" }, "›"));
-      const r = el("div", { class: "move" + (open === mid ? " open" : ""), "data-move": mid }, thumb, name, sub, aim, sets);
-      const next = m.versions[v.idx + 1];
-      if (a.up && !row) r.append(el("div", { class: "upnext" },
-        el("span", {}, el("b", {}, "Top of the range on every set."), next ? ` Move up to ${next.name.toLowerCase()}.` : " Slow it down: 3 s on the way down."),
-        next ? el("button", { type: "button", onclick: () => pick(m, next) }, "Move up") : null));
+      const r = el("div", { class: "move" + (open === slot.key ? " open" : ""), "data-move": slot.key }, thumb, name, sub, aim, sets);
+      if (c.kind === "main") {
+        const k = draftKey(s, id, "rir"), cur = draft[k] ?? (saved.at(-1)?.rir != null ? String(Math.min(2, saved.at(-1).rir)) : "");
+        r.append(el("div", { class: "rir", role: "group", "aria-label": "Reps left on the last set" }, el("span", {}, "Reps left on the last set"),
+          ...[["0", "0"], ["1", "1"], ["2", "2+"]].map(([v, label]) => el("button", { type: "button", "aria-pressed": String(cur === v), onclick: () => { draft[k] = cur === v ? "" : v; render(); } }, label))));
+      }
+      const li = slot.ladder.indexOf(id);
+      if (a.up && !row) {
+        const next = li >= 0 ? slot.ladder[li + 1] : null;
+        r.append(el("div", { class: "upnext" },
+          /^negative-/.test(id) && next ? el("span", {}, el("b", {}, "Every negative done."), ` Try strict ${EX[next].name.toLowerCase()} next time. Under 3 reps, the app moves you back.`) :
+          el("span", {}, el("b", {}, "Top of the range on every set."), next ? ` Move up to ${EX[next].name.toLowerCase()}.` : isAlt(slot, id) ? " Add weight to the backpack or slow to 3 s down." : " Slow it down: 3 s on the way down."),
+          next ? el("button", { type: "button", onclick: () => pick(slot, next) }, "Move up") : null));
+      } else if (a.down && !row && li > 0) {
+        r.append(el("div", { class: "upnext warn" }, el("span", {}, `Back to ${EX[slot.ladder[li - 1]].name.toLowerCase()} until you have 3 strict.`),
+          el("button", { type: "button", onclick: () => pick(slot, slot.ladder[li - 1]) }, "Switch")));
+      }
       box.append(r);
-      if (open === mid) box.append(detailEl(m, v, c));
+      if (open === slot.key) box.append(detailEl(slot, id, c));
     }
-    $("save").textContent = row ? "Update this workout" : "Save workout";
+    $("save").textContent = row ? "Update" : "Save workout";
     progress();
   }
 
-  function renderTest(due) {
-    const t = todayStr(), row = rows.find(r => r.date === t && r.session === "test"), lt = rows.filter(r => r.session === "test" && r !== row).at(-1);
-    $("today").replaceChildren(
-      el("div", { class: "sess" }, el("b", {}, "Test day"), el("span", {}, row ? "Saved today" : "about 30 min, or split it")),
-      el("p", { class: "note" + (due ? " acc" : "") }, due ? (lt ? `Last test ${short(lt.date)}. ` : "Your baseline. ") + "Warm up first. Do the strength tests fresh, with 3 minutes between, and run the 5 km on another day if you like. Fill in what you did." : `Next test from ${short(todayStr(new Date(toDate(lt?.date || t).getTime() + 28 * 864e5)))}. You can still test now.`));
-    const box = $("moves"); box.replaceChildren();
-    for (const tt of TESTS) {
-      const k = `test|${tt.id}`, saved = row?.sets[tt.id]?.[0]?.n, prev = lt?.sets[tt.id]?.[0]?.n;
-      const val = draft[k] ?? (saved != null ? (tt.unit === "time" ? mmss(saved) : String(saved)) : "");
-      const input = el("input", { type: tt.unit === "time" ? "text" : "number", inputmode: tt.unit === "time" ? "numeric" : tt.unit === "cm" ? "decimal" : "numeric", value: val, id: `in-${tt.id}`,
-        placeholder: tt.unit === "time" ? "mm:ss" : tt.unit === "s" ? "s" : tt.unit, "aria-label": tt.name });
-      input.addEventListener("input", () => { draft[k] = input.value; $("msg").textContent = ""; });
-      box.append(el("div", { class: "test" }, el("span", { class: "tn" }, tt.name), input,
-        el("span", { class: "sub" }, prev != null ? `Last ${show(tt.unit, prev)}. ` : "", tt.note)));
-    }
-    $("save").textContent = row ? "Update test" : "Save test";
-  }
-  const parseTest = (tt, s) => {
-    s = String(s || "").trim(); if (!s) return null;
-    if (tt.unit === "time") { const p = s.split(/[:.]/).map(Number); const n = p.length > 1 ? p[0] * 60 + p[1] : p[0] * 60; return Number.isFinite(n) && n > 0 ? Math.round(n) : NaN; }
-    const n = Number(s.replace(",", ".")); return Number.isFinite(n) && (tt.unit === "cm" || n >= 0) ? n : NaN;
-  };
-
-  // A move counts as done once every set has a number; its drawing turns lime.
+  // A move counts as done once every set has a number; its drawing turns lime. The Save bar counts them.
   function progress() {
-    for (const r of document.querySelectorAll("#moves .move[data-move]")) {
-      const ins = [...r.querySelectorAll(".set:not(.kg) input")], filled = ins.filter(i => i.value).length;
-      r.classList.toggle("done", filled === ins.length); r.classList.toggle("part", filled > 0 && filled < ins.length);
+    const moves = [...document.querySelectorAll("#moves .move[data-move]")];
+    let done = 0;
+    for (const r of moves) {
+      const ins = [...r.querySelectorAll("input.rep")], filled = ins.filter(i => i.value).length;
+      r.classList.toggle("done", ins.length > 0 && filled === ins.length); r.classList.toggle("part", filled > 0 && filled < ins.length);
+      if (ins.length && filled === ins.length) done++;
     }
+    if (!rest) { const box = $("rest"); box.className = "rest idle"; box.replaceChildren(el("span", {}, el("b", {}, `${done}/${moves.length}`), el("span", {}, "moves logged"))); }
   }
 
-  // Rest: starts when you type a set, counts down, buzzes at zero.
+  // Rest: starts when you type a set, counts down in the Save bar, buzzes at zero.
   let rest = null;
   function startRest(secs, label) {
-    clearInterval(rest?.tick);
+    clearInterval(rest?.tick); clearTimeout(rest?.tick);
     const end = Date.now() + secs * 1000, box = $("rest");
     const draw = () => {
       const left = Math.ceil((end - Date.now()) / 1000);
       if (left <= 0) {
-        clearInterval(rest.tick); box.className = "rest go"; box.replaceChildren(el("span", {}, el("b", {}, "Go"), label), el("button", { type: "button", onclick: stopRest }, "OK"));
+        clearInterval(rest.tick); box.className = "rest go"; box.replaceChildren(el("span", {}, el("b", {}, "Go"), el("span", {}, label)), el("button", { type: "button", onclick: stopRest }, "OK"));
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
         rest.tick = setTimeout(stopRest, 8000); return;
       }
-      box.className = "rest"; box.hidden = false;
-      box.replaceChildren(el("span", {}, el("b", {}, mmss(left)), `Rest. Next: ${label}`), el("button", { type: "button", onclick: stopRest }, "Skip"));
+      box.className = "rest on";
+      box.replaceChildren(el("span", {}, el("b", {}, mmss(left)), el("span", {}, label)), el("button", { type: "button", onclick: stopRest, "aria-label": "Skip the rest" }, "Skip"));
     };
     rest = { tick: setInterval(draw, 250) }; draw();
   }
-  function stopRest() { clearInterval(rest?.tick); clearTimeout(rest?.tick); rest = null; $("rest").hidden = true; }
+  function stopRest() { clearInterval(rest?.tick); clearTimeout(rest?.tick); rest = null; progress(); }
 
   // Holds: tap play to count up in the next empty set, tap stop to keep the seconds.
   let running = null;
-  function timerBtn(mid, c, inputs) {
+  function timerBtn(key, c, inputs) {
     const play = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
     const stop = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     const b = el("button", { type: "button", class: "timer", "aria-label": `Time the next set of ${c.name.toLowerCase()}` });
     b.innerHTML = play;
     b.addEventListener("click", () => {
-      if (running && running.id === mid) {
+      if (running && running.id === key) {
         clearInterval(running.tick); b.classList.remove("on"); b.innerHTML = play;
         running.input.dispatchEvent(new Event("input")); running.input.dispatchEvent(new Event("change"));
         running = null; if (navigator.vibrate) navigator.vibrate(30); return;
@@ -816,97 +1017,128 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
       if (running) return;
       const i = inputs.findIndex(x => !x.value), input = inputs[i === -1 ? inputs.length - 1 : i];
       const t0 = Date.now(); input.value = "0"; b.classList.add("on"); b.innerHTML = stop; b.setAttribute("aria-label", "Stop the timer");
-      stopRest();
-      running = { id: mid, input, tick: setInterval(() => { input.value = String(Math.floor((Date.now() - t0) / 1000)); }, 250) };
+      stopRest(); b.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      running = { id: key, input, tick: setInterval(() => { input.value = String(Math.floor((Date.now() - t0) / 1000)); }, 250) };
     });
     return b;
   }
 
-  // ---- benchmarks ----
+  // ---- the goal furthest behind ----
   function goalNow(g) {
-    const sets = rows.flatMap(r => g.ids.flatMap(id => (r.sets[id] || []).map(s => ({ ...s, date: r.date }))));
+    const sets = rows.flatMap(r => g.ids.flatMap(id => r.sets[id] || []));
     if (!sets.length) return null;
     if (g.kind === "lift") { const ok = sets.filter(s => s.n >= 5 && s.kg); return ok.length ? Math.max(...ok.map(s => s.kg)) : null; }
     if (g.kind === "time") return Math.min(...sets.map(s => s.n));
-    if (g.kind === "cm") return Math.max(0, sets.at(-1).n);
     return Math.max(...sets.map(s => s.n));
   }
-  const fmtGoal = (g, x) => x == null ? "–" : g.kind === "time" ? mmss(x) : g.kind === "lift" ? `${x}` : g.kind === "cm" ? `${x}` : String(x);
-  function renderGoals() {
-    const box = $("goals"); box.replaceChildren();
-    const t = todayStr(), nextCp = CHECKS.findIndex(d => d >= t);
-    let hits = 0;
-    for (const g of GOALS) {
-      const now = goalNow(g), lower = g.kind === "time" || g.kind === "cm";
-      const met = x => now != null && (lower ? now <= x : now >= x);
-      if (met(g.cps[2])) hits++;
-      const cps = g.cps.map((x, i) => {
-        const prevX = i ? g.cps[i - 1] : (lower ? (g.kind === "time" ? 2400 : 25) : 0);
-        const share = now == null ? 0 : lower ? Math.max(0, Math.min(1, (prevX - now) / (prevX - x))) : Math.max(0, Math.min(1, (now - prevX) / (x - prevX)));
-        return el("div", { class: "cp" + (met(x) ? " hit" : "") + (i === nextCp ? " due" : "") },
-          el("span", { class: "bar" }, el("span", { style: `width:${share * 100}%` })),
-          el("small", {}, ["Feb", "Apr", "Jun"][i]), el("i", {}, g.kind === "time" ? (i === 2 ? "under 25:00" : mmss(x)) : `${x}${g.kind === "lift" ? " kg" : g.unit === "s" ? " s" : g.kind === "cm" ? " cm" : ""}`));
-      });
-      box.append(el("div", { class: "goal" },
-        el("div", { class: "goal-head" }, el("span", {}, g.name), el("b", {}, fmtGoal(g, now), now != null && g.unit ? el("small", {}, ` ${g.unit}`) : now == null ? el("small", {}, g.kind === "lift" ? " from the gym" : " test to see") : null)),
-        el("div", { class: "cps" }, ...cps)));
-    }
-    box.append(el("p", { class: "src" }, "Your best logged: bodyweight from any session or test, lifts as the heaviest set of 5, the 5 km and toe touch from test day. Checkpoints are 7 Feb, 4 Apr and 6 Jun 2027."));
-    $("goalCount").textContent = `${hits} of ${GOALS.length} hit`;
+  function renderGoal() {
+    const t = todayStr();
+    let ci = CHECKS.findIndex(d => d >= t); if (ci < 0) ci = CHECKS.length - 1;
+    // Gym lifts only count once you're in the gym (or have logged one).
+    const list = GOALS.map(g => { const now = goalNow(g), target = g.cps[ci]; return { g, now, target, share: now == null ? 0 : g.kind === "time" ? target / now : now / target }; })
+      .filter(x => !x.g.gym || phase === "gym" || x.now != null);
+    const w = list.reduce((a, b) => b.share < a.share ? b : a);
+    const { g, now, target } = w;
+    const fmt = x => g.kind === "time" ? mmss(x) : g.kind === "lift" ? `${x} kg` : String(x);
+    const tgt = g.kind === "time" && ci === 2 ? "under 25:00" : g.kind === "lift" ? `${target} kg × 5` : fmt(target);
+    const days = daysBetween(t, CHECKS[ci]);
+    $("goalWhen").textContent = days >= 0 ? `${CHECK_LABEL[ci]} · ${days} days` : "";
+    const noBar = g.name === "Pull-ups" && phase === "home" && !hasBar;
+    const note = noBar && (now == null || w.share < 1) ? "No bar yet, so this can't move. A doorway pull-up bar (about £25) is the one thing to buy; then tick “I have a pull-up bar” below."
+      : now == null ? (g.kind === "lift" ? "Nothing logged yet: your first heavy set of 5 sets the line." : g.kind === "time" ? "No 5 km logged yet: Saturday's parkrun is your first." : g.name === "Push-ups" ? "Nothing logged yet: Friday's max set is your baseline." : "Under 3 strict, Monday's and Thursday's negatives build them; the app says when to try strict ones.")
+      : w.share >= 1 ? `On target for ${CHECK_LABEL[ci]}. Every goal is.` : g.kind === "time" ? `${mmss(now - target)} to cut by ${CHECK_LABEL[ci]}.` : `${g.kind === "lift" ? kgStr(target - now) : target - now} to go by ${CHECK_LABEL[ci]}.`;
+    $("goal").replaceChildren(el("div", { class: "goal" },
+      el("div", { class: "goal-head" }, el("span", {}, g.name), el("b", {}, now == null ? "–" : fmt(now), el("small", {}, ` / ${tgt}`))),
+      el("span", { class: "bar", role: "img", "aria-label": `${Math.round(Math.min(1, w.share) * 100)}% of the ${CHECK_LABEL[ci]} target` }, el("span", { style: `width:${Math.min(1, w.share) * 100}%` })),
+      el("p", {}, now == null ? `Target ${tgt} by ${CHECK_LABEL[ci]}. ${note}` : `Best ${fmt(now)}${g.unit ? ` ${g.unit}` : ""}${g.kind === "lift" ? " × 5" : ""}, target ${tgt}. ${note}`)));
   }
 
   // ---- recent ----
   function renderHist() {
     const box = $("hist"); box.replaceChildren();
-    const list = rows.slice(-8).reverse();
-    if (!list.length) { box.append(el("div", { class: "move" }, el("span", { class: "sub", style: "grid-column: 1 / -1" }, "Your workouts will be listed here."))); return; }
+    const list = rows.slice(-6).reverse();
+    if (!list.length) { box.append(el("div", { class: "move" }, el("span", { class: "sub", style: "grid-column: 1 / -1" }, "Your sessions will be listed here."))); return; }
     for (const r of list) {
       const s = SESSION[r.session], ids = Object.keys(r.sets);
-      const title = s ? `Day ${s.key} · ${s.name}` : r.session === "test" ? "Test day" : r.session === "max" ? "Old three-day plan" : "Gym (old plan)";
-      const pbs = ids.filter(id => { const earlier = rows.filter(x => x.date < r.date && x.sets[id]?.length); return earlier.length && Math.max(...r.sets[id].map(x => x.kg || x.n)) > Math.max(...earlier.flatMap(x => x.sets[id]).map(x => x.kg || x.n)); }).length;
+      const title = s ? `${dayShort(s.dow)} · ${s.name}${s.phase === "gym" ? " (gym)" : ""}` : LEGACY[r.session] ? `${LEGACY[r.session]} (old plan)` : r.session;
+      const pbs = ids.filter(id => {
+        const lower = unitOf(id) === "time" || unitOf(id) === "cm", v = s => s.kg || s.n;
+        const earlier = rows.filter(x => x.date < r.date && x.sets[id]?.length).flatMap(x => x.sets[id]).map(v);
+        if (!earlier.length) return false;
+        const mine = r.sets[id].map(v);
+        return lower ? Math.min(...mine) < Math.min(...earlier) : Math.max(...mine) > Math.max(...earlier);
+      }).length;
       const nSets = sum(ids.map(id => r.sets[id].length));
       box.append(el("div", { class: "move" }, el("span", {}, pretty(r.date), el("small", {}, title)),
-        el("span", { class: "vals" }, r.session === "test" ? `${ids.length} tests` : `${nSets} sets`, pbs ? ", " : "", pbs ? el("span", { class: "pb" }, `${pbs} new best${pbs === 1 ? "" : "s"}`) : null)));
+        el("span", { class: "vals" }, r.session === "test" ? `${ids.length} tests` : `${nSets} ${nSets === 1 ? "set" : "sets"}`, pbs ? ", " : "", pbs ? el("span", { class: "pb" }, `${pbs} new best${pbs === 1 ? "" : "s"}`) : null)));
     }
   }
 
-  // ---- save ----
-  $("save").addEventListener("click", async () => {
-    const sid = current(), msg = $("msg"), t = todayStr(), sets = {};
-    if (sid === "test") {
-      for (const tt of TESTS) {
-        const n = parseTest(tt, $(`in-${tt.id}`).value);
-        if (Number.isNaN(n)) { msg.className = "msg err"; msg.textContent = `Check ${tt.name.toLowerCase()}${tt.unit === "time" ? ": type it as mm:ss" : ""}.`; return; }
-        if (n != null) sets[tt.id] = [{ n, kg: null }];
-      }
-    } else {
-      const row = rows.find(r => r.date === t && r.session === sid);
-      for (const mid of SESSION[sid].moves) {
-        const m = MOVES[mid], v = versionFor(m, row), c = cfgOf(v);
-        const ns = [...document.querySelectorAll(`[id^="in-${mid}-"]`)].filter(i => !i.id.endsWith("-kg")).map(i => Math.round(Number(i.value))).filter(n => n > 0);
-        if (!ns.length) continue;
-        let kg = null;
-        if (c.kg) {
-          const k = $(`in-${mid}-kg`), raw = k.value || k.placeholder;
-          kg = Number(raw);
-          if (!(kg >= 0) || raw === "kg" || raw === "") { msg.className = "msg err"; msg.textContent = `Add the kg for ${c.name.toLowerCase()}.`; return; }
-        }
-        sets[v.id] = ns.map(n => ({ n, kg }));
-      }
+  // ---- settings: the phase and the bar, both one-off switches ----
+  function renderSettings() {
+    const box = $("settings");
+    const seg = el("div", { class: "seg", role: "group", "aria-label": "Phase" }, ...Object.entries(PHASES).map(([p, name]) =>
+      el("button", { type: "button", "aria-pressed": String(p === phase), onclick: () => setPhase(p) }, name)));
+    const kids = [el("div", { class: "row" }, el("span", {}, phase === "home" ? "Phase: switch to Gym the first day you train there." : "Phase: Gym, from the first session there."), seg)];
+    if (phase === "home") {
+      const cb = el("input", { type: "checkbox", id: "bar" }); cb.checked = hasBar;
+      cb.addEventListener("change", () => { hasBar = cb.checked; writeKey(BAR_KEY, hasBar ? "1" : "0"); open = null; render(); });
+      kids.push(el("label", {}, cb, "I have a pull-up bar"));
     }
-    if (!Object.keys(sets).length) { msg.className = "msg err"; msg.textContent = sid === "test" ? "Fill in at least one test first." : "Type at least one set first."; return; }
-    const beat = Object.keys(sets).filter(id => { const b = best(id, rows.find(r => r.date === t && r.session === sid)); return b != null && (TEST[id]?.unit === "time" || TEST[id]?.unit === "cm" ? Math.min(...sets[id].map(s => s.n)) < b : Math.max(...sets[id].map(s => s.n)) > b); }).length;
+    box.replaceChildren(...kids);
+  }
+
+  // ---- save ----
+  const parseTime = v => { v = String(v || "").trim(); if (!v) return null; const p = v.split(/[:.]/).map(Number); const n = p.length > 1 ? p[0] * 60 + p[1] : p[0] * 60; return Number.isFinite(n) && n > 0 ? Math.round(n) : NaN; };
+  $("save").addEventListener("click", async () => {
+    const s = viewing(), msg = $("msg"), sets = {};
+    if (!s) return;
+    const row = rows.find(r => r.date === sessDate && r.session === s.id);
+    for (const slot of s.moves) {
+      const id = versionFor(slot, row), c = cfgOf(slot, id);
+      const ins = [...document.querySelectorAll(`[data-move="${slot.key}"] input.rep`)];
+      let ns;
+      if (c.unit === "time") {
+        ns = ins.map(i => parseTime(i.value));
+        if (ns.some(Number.isNaN)) { msg.className = "msg err"; msg.textContent = `Type the ${c.name} time as mm:ss, like 28:45.`; return; }
+        ns = ns.filter(n => n > 0);
+      } else ns = ins.map(i => Math.round(Number(i.value))).filter(n => n > 0);
+      if (!ns.length) continue;
+      let kg = null;
+      if (c.kg) {
+        const k = $(`in-${slot.key}-kg`), raw = k.value || (k.placeholder === "kg" ? "" : k.placeholder);
+        kg = Number(raw);
+        if (raw === "" || !(kg >= 0)) { msg.className = "msg err"; msg.textContent = `Add the kg for ${c.name.toLowerCase()}.`; return; }
+      }
+      sets[id] = ns.map(n => ({ n, kg, rir: null }));
+      const rir = draft[draftKey(s, id, "rir")];
+      if (c.kind === "main" && rir !== "" && rir != null) sets[id].at(-1).rir = Number(rir);
+    }
+    if (!Object.keys(sets).length) { msg.className = "msg err"; msg.textContent = "Type at least one set first."; return; }
+    const beat = Object.keys(sets).filter(id => {
+      const b = histOf(id, row).flat().map(x => x.n); if (!b.length) return false;
+      return unitOf(id) === "time" ? Math.min(...sets[id].map(x => x.n)) < Math.min(...b) : Math.max(...sets[id].map(x => x.n)) > Math.max(...b);
+    }).length;
     $("save").disabled = true;
     try {
-      const where = await saveRow(sid, sets);
-      for (const k of Object.keys(draft)) if (k.startsWith(`${sid}|`) || k.startsWith("test|")) delete draft[k];
-      stopRest(); chosen = sid;
+      const where = await saveRow(sessDate, s.id, sets);
+      for (const k of Object.keys(draft)) if (k.startsWith(`${sessDate}|${s.id}|`)) delete draft[k];
+      stopRest();
       msg.className = "msg";
       msg.textContent = (beat ? `Saved. ${beat} new best${beat === 1 ? "" : "s"}. ` : "Saved. ") + (where === "local" ? "Kept on this phone." : "");
     } catch { msg.className = "msg err"; msg.textContent = "Couldn't save. Check your signal and tap Save again."; }
     $("save").disabled = false;
     render();
   });
+
+  // Past midnight, the open session stays on the day it was opened for while anything is typed;
+  // with nothing typed, the page moves to the new day.
+  function rollDay() {
+    const t = todayStr();
+    if (t !== sessDate && !hasDraft() && !rest && !running) { sessDate = t; chosen = null; open = null; render(); }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") rollDay(); });
+  setInterval(rollDay, 60000);
 
   function renderFoot() {
     const box = $("foot"); box.replaceChildren();
@@ -927,7 +1159,12 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 
   async function start(u) {
     user = u; renderFoot();
-    try { await load(); } catch { $("msg").className = "msg err"; $("msg").textContent = "Couldn't load your workouts. Check your signal."; }
+    const msg = $("msg");
+    if (user) {
+      try { const n = await migrateLocal(); if (n) { msg.className = "msg"; msg.textContent = `Moved ${n} workout${n === 1 ? "" : "s"} from this phone online.`; } }
+      catch { msg.className = "msg err"; msg.textContent = "Couldn't move this phone's workouts online yet. They're kept here and shown below."; }
+    }
+    try { await load(); } catch { msg.className = "msg err"; msg.textContent = "Couldn't load your workouts. Check your signal."; }
     phase = phaseNow();
     render();
   }
@@ -938,6 +1175,8 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     cur = u; setTimeout(() => start(u), 0);
   });
   else start(null);
+  // First paint from this phone straight away; the signed-in rows replace it when they arrive.
+  rows = localRows().map(fromRow).sort((a, b) => a.date.localeCompare(b.date));
   phase = phaseNow(); render();
 })();
 </script>

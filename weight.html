@@ -35,10 +35,15 @@
 .figs b { display: block; font-family: var(--num); font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .figs b small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
 .figs span { font-size: 13px; color: var(--muted); }
+.wstat { margin: 12px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.wstat b { color: var(--ink); font-weight: 600; }
+.wbar { height: 6px; border-radius: 3px; background: var(--fill); margin-top: 14px; overflow: hidden; }
+.wbar i { display: block; height: 100%; background: var(--acc); border-radius: 3px; }
 .spark { position: relative; height: 110px; margin-top: 22px; }
 .spark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .spark p { margin: 0; position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: var(--muted); text-align: center; }
 </style>
+<script src="score.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -61,9 +66,11 @@
 
   <section aria-label="Progress">
     <div class="figs">
-      <div><b id="avg">–</b><span>7-day average</span></div>
+      <div><b id="avg">–</b><span>Trend</span></div>
       <div><b id="left">–</b><span id="leftSub">to go</span></div>
     </div>
+    <div class="wbar" id="wbar" role="img"><i id="wfill"></i></div>
+    <p class="wstat" id="wstat"></p>
     <div class="spark" id="spark"></div>
   </section>
 
@@ -73,7 +80,6 @@
 <script>
 (() => {
   // Defaults until the Protein Log settings say otherwise (its target weight wins).
-  const GOAL_DEFAULT = 78;
   const START_DEFAULT = 90.5;
   const KEY = "protein-log:v1";                 // Protein Log's signed-out store; weigh-ins go in its body log
   const PENDING = "weight:pending";             // saves that couldn't reach the server yet: date -> kg (or null to delete)
@@ -170,18 +176,10 @@
   function series() {
     return Object.entries(state.body).filter(([, m]) => Number(m?.weight) > 0).map(([date, m]) => ({ date, v: Number(m.weight), x: dayNo(date) })).sort((a, b) => a.x - b.x);
   }
-  // 7-day average at each weigh-in: the mean of the weigh-ins in the 7 days ending that day (same as Protein Log's).
-  function trendOf(s) { return s.map((p, i) => { const w = s.filter((q, j) => j <= i && q.x > p.x - 7); return { ...p, t: w.reduce((a, q) => a + q.v, 0) / w.length }; }); }
-  // kg a week: least-squares slope through the last 21 days of weigh-ins. Needs 5+ weigh-ins spread over 10+ days.
-  function rateOf(s) {
-    if (!s.length) return null;
-    const last = s.at(-1).x, w = s.filter(p => p.x > last - 21);
-    if (w.length < 5 || w.at(-1).x - w[0].x < 10) return null;
-    const mx = w.reduce((a, p) => a + p.x, 0) / w.length, my = w.reduce((a, p) => a + p.v, 0) / w.length;
-    const sxy = w.reduce((a, p) => a + (p.x - mx) * (p.v - my), 0), sxx = w.reduce((a, p) => a + (p.x - mx) ** 2, 0);
-    return sxx ? (sxy / sxx) * 7 : null;
-  }
-  const goal = () => state.targetKg > 0 ? state.targetKg : GOAL_DEFAULT;
+  // Trend at each weigh-in: the shared EMA from score.js (same line as Progress).
+  function trendOf(s) { const tr = Score.trend(s.map(p => ({ date: p.date, kg: p.v }))); return s.map((p, i) => ({ ...p, t: tr[i].trend })); }
+  // The milestone (78 kg), not the profile's long-term target: kg to go, progress and ETA all aim here first.
+  const goal = () => Score.T.milestoneKg;
 
 
   // ---- render ----
@@ -212,12 +210,20 @@
     $("avg").replaceChildren(...(now != null ? unit(fmt(now)) : ["–"]));
     $("left").replaceChildren(...(left > 0 ? unit(fmt(left)) : ["Done"]));
     $("leftSub").textContent = `to go to ${fmt(g)} kg`;
+    const start = Score.T.start.kg, pct = Math.max(0, Math.min(1, (start - (now ?? start)) / (start - g)));
+    $("wfill").style.width = `${pct * 100}%`;
+    $("wbar").setAttribute("aria-label", `${Math.round(pct * 100)}% of the way from ${fmt(start)} to ${fmt(g)} kg`);
+    const st = Score.status(series().map(p => ({ date: p.date, kg: p.v })));
+    const when = d => Score.parse(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    $("wstat").replaceChildren(el("b", {}, `${Math.round(pct * 100)}%`), ` of ${fmt(start)} → ${fmt(g)} kg. `,
+      ...(st.ready ? [`${fmt(st.perWeek)} kg a week (${(st.pct * 100).toFixed(1)}% BW), `, ...(st.eta ? ["78 kg by ", el("b", {}, when(st.eta))] : ["no ETA at this pace"]), "."]
+        : [`Building trend: ${st.count || 0} of 10 weigh-ins over 14 days.`]));
     if (sparkObs) sparkObs.disconnect();
     sparkObs = new ResizeObserver(() => drawSpark(s, g));
     sparkObs.observe($("spark"));
   }
 
-  // Last 30 days: the 7-day average as a white line, single mornings as faint dots.
+  // Last 30 days: the EMA trend as a line, single mornings as faint dots.
   let sparkObs = null;
   function drawSpark(all, g) {
     const box = $("spark"); box.replaceChildren();
@@ -229,7 +235,7 @@
     const vals = pts.flatMap(p => [p.v, p.t]);
     let lo = Math.min(...vals) - 0.3, hi = Math.max(...vals) + 0.3;
     const X = x => (x - x0) / 29 * (W - 8) + 4, Y = v => 6 + (hi - v) / (hi - lo) * (H - 12);
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Last 30 days: 7-day average from ${fmt(pts[0].t)} to ${fmt(pts.at(-1).t)} kg` });
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Last 30 days: trend from ${fmt(pts[0].t)} to ${fmt(pts.at(-1).t)} kg` });
     for (const p of pts) svg.append(el("circle", { cx: X(p.x), cy: Y(p.v), r: 2.5, fill: "var(--muted)", opacity: .45 }));
     svg.append(el("polyline", { points: pts.map(p => `${X(p.x)},${Y(p.t)}`).join(" "), fill: "none", stroke: "var(--acc-text)", "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     const last = pts.at(-1);

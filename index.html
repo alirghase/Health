@@ -215,18 +215,18 @@ section.block { margin-top: 36px; }
 
   async function load() {
     const since = Sc.shift(Sc.today(), -DAYS);
-    const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set() };
+    const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set(), workouts: [] };
     if (user) {
       const [f, b, h, w] = await Promise.all([
         sb.from("protein_days").select("date,entries").gte("date", since),
         sb.from("body_measurements").select("date,measures").gte("date", since),
         sb.from("health_days").select("date,steps").gte("date", since),
-        sb.from("workouts").select("date").gte("date", since),
+        sb.from("workouts").select("date,entries"),   // all of them: benchmarks look at the whole history
       ]);
       for (const r of must(f)) next.entries[r.date] = Array.isArray(r.entries) ? r.entries : [];
       for (const r of must(b)) next.body[r.date] = r.measures && typeof r.measures === "object" ? r.measures : {};
       for (const r of must(h)) if (r.steps != null) next.steps[r.date] = Number(r.steps);
-      for (const r of must(w)) next.trained.add(r.date);
+      for (const r of must(w)) { next.trained.add(r.date); next.workouts.push(r); }
       // Weigh-ins saved without signal sit on top until they upload.
       for (const [d, kg] of Object.entries(readJSON(PENDING, {}))) setBody(next.body, d, kg);
     } else {
@@ -234,7 +234,7 @@ section.block { margin-top: 36px; }
       const days = mine && typeof mine.days === "object" && mine.days ? mine.days : {};
       for (const [d, list] of Object.entries(days)) if (d >= since && Array.isArray(list)) next.entries[d] = list;
       next.body = mine && typeof mine.body === "object" && mine.body ? { ...mine.body } : {};
-      for (const k of TRAIN_KEYS) { const rows = readJSON(k, []); if (Array.isArray(rows)) for (const r of rows) if (r && typeof r.date === "string") next.trained.add(r.date); }
+      for (const k of TRAIN_KEYS) { const rows = readJSON(k, []); if (Array.isArray(rows)) for (const r of rows) if (r && typeof r.date === "string") { next.trained.add(r.date); if (k === "train:v2") next.workouts.push(r); } }
     }
     for (const [d, m] of Object.entries(next.body)) if (Number(m?.weight) > 0) next.weights[d] = Number(m.weight);
     Object.assign(data, next);
@@ -423,7 +423,12 @@ section.block { margin-top: 36px; }
     const cp = T.checkpoints.find(c => c.date >= now) || T.checkpoints.at(-1);
     const days = Sc.daysBetween(now, cp.date);
     $("cpWhen").textContent = days > 0 ? `${cp.label} checkpoint · ${days} day${days === 1 ? "" : "s"}` : `${cp.label} checkpoint · today`;
-    $("cpGoals").textContent = cp.goals;
+    // Targets follow progress (Score.adaptGoals); gym lifts appear once one is logged or from April.
+    const ci = T.checkDates.indexOf(cp.date), goals = Sc.adaptGoals(Sc.normRows(data.workouts || []), now);
+    const parts = goals.filter(g => !g.gym || g.best != null || ci >= 1).map(g => `${g.name} ${Sc.fmtGoal(g, g.cps[ci])}`);
+    if (ci === 2) parts.unshift("76 kg");
+    const moved = goals.some(g => g.why.length);
+    $("cpGoals").textContent = parts.join(" · ") + (moved ? " (updated from your progress)" : "");
   }
 
   // ---- weigh-in input ----

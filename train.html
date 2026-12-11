@@ -106,6 +106,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 .goal .bar { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 10px 0 8px; }
 .goal .bar span { display: block; height: 100%; background: var(--acc-text); border-radius: 4px; }
 .goal p { margin: 0; font-size: 14px; color: var(--muted); }
+.goal p.why { margin-top: 6px; color: var(--acc-text); font-weight: 600; }
 /* History and detail */
 .hist .move { grid-template-columns: minmax(0, 1fr) auto; min-height: 52px; padding: 10px 0; }
 .hist .move > span:first-child { font-size: 17px; }
@@ -155,6 +156,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 .train .msg.err { color: var(--red); }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script src="score.js"></script>
 </head>
 <body>
 <div class="app train">
@@ -342,15 +344,8 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   // the April and June checkpoints if the gym starts the week of 11 Jan.
   const DELOADS = [6, 12, 17, 21];
 
-  // Benchmarks. Only the one furthest behind its next checkpoint is shown.
-  const GOALS = [
-    { name: "Pull-ups", kind: "reps", ids: ["pull-up", "weighted-pull-up", "test-pull-up"], cps: [3, 8, 12], unit: "strict reps" },
-    { name: "Push-ups", kind: "reps", ids: ["push-up", "max-push-ups", "test-push-up"], cps: [25, 33, 40], unit: "in one set" },
-    { name: "Bench press", kind: "lift", ids: ["bench"], cps: [55, 65, 80], gym: true },
-    { name: "Squat", kind: "lift", ids: ["back-squat"], cps: [60, 80, 110], gym: true },
-    { name: "Deadlift", kind: "lift", ids: ["deadlift"], cps: [80, 110, 140], gym: true },
-    { name: "5 km", kind: "time", ids: ["parkrun", "test-5k"], cps: [1800, 1620, 1499] },
-  ];
+  // Benchmarks live in score.js (Score.T.goals) and move with your progress (Score.adaptGoals). Only the one
+  // furthest behind its next checkpoint is shown.
 
   const ROW_LOCAL = "train:v2";   // signed out: rows as saved online, { id, date, session, entries, saved_at }
   const OLD_LOCAL = "train:v1";   // the three-day plan before that
@@ -1035,12 +1030,12 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     const t = todayStr();
     let ci = CHECKS.findIndex(d => d >= t); if (ci < 0) ci = CHECKS.length - 1;
     // Gym lifts only count once you're in the gym (or have logged one).
-    const list = GOALS.map(g => { const now = goalNow(g), target = g.cps[ci]; return { g, now, target, share: now == null ? 0 : g.kind === "time" ? target / now : now / target }; })
+    const list = Score.adaptGoals(rows, t).map(g => { const now = goalNow(g), target = g.cps[ci]; return { g, now, target, share: now == null ? 0 : g.kind === "time" ? target / now : now / target }; })
       .filter(x => !x.g.gym || phase === "gym" || x.now != null);
     const w = list.reduce((a, b) => b.share < a.share ? b : a);
     const { g, now, target } = w;
     const fmt = x => g.kind === "time" ? mmss(x) : g.kind === "lift" ? `${x} kg` : String(x);
-    const tgt = g.kind === "time" && ci === 2 ? "under 25:00" : g.kind === "lift" ? `${target} kg × 5` : fmt(target);
+    const tgt = g.kind === "time" && target === 1499 ? "under 25:00" : g.kind === "lift" ? `${target} kg × 5` : fmt(target);
     const days = daysBetween(t, CHECKS[ci]);
     $("goalWhen").textContent = days >= 0 ? `${CHECK_LABEL[ci]} · ${days} days` : "";
     const noBar = g.name === "Pull-ups" && phase === "home" && !hasBar;
@@ -1050,7 +1045,8 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     $("goal").replaceChildren(el("div", { class: "goal" },
       el("div", { class: "goal-head" }, el("span", {}, g.name), el("b", {}, now == null ? "–" : fmt(now), el("small", {}, ` / ${tgt}`))),
       el("span", { class: "bar", role: "img", "aria-label": `${Math.round(Math.min(1, w.share) * 100)}% of the ${CHECK_LABEL[ci]} target` }, el("span", { style: `width:${Math.min(1, w.share) * 100}%` })),
-      el("p", {}, now == null ? `Target ${tgt} by ${CHECK_LABEL[ci]}. ${note}` : `Best ${fmt(now)}${g.unit ? ` ${g.unit}` : ""}${g.kind === "lift" ? " × 5" : ""}, target ${tgt}. ${note}`)));
+      el("p", {}, now == null ? `Target ${tgt} by ${CHECK_LABEL[ci]}. ${note}` : `Best ${fmt(now)}${g.unit ? ` ${g.unit}` : ""}${g.kind === "lift" ? " × 5" : ""}, target ${tgt}. ${note}`),
+      ...(g.why.length ? [el("p", { class: "why" }, `Updated from your progress: ${g.why.join("; ")}.`)] : [])));
   }
 
   // ---- recent ----

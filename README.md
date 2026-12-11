@@ -134,6 +134,8 @@ Signed out, rows are kept in local storage (`train:v2`). On sign-in they are mov
 added, a row already online gains only the moves it lacks (online sets win), and the local copy is kept under
 `train:moved-online:<time>`. Settings: `train:phase`, `train:phase-since`, `train:bar`, `train:version` (levels).
 
+- **Targets that follow you:** benchmarks live in `score.js` and move with what you log. Lifts recalibrate once: two weeks after your first set of 5, June = that start + 20 kg bench, +40 squat, +45 deadlift (within 10 kg below and 20 kg above the original goal), with earlier checkpoints on the line to it. Beat a checkpoint and later targets rise by the same margin; miss one and it stays, shown as behind. Today's checkpoint line and Train's benchmark both use these, and say when a target was updated.
+
 ## Progress page
 
 **https://alirghase.github.io/Health/lab.html** is the Progress tab: the week and the trend. Today

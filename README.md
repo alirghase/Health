@@ -92,25 +92,44 @@ later. Signed out, it saves in the same browser store as Protein Log.
 
 ## Train page
 
-**https://alirghase.github.io/Health/train.html** is the Train tab: a six-month program, four sessions a week (Day A
-to D, in order, on any four days), in two phases. Pick the phase at the top; the app shows the next session.
+**https://alirghase.github.io/Health/train.html** is the Train tab: a fixed week, the same every week, in two
+phases. Open it and today's session is there, worked out from the date: one line (`Tuesday · Legs 1 · 4 moves ·
+~40 min`), then the moves.
 
-- **Phase 1, Home** (no gym, a doorway pull-up bar): A push & legs, B pull & hinge, C run & mobility, D full body.
-- **Phase 2, Gym:** A squat, B bench & pull, C run & mobility, D deadlift & upper.
-- **Logging:** each move shows sets × rep range and rest. Type each set (and the kg for weighted moves); the faint
-  numbers are today's aim. Typing a set starts the rest timer. Holds have a stopwatch. Tap a move for how to do it,
-  its levels (easiest first) and its line.
-- **Progression:** bodyweight moves add a rep (or 5 s) a set up to the top of the range, then offer the next level.
-  Weighted moves add their step (2.5 kg upper, 5 kg squat and deadlift) after every rep of every set, and drop 10%
-  after missing twice at one weight. Every sixth gym week is a deload (two sets).
-- **Test day:** every four weeks: max push-ups, max pull-ups, dead hang, deep squat hold, toe touch and a 5 km.
-- **Benchmarks to June:** your best against checkpoints for 7 Feb, 4 Apr and 6 Jun 2027 (pull-ups 3/7/12,
-  push-ups 25/33/40, bench 55/65/80 kg × 5, squat 60/80/110, deadlift 80/110/140, 5 km 30:00/27:00/under 25:00,
-  deep squat 20/40/60 s, toe touch 10/5/0 cm).
+- **Phase 1, Home** (room only, a 10–15 kg backpack): Mon Upper 1, Tue Legs 1, Wed Zone 2 run-walk + mobility,
+  Thu Upper 2, Fri Legs 2 + one max set of push-ups, Sat parkrun (steady), Sun rest. Every set 1–2 reps short of
+  failure. With no pull-up bar, each bar move has a stand-in (backpack rows, towel door rows, a backpack grip hold);
+  tick "I have a pull-up bar" at the bottom of the page and the negatives and hangs take their place.
+- **Phase 2, Gym:** Mon Squat, Tue Bench, Wed easy run (30→45 min), Thu Deadlift (+ paused squat at ~80% of
+  Monday), Fri Pull (+ paused bench at ~87% of Tuesday, push-up max set), Sat parkrun (tempo), Sun rest. Switch phase
+  with the small Home/Gym control at the bottom, the first day you train in the gym. Gym week 1 is one set fewer.
+- **Missed days:** if Mon, Tue, Thu or Fri this week has nothing logged, a red line says so ("Missed Mon Upper 1:
+  do it today.") and opens that session; it's saved under today's date with that day's session id.
+- **Rest day:** says so and lists the next session.
+- **Logging:** each move shows sets × reps, reps to leave in the tank and rest. Type each set (and the kg); the
+  numbers already in the boxes are today's aim, and "✓ Aim" fills them in for a move done as prescribed. Main
+  lifts ask how many reps were left on the last set. Typing a set starts the rest countdown in the Save bar; holds
+  have a stopwatch. Tap a move for how to do it, its levels and its line.
+- **Progression:** main lifts (squat, bench, deadlift, OHP) use double progression: all 3 sets at the top of the
+  range with a rep left adds 5 kg (squat, deadlift) or 2.5 kg (bench, OHP); two sessions running with a set under
+  the bottom drops 5%. Secondary lifts take the smallest jump once every set hits the top. Pull-ups add one rep to
+  one set each session, go weighted (+2.5 kg) at 4 × 8, and go back to negatives under 3 strict. Bodyweight moves
+  add a rep (or 5 s) a set up to the top, then offer the next level. Runs add 5 minutes a week.
+- **Deloads:** gym weeks 6, 12, 17 and 21, counted from the week of the first Gym-phase session: two sets, same
+  weights.
+- **Checkpoints** (7 Feb, 4 Apr, 6 Jun 2027): no test day. The sessions that week carry a note: one top set at
+  RIR 0 on the main lift (a max set on bodyweight days), parkrun all-out.
+- **Furthest behind:** only the one benchmark furthest behind its next checkpoint, best against target.
+  Pull-ups 3/8/12, push-ups 25/33/40, bench 55/65/80 kg × 5, squat 60/80/110, deadlift 80/110/140,
+  5 km 30:00/27:00/under 25:00. Gym lifts count from the Gym phase.
 
-Signed in, a session is one row in the `workouts` table: id `date_session` (sessions `home-a` … `gym-d`, `test`),
-entries `{ "versionId": [{ reps } or { secs } or { cm }, plus kg when weighted], … }`. Rows from the old three-day plan
-(session `max`) still count as history for the same moves. Signed out, rows are kept in local storage (`train:v2`).
+Signed in, a session is one row in the `workouts` table: id `date_session`, where the date is the day the session
+was opened for (not when Save was tapped) and the session is `home-mon` … `home-sat` or `gym-mon` … `gym-sat`.
+Entries are `{ "versionId": [{ reps } or { secs }, plus kg when weighted, plus rir on a main lift's last set], … }`.
+Rows from the old plans (`home-a` … `gym-d`, `test`, `max`) still show as history and count for the same moves.
+Signed out, rows are kept in local storage (`train:v2`). On sign-in they are moved online: rows not online are
+added, a row already online gains only the moves it lacks (online sets win), and the local copy is kept under
+`train:moved-online:<time>`. Settings: `train:phase`, `train:phase-since`, `train:bar`, `train:version` (levels).
 
 ## Lab page
 

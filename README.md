@@ -82,7 +82,7 @@ your home screen on its own (`weight.webmanifest` opens straight to it).
 - The number starts at your last weigh-in, so most mornings are a tap or two on − / + (hold to keep
   stepping) and **Save**. Tap the date to fill in or correct another day. A jump of more than 4 kg asks
   you to tap Save again.
-- Under it: your 7-day average, kg to go to the goal (Protein Log's target weight, or 78 kg until one is
+- Under it: your 7-day average, kg to go to the goal (Protein Log's target weight; nothing until one is
   set), and a small line of the last 30 days.
 
 Weigh-ins are the same `weight` in the Body section's `body_measurements` rows, so they show up here

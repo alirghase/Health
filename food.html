@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Food</title>
-<meta name="description" content="Log protein and calories by meal through the day, against a protein target and an estimate of what you burn, and track your waist and other measurements.">
+<meta name="description" content="Log protein and calories by meal through the day, against a protein target and a 2,000 kcal cap, and track your waist and other tape measurements.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="ui.css?v=5">
 <style>
-/* Food: the hero is today's protein. Under it, what's left and calories, then today's log, then adding food.
-   Everything else (history, body, check-in, settings, account) sits further down, out of the way. */
+/* Food: the hero is today's protein. Under it, what's left and calories (with the 7-day average), then today's log,
+   then adding food. Everything else (last 7 days, tape measurements, Copy for Claude, settings, account) sits further down. */
 :root { --radius: 14px; --accent: var(--acc-text); --surface: var(--bg); --sunk: var(--fill); --m-breakfast: var(--acc); --m-lunch: var(--acc); --m-dinner: var(--acc); --m-snack: var(--acc); }
 .app { display: flex; flex-direction: column; }
 .num { font-variant-numeric: tabular-nums; }
@@ -31,7 +31,9 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .iconbtn.datelabel { order: -1; flex: 1; justify-content: start; place-items: center start; font-size: 15px; font-weight: 600; color: var(--ink); min-width: 0; padding-left: 0; }
 
 .banner { margin-top: 12px; background: var(--fill); border-radius: 12px; padding: 11px 14px; font-size: 14px; color: var(--muted); }
-.banner.err { color: var(--warn); }
+.banner.err { color: var(--warn); display: flex; align-items: center; gap: 12px; }
+.banner.err span { flex: 1; }
+.banner.err button { flex: none; border: 0; background: var(--bg); color: var(--ink); font-weight: 650; font-size: 14px; border-radius: 10px; padding: 8px 12px; }
 
 /* Hero */
 .summary { margin-top: 28px; display: flex; flex-direction: column; }
@@ -54,21 +56,14 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .cal .pill.over { color: var(--warn); font-weight: 600; }
 .cal .bar { display: none; }
 .cal .note:empty { display: none; }
+/* 7-day average calories: green at or under 2,100, amber to 2,300, red above (finished, logged days only). */
+.avg7 { font-size: 14px; color: var(--muted); }
+.avg7 b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.avg7.good b { color: var(--acc-text); }
+.avg7.amber b { color: #9a6400; }
+.avg7.red b { color: #c0262d; }
+.cal .note.nudge { color: var(--warn); font-weight: 600; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-/* Macros: a donut of where today's calories come from, and fibre against 30 g. */
-.macros { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 18px; padding-top: 16px; border-top: .5px solid var(--line); }
-.macros svg { width: 84px; height: 84px; }
-.macros .mlist { display: grid; gap: 5px; font-size: 14px; }
-.macros .mrow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.macros .mrow i { width: 10px; height: 10px; border-radius: 3px; }
-.macros .mrow b { font-family: var(--num); font-weight: 700; font-variant-numeric: tabular-nums; }
-.macros .mrow small { color: var(--muted); font-weight: 500; margin-left: 4px; }
-.macros .fib { grid-column: 1 / -1; display: grid; gap: 6px; font-size: 14px; }
-.macros .fib div { display: flex; justify-content: space-between; color: var(--muted); }
-.macros .fib div b { color: var(--ink); font-family: var(--num); }
-.macros .fib .track { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
-.macros .fib .track span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-.macros .mnote { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
 .piece-set { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .piece-set input { width: 72px; padding: 6px 8px; font-size: 15px; background: var(--bg); border: 0; border-radius: 9px; text-align: center; }
 .piece-set small { flex-basis: 100%; font-size: 13px; }
@@ -170,14 +165,6 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .hcol .hv { font-size: 12px; font-variant-numeric: tabular-nums; }
 .hcol[aria-current="true"] small { color: var(--ink); font-weight: 700; }
 
-/* Example week */
-.plan { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.plan li { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 10px; padding: 9px 0; border-bottom: .5px solid var(--line); }
-.plan li > span { font-size: 15px; font-weight: 600; color: var(--muted); }
-.plan li[aria-current="date"] > span { color: var(--acc-text); }
-.plan .tags { display: flex; gap: 6px; flex-wrap: wrap; }
-.plan .tags b { background: var(--fill); border-radius: 999px; padding: 4px 11px; font-size: 14px; font-weight: 500; }
-
 /* Body */
 .body-big { display: flex; align-items: baseline; gap: 8px 10px; flex-wrap: wrap; }
 .body-big .val { font-family: var(--num); font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
@@ -185,7 +172,7 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .stats { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
 .stats b { font-weight: 600; }
 .spark svg { display: block; width: 100%; height: auto; overflow: visible; }
-.weighin { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.weighlink { color: var(--acc-text); font-weight: 600; font-size: 15px; text-decoration: none; }
 .measures { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
 .measure { border-bottom: .5px solid var(--line); padding: 10px 0; display: flex; flex-direction: column; gap: 1px; }
 .measure .mv { font-family: var(--num); font-weight: 700; font-size: 20px; }
@@ -260,12 +247,12 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       <div class="big">
         <span class="val" id="kcal">0</span>
         <span class="of">kcal of <span class="num" id="kcalTarget">–</span></span>
-        <button class="pill" id="kcalStatus" type="button">Estimate your burn</button>
+        <span class="pill" id="kcalStatus"></span>
       </div>
       <div class="bar" id="kbar" role="img" aria-label="Calories against target"></div>
+      <span class="avg7" id="avg7" hidden></span>
       <span class="note" id="kcalNote"></span>
     </div>
-    <div class="macros" id="macros" hidden></div>
   </section>
 
   <section class="meals" id="meals" aria-label="Meals"></section>
@@ -301,15 +288,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     </div>
     <span class="note" id="avg"></span>
     <div class="hist" id="hist"></div>
-    <span class="note" id="avgKcal"></span>
-  </section>
-
-  <section class="panel" aria-label="Example week">
-    <div class="panel-head">
-      <h2>Example week</h2>
-      <span class="note">Two proteins a day</span>
-    </div>
-    <ul class="plan" id="plan"></ul>
   </section>
 
   <section class="panel" id="body" aria-label="Body">
@@ -317,12 +295,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       <h2>Body</h2>
       <span class="note" id="bodyLast"></span>
     </div>
-    <form class="weighin" id="weighForm" novalidate>
-      <a class="primary" href="weight.html" style="text-decoration:none">Log weight</a>
-      <input id="wKg" type="hidden">
-      
-      <span class="note" id="wNote"></span>
-    </form>
+    <a class="weighlink" href="./">Weigh in on Today ›</a>
     <div id="bodyTop" style="display:flex;flex-direction:column;gap:12px"></div>
     <ul class="measures" id="measures"></ul>
     <form class="bodyform" id="bodyForm" novalidate>
@@ -330,7 +303,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
         <span class="label">Measure</span>
         <input class="input" type="date" id="bDate" style="width:auto" aria-label="Date measured">
       </div>
-      <p class="hint" id="bExisting" hidden>Already measured on this date. Saving replaces it.</p>
+      <p class="hint" id="bExisting" hidden>Already measured on this date. Saving updates it (a weigh-in that day is kept).</p>
       <div class="fields" id="bFields"></div>
       <div class="row">
         <button class="primary" type="submit">Save measurements</button>
@@ -356,7 +329,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   </section>
 
   <details class="panel" id="settings">
-    <summary><h2>Your target and burn</h2><span class="chev">›</span></summary>
+    <summary><h2>Your targets</h2><span class="chev">›</span></summary>
     <div class="fields">
       <div class="field"><label for="sWeight">Weight now (kg)</label><input class="input" id="sWeight" type="number" min="30" max="300" step="0.1" inputmode="decimal"></div>
       <div class="field"><label for="sHeight">Height (cm)</label><input class="input" id="sHeight" type="number" min="100" max="250" step="1" inputmode="numeric"></div>
@@ -375,6 +348,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       <span class="note" id="calcBmi"></span>
     </div>
     <div class="calc">
+      <span class="label">Burn, a rough estimate</span>
       <span class="eq" id="burnEq"></span>
       <span class="note" id="burnHow"></span>
     </div>
@@ -577,49 +551,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       ["a-lamb", "Lamb leg steaks", "cooked", 27, 210, ["steak", 115]],
     ]},
   ];
-  // Carbs, fat and fibre in grams, on the same basis as each food above (per serving, or per 100 g for foods
-  // logged by weight). Typical UK label and USDA FoodData Central values for the kind of food, checked against
-  // each food's protein and calories (4/4/9 kcal per g), not read off each pack. Meat and fish have no fibre.
-  const MACRO_BY_ID = {
-    "a-oats": [60, 6, 9.8], "a-oats-scot": [60.5, 6.2, 9.7], honey: [5.7, 0, 0], scoop: [5, 3, 0], yog: [18, 2, 0], banana: [27, 0.4, 3.1], apple: [19, 0.2, 3.6],
-    "m-veg-cbc": [3.8, 0.1, 2.8],
-    "m-dough-custard": [37, 9.5, 1.7], "a-tortilla-ls": [60, 27.5, 3], "a-houmous": [12.4, 23.4, 5.5],
-    "y-aldi-0": [3.4, 0.2, 0], "y-aldi-honey": [12, 0.9, 0], "y-aldi-10": [3.5, 10.2, 0],
-    "y-savers": [7.5, 1.2, 0], "y-aldi-ffgs": [8.5, 0.3, 0], "y-mor-ffgs": [8, 0.2, 0],
-    "y-fage-0": [3, 0, 0], "y-fage-5": [3, 5, 0], "y-mor-0": [5.2, 0.5, 0], "y-mor-10": [4, 10, 0],
-    "a-rice-long": [72.5, 4.1, 2.5], "a-rice-basmati": [66.1, 4.6, 2.5], "a-rice-whole": [71.4, 6.7, 16.5], "a-rice-veg": [75.8, 3.8, 5.4],
-    "a-rice-mex": [71.2, 5.8, 6.3], "a-rice-steamed-basmati": [72.4, 7.5, 1.7], "a-rice-quinoa": [73.3, 6, 4.6], "a-rice-seeds": [69.2, 8.5, 7],
-    "a-rice-wildred": [87.3, 5.3, 4], "a-rice-pilau": [76, 7, 2], "a-rice-lime": [75, 6, 1.5], "a-rice-coconut": [70, 15, 2], "a-rice-bbq": [74, 5.5, 2.5],
-    "a-rice-chicken": [71.5, 3.8, 6.4], "a-rice-eggfried": [69.2, 4.2, 4], "a-rice-peri": [73.8, 6, 5.8], "a-rice-pepper": [68.5, 2.5, 6.5],
-    "a-rice-carib": [76.8, 6, 7],
-    "a-pasta-pesto": [42, 9.1, 4.2], "a-pasta-mac": [33.9, 5.9, 2.5], "a-pasta-tomato": [33.8, 5.3, 4.9],
-    "a-chicken-cooked": [0, 4.4, 0], "a-chk-ash": [0, 3.3, 0], "a-chk-ash2": [0, 1.1, 0], "a-chk-ee": [0.2, 2.4, 0.1], "a-chk-mini": [0, 2, 0], "a-chk-diced": [0, 2.1, 0],
-    sardines: [0, 13, 0], tuna: [0, 1, 0], "ee-battered": [17, 10, 1],
-    "af-chicken": [0, 3.6, 0], "m-deli-crispy-mini": [14.1, 8.4, 1.7], "a-tenders-hot": [13, 11.5, 1], "raw-salmon": [0, 15, 0],
-    "a-sal-scot": [1.5, 17.1, 0], "a-sal-boneless": [0.1, 16, 0], "a-sal-boneless4": [0, 14.7, 0], "a-sal-lsmoked": [1.5, 17.1, 0],
-    "a-sal-gh": [2.8, 19.9, 0], "a-sal-gh-inf": [2.8, 19.9, 0], "a-sal-swchilli": [2.4, 15, 0], "a-sal-gcl": [3.4, 17.2, 0.3], "a-sal-redthai": [3.7, 15.9, 0],
-    "a-sal-sockeye": [0.8, 6.6, 0.6], "a-sal-joint": [0, 13, 0], "a-sal-pieces": [0.1, 16.5, 0.5],
-    "a-trout": [0, 8.5, 0], "a-sal-hs": [1.9, 9.9, 0.5], "a-sal-hs-swchilli": [2.8, 10.3, 0.6], "a-sal-kiln": [1.4, 13, 0.5],
-    "a-pollock": [1, 0.2, 0.4], "a-cod": [0, 1, 0], "a-hake": [0, 1.5, 0], "a-haddock": [0, 0.8, 0], "a-tuna": [0, 1.5, 0], "a-yftuna": [0, 1.5, 0],
-    "a-basa": [0, 5, 0], "a-sbasa": [0, 5, 0], "a-mack": [0, 25, 0], "a-mack-pep": [0, 25, 0], "a-mack-sweet": [4, 25, 0], "m-seabass": [0, 11.5, 0],
-    "a-fil-scot": [0, 9, 0], "a-fil-brit-angus": [0, 9, 0], "a-fil-brit30": [0, 9, 0], "a-fil-ash": [0, 9, 0],
-    "a-rump-ash": [0, 8.5, 0], "a-rump-ss": [0, 8.5, 0], "a-rump-bigdaddy": [0, 8.5, 0], "a-ranch-brit": [0, 8, 0], "a-ranch-scot": [0, 8, 0],
-    "a-ee-steak": [0, 8.5, 0], "a-braising": [0, 8.7, 0], "a-sirloin": [0, 11, 0], "a-ribeye": [0, 18, 0], "a-ribeye-dry": [0, 18, 0],
-    "a-wag-fillet": [0, 14, 0], "a-wag-rump": [0, 13, 0], "a-wag-sirloin": [0, 19, 0], "a-wag-ribeye": [0, 25, 0],
-    "a-wag-flat": [0, 21, 0], "a-wag-denver": [0, 22, 0], "a-wag-picanha": [0, 23, 0], "a-lamb": [0, 11, 0],
-  };
-  const FIBRE_TARGET = 30;   // g a day, the UK guideline for adults
-
-  // An example week of main proteins, Monday first.
-  const PLAN = [
-    ["Mon", "Chicken", "Sardines"],
-    ["Tue", "Chicken", "White fish"],
-    ["Wed", "Red meat", "Chicken"],
-    ["Thu", "Chicken", "Sardines"],
-    ["Fri", "White fish", "Red meat"],
-    ["Sat", "Chicken", "Sardines"],
-    ["Sun", "Red meat", "Chicken"],
-  ];
   const DEFAULT_PROFILE = { weightKg: null, heightCm: null, targetKg: null, gPerKg: 1.8, waistTargetCm: null, age: null, stepsPerDay: 10000, kcalTarget: null };
   const FACTORS = [1.6, 1.8, 2.0, 2.2];
   // Body section measures. dir is which way counts as progress: -1 down, 1 up, 0 just track it.
@@ -660,6 +591,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
   function defaultMeal() { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 18 ? "snack" : "dinner"; }
+  const ymdNow = () => new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   const round1 = n => Math.round(n * 10) / 10;
   const fmt = n => (Math.round(n * 10) / 10).toString();
@@ -679,20 +611,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     return { sum, missing };
   }
   const kc = n => Math.round(n).toLocaleString("en-GB");
-  // Carbs, fat and fibre for an entry: its own values if it has them (your own foods), else the built-in food's.
-  const PRESET_MACRO = new Map(PRESETS.flatMap(g => g.items.filter(([id]) => MACRO_BY_ID[id]).map(([id, name]) => [name, MACRO_BY_ID[id]])));
-  PRESET_MACRO.set("Porridge oats", [48, 6.4, 7.2]);   // the old 80 g serving, for days logged before oats went by weight
-  function entryMacro(e) {
-    const m = e.carbs != null ? [Number(e.carbs) || 0, Number(e.fat) || 0, Number(e.fibre) || 0] : PRESET_MACRO.get(e.name);
-    if (!m) return null;
-    const k = e.per100 ? e.grams / 100 : e.qty;
-    return { c: m[0] * k, f: m[1] * k, fb: m[2] * k };
-  }
-  function macrosOf(list) {
-    const out = { p: totalOf(list), c: 0, f: 0, fb: 0, missing: 0 };
-    for (const e of list) { const m = entryMacro(e); if (!m) { out.missing++; continue; } out.c += m.c; out.f += m.f; out.fb += m.fb; }
-    return out;
-  }
   // What a day burns, estimated. Resting burn is Katch–McArdle (from lean mass) when the Body section gives a
   // body-fat estimate, otherwise Mifflin–St Jeor for men. A desk day is resting × 1.2, which already covers about
   // 5,000 steps (the usual cut-off for "sedentary"); steps beyond that cost about 0.5 kcal per kg per km walked,
@@ -713,10 +631,13 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   const daysBetween = (a, b) => { const t = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 864e5); };
   // Real burn from your own data over the last 28 days: what you ate on average, plus the energy in the
   // weight you lost (about 7,700 kcal a kg). The weight trend is a least-squares line through the weigh-ins,
-  // so one salty day doesn't swing it. Needs 6+ weigh-ins over 14+ days and food logged on 80% of those days.
-  const REAL = { weighIns: 6, days: 14, logged: 0.8 };
+  // so one salty day doesn't swing it. The first two weeks of a cut shed glycogen and water and would inflate it by
+  // ~800 kcal a day, so the window starts on day 14 of the plan or later, and it needs 20+ weigh-ins over 21+ days,
+  // food logged on 90% of those days, and a result inside 2,300–3,400 kcal (anything else is noise, not shown).
+  const PLAN_START = "2026-12-07";
+  const REAL = { weighIns: 20, days: 21, logged: 0.9, min: 2300, max: 3400 };
   function realBurn() {
-    const to = shiftDate(todayStr(), -1), from = shiftDate(to, -27);
+    const to = shiftDate(todayStr(), -1), early = shiftDate(PLAN_START, 14), back = shiftDate(to, -27), from = back > early ? back : early;
     const ws = series("weight").filter(p => p.date >= from && p.date <= to);
     const start = ws[0]?.date;
     const period = start ? daysBetween(start, to) + 1 : 0;
@@ -729,11 +650,19 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const xs = ws.map(p => daysBetween(start, p.date)), mx = xs.reduce((a, b) => a + b) / xs.length, my = ws.reduce((a, p) => a + p.v, 0) / ws.length;
     const slope = xs.reduce((a, x, i) => a + (x - mx) * (ws[i].v - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);   // kg a day
     const eaten = logged.reduce((a, d) => a + kcalOf(entries(d)).sum, 0) / logged.length;
-    return { ...out, ready: true, eaten, perWeek: slope * 7, total: Math.round((eaten - slope * 7700) / 10) * 10 };
+    const total = Math.round((eaten - slope * 7700) / 10) * 10;
+    if (total < REAL.min || total > REAL.max) return { ...out, ready: false };
+    return { ...out, ready: true, eaten, perWeek: slope * 7, total };
   }
-  // The daily calorie target: whatever you set in the settings, 2,200 kcal until you do. The formula burn (resting +
-  // desk day + steps, no gym or sport) is still worked out and shown beside it, so you can see the deficit; the real burn is only a check.
-  const CAL_TARGET = 2200;
+  // The daily calorie cap: whatever you set in the settings, 2,000 kcal until you do. The formula burn (resting +
+  // desk day + steps, no gym or sport) is a rough estimate shown only in the settings.
+  const CAL_TARGET = 2000, AVG_GREEN = 2100, AVG_AMBER = 2300;
+  // Average calories over the last 7 finished days (today isn't counted until it's over) that have food logged.
+  function avg7() {
+    const today = todayStr();
+    const done = Array.from({ length: 7 }, (_, i) => shiftDate(today, -1 - i)).filter(d => entries(d).length);
+    return done.length ? { avg: done.reduce((s, d) => s + kcalOf(entries(d)).sum, 0) / done.length, n: done.length } : null;
+  }
   function calTarget() {
     const b = burn();
     return { avg: b ? b.total : null, target: state.profile.kcalTarget ?? CAL_TARGET, b };
@@ -774,11 +703,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
   let user = null;
   const must = ({ data, error }) => { if (error) throw error; return data; };
-  const profileRow = () => ({
-    user_id: user.id, weight_kg: state.profile.weightKg, height_cm: state.profile.heightCm, target_kg: state.profile.targetKg,
-    g_per_kg: state.profile.gPerKg, waist_target_cm: state.profile.waistTargetCm, age: state.profile.age,
-    steps_per_day: state.profile.stepsPerDay ?? DEFAULT_PROFILE.stepsPerDay, kcal_target: state.profile.kcalTarget, custom_foods: state.custom, saved_at: Date.now(),
-  });
+  const profileFromRow = r => r ? { weightKg: num(r.weight_kg), heightCm: num(r.height_cm), targetKg: num(r.target_kg), gPerKg: num(r.g_per_kg) ?? 1.8, waistTargetCm: num(r.waist_target_cm),
+    age: num(r.age), stepsPerDay: num(r.steps_per_day) ?? DEFAULT_PROFILE.stepsPerDay, kcalTarget: num(r.kcal_target) } : null;
   const cloud = {
     async load() {
       const [p, d, b] = await Promise.all([
@@ -788,52 +714,172 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       ]);
       const prof = must(p), days = must(d), body = must(b);
       return {
-        profile: prof ? { weightKg: num(prof.weight_kg), heightCm: num(prof.height_cm), targetKg: num(prof.target_kg), gPerKg: num(prof.g_per_kg) ?? 1.8, waistTargetCm: num(prof.waist_target_cm),
-          age: num(prof.age), stepsPerDay: num(prof.steps_per_day) ?? DEFAULT_PROFILE.stepsPerDay, kcalTarget: num(prof.kcal_target) } : null,
+        profile: profileFromRow(prof),
         body: Object.fromEntries(body.map(r => [r.date, r.measures && typeof r.measures === "object" ? r.measures : {}])),
         custom: prof && Array.isArray(prof.custom_foods) ? prof.custom_foods : [],
         days: Object.fromEntries(days.map(r => [r.date, Array.isArray(r.entries) ? r.entries : []])),
       };
     },
-    async saveDay(date) {
-      const list = entries(date);
-      if (!list.length) must(await sb.from("protein_days").delete().eq("date", date));
-      else must(await sb.from("protein_days").upsert({ user_id: user.id, date, entries: list, saved_at: Date.now() }, { onConflict: "user_id,date" }));
+    // Every write reads the row first and merges this phone's changes into it, by entry id, so a write can
+    // never drop foods logged on another device (or ones this page failed to load).
+    async flushDay(date, op) {
+      const row = must(await sb.from("protein_days").select("entries").eq("date", date).maybeSingle());
+      const merged = withKcal(applyOps(Array.isArray(row?.entries) ? row.entries : [], op));
+      if (merged.length) must(await sb.from("protein_days").upsert({ user_id: user.id, date, entries: merged, saved_at: Date.now() }, { onConflict: "user_id,date" }));
+      else if (row) must(await sb.from("protein_days").delete().eq("date", date));
+      return merged;
     },
-    async saveBody(date) {
-      const m = state.body[date];
-      if (!m) must(await sb.from("body_measurements").delete().eq("date", date));
-      else must(await sb.from("body_measurements").upsert({ user_id: user.id, date, measures: m, saved_at: Date.now() }, { onConflict: "user_id,date" }));
+    async flushBody(date, op) {
+      const row = must(await sb.from("body_measurements").select("measures").eq("date", date).maybeSingle());
+      const had = row?.measures && typeof row.measures === "object" ? row.measures : {};
+      // The tape form updates the measures it holds; a weigh-in logged on Today that day is kept.
+      const m = op.del ? null : { ...(had.weight != null && op.set.weight == null ? { weight: had.weight } : {}), ...op.set };
+      if (m) must(await sb.from("body_measurements").upsert({ user_id: user.id, date, measures: m, saved_at: Date.now() }, { onConflict: "user_id,date" }));
+      else if (row) must(await sb.from("body_measurements").delete().eq("date", date));
+      return m;
     },
-    async saveProfile() { must(await sb.from("protein_profile").upsert(profileRow(), { onConflict: "user_id" })); },
+    async flushProfile(op) {
+      const row = must(await sb.from("protein_profile").select("weight_kg,height_cm,target_kg,g_per_kg,waist_target_cm,age,steps_per_day,kcal_target,custom_foods").maybeSingle());
+      const p = { ...DEFAULT_PROFILE, ...(profileFromRow(row) || {}), ...op.patch };
+      const custom = applyOps(Array.isArray(row?.custom_foods) ? row.custom_foods : [], { put: op.add, del: op.del });
+      must(await sb.from("protein_profile").upsert({
+        user_id: user.id, weight_kg: p.weightKg, height_cm: p.heightCm, target_kg: p.targetKg, g_per_kg: p.gPerKg, waist_target_cm: p.waistTargetCm, age: p.age,
+        steps_per_day: p.stepsPerDay ?? DEFAULT_PROFILE.stepsPerDay, kcal_target: p.kcalTarget, custom_foods: custom, saved_at: Date.now(),
+      }, { onConflict: "user_id" }));
+      return { profile: p, custom };
+    },
   };
   function num(v) { return v == null ? null : Number(v); }
 
-  // One write at a time per row; a burst of taps collapses into one save of the latest state.
-  const flushing = {}, pending = {};
-  function save(key, fn) {
-    writeLocalIfSignedOut();
-    if (!user) return;
-    pending[key] = fn;
-    if (flushing[key]) return;
-    flushing[key] = true;
-    (async () => {
-      while (pending[key]) {
-        const f = pending[key]; pending[key] = null;
-        try { await f(); hideError(); }
-        catch { showError("Couldn’t save that change online. Check your signal; it will save with your next change."); }
-      }
-      flushing[key] = false;
-    })();
+  // ---- pending changes (signed in) ----
+  // Every change is first written to this phone's outbox (localStorage), as operations rather than whole rows:
+  // foods added/changed (by id) and removed (by id) per date, tape measurements per date, settings fields and
+  // custom foods added/removed. The outbox only goes online after a load from the server has succeeded, and it is
+  // merged INTO what the server has. Closing the app, a failed load or a reload never loses it.
+  let loaded = false;   // the last cloud load succeeded
+  const outboxKey = () => `${KEY}:outbox:${user.id}`;
+  const emptyOutbox = () => ({ days: {}, body: {}, profile: null, init: null });
+  function readOutbox() {
+    if (!user) return emptyOutbox();
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(outboxKey()) || "null"); } catch {}
+    o = o && typeof o === "object" ? o : memOutbox && JSON.parse(JSON.stringify(memOutbox));
+    return { ...emptyOutbox(), ...(o || {}) };
   }
-  function writeLocalIfSignedOut() { if (!user) writeLocal(); }
-  const saveDay = date => save("day:" + date, () => cloud.saveDay(date));
-  const saveProfile = () => save("profile", () => cloud.saveProfile());
-  const saveBody = date => save("body:" + date, () => cloud.saveBody(date));
+  let memOutbox = null;   // if this browser blocks storage, at least keep it for the session
+  function writeOutbox(o) {
+    const empty = !Object.keys(o.days).length && !Object.keys(o.body).length && !o.profile && !o.init;
+    memOutbox = empty ? null : o;
+    try { if (empty) localStorage.removeItem(outboxKey()); else localStorage.setItem(outboxKey(), JSON.stringify(o)); } catch {}
+  }
+  const keyOf = x => x.id ?? x.name;
+  // Apply put (id -> item) and del ([ids]) to a list: changed items stay in place, new ones go on the end.
+  function applyOps(list, op) {
+    if (!op) return list;
+    const put = op.put || {}, del = new Set(op.del || []);
+    const out = list.filter(x => !del.has(keyOf(x))).map(x => put[keyOf(x)] ?? x);
+    const have = new Set(out.map(keyOf));
+    for (const [k, x] of Object.entries(put)) if (!have.has(k) && !del.has(k)) out.push(x);
+    return out;
+  }
+  function addOps(slot, put, del) {
+    slot.put = slot.put || {}; slot.del = slot.del || [];
+    for (const x of put) { slot.put[keyOf(x)] = x; slot.del = slot.del.filter(k => k !== keyOf(x)); }
+    for (const k of del) { delete slot.put[k]; if (!slot.del.includes(k)) slot.del.push(k); }
+  }
+  // Remove from the outbox exactly the operations that were just saved (newer ones stay).
+  function dropSaved(slot, saved) {
+    for (const [k, x] of Object.entries(saved.put || {})) if (JSON.stringify(slot.put?.[k]) === JSON.stringify(x)) delete slot.put[k];
+    if (slot.del) slot.del = slot.del.filter(k => !(saved.del || []).includes(k));
+    return !Object.keys(slot.put || {}).length && !(slot.del || []).length;
+  }
+  // Overlay unsaved changes on what was loaded, so they show (and are never dropped) after a reload.
+  function overlayOutbox() {
+    const o = readOutbox();
+    for (const [date, op] of Object.entries(o.days)) { const l = applyOps(entries(date), op); if (l.length) state.days[date] = l; else delete state.days[date]; }
+    for (const [date, op] of Object.entries(o.body)) { if (op.del) delete state.body[date]; else state.body[date] = { ...(state.body[date]?.weight != null && op.set.weight == null ? { weight: state.body[date].weight } : {}), ...op.set }; }
+    if (o.profile) { state.profile = { ...state.profile, ...o.profile.patch }; state.custom = applyOps(state.custom, { put: o.profile.add, del: o.profile.del }); }
+  }
+  const pendingCount = () => { const o = readOutbox(); return Object.keys(o.days).length + Object.keys(o.body).length + (o.profile ? 1 : 0); };
+
+  // Calories on every entry: anything logged without them takes the built-in food's value.
+  const withKcal = list => list.map(e => e.kcal == null && PRESET_KCAL.get(e.name) != null ? { ...e, kcal: PRESET_KCAL.get(e.name) } : e);
+
+  function queueDay(date, put = [], del = []) {
+    if (state.days[date]) state.days[date] = withKcal(state.days[date]);
+    if (!user) { writeLocal(); return; }
+    const o = readOutbox(); addOps(o.days[date] = o.days[date] || {}, put, del); writeOutbox(o); flush();
+  }
+  function queueBody(date) {
+    if (!user) { writeLocal(); return; }
+    const o = readOutbox(); o.body[date] = state.body[date] ? { set: state.body[date] } : { del: true }; writeOutbox(o); flush();
+  }
+  function queueProfile(patch = {}, add = [], del = []) {
+    if (!user) { writeLocal(); return; }
+    const o = readOutbox(); o.profile = o.profile || { patch: {}, add: {}, del: [] };
+    Object.assign(o.profile.patch, patch);
+    const slot = { put: o.profile.add, del: o.profile.del }; addOps(slot, add, del); o.profile.add = slot.put; o.profile.del = slot.del;
+    writeOutbox(o); flush();
+  }
+
+  let flushing = false, flushAgain = false;
+  async function flush() {
+    if (!user || !sb) return;
+    if (!loaded) { if (!loading) showLoadError(); return; }   // never write before a load has succeeded (a load in progress flushes when done)
+    if (flushing) { flushAgain = true; return; }
+    flushing = true;
+    const forUser = user.id;
+    try {
+      do {
+        flushAgain = false;
+        const o = readOutbox();
+        if (o.init) {   // settings from before sign-in: only if there are none online yet
+          const p = { ...DEFAULT_PROFILE, ...o.init };
+          must(await sb.from("protein_profile").upsert({ user_id: user.id, weight_kg: p.weightKg, height_cm: p.heightCm, target_kg: p.targetKg, g_per_kg: p.gPerKg ?? 1.8, waist_target_cm: p.waistTargetCm ?? null, age: p.age ?? null,
+            steps_per_day: p.stepsPerDay ?? DEFAULT_PROFILE.stepsPerDay, kcal_target: p.kcalTarget ?? null, custom_foods: [], saved_at: Date.now() }, { onConflict: "user_id", ignoreDuplicates: true }));
+          const cur = readOutbox(); cur.init = null; writeOutbox(cur);
+        }
+        for (const [date, op] of Object.entries(o.days)) {
+          const merged = await cloud.flushDay(date, op);
+          if (!user || user.id !== forUser) return;
+          const cur = readOutbox(); if (cur.days[date] && dropSaved(cur.days[date], op)) delete cur.days[date]; writeOutbox(cur);
+          const l = applyOps(merged, cur.days[date]); if (l.length) state.days[date] = l; else delete state.days[date];
+        }
+        for (const [date, op] of Object.entries(o.body)) {
+          await cloud.flushBody(date, op);
+          if (!user || user.id !== forUser) return;
+          const cur = readOutbox(); if (JSON.stringify(cur.body[date]) === JSON.stringify(op)) delete cur.body[date]; writeOutbox(cur);
+        }
+        if (o.profile) {
+          const r = await cloud.flushProfile(o.profile);
+          if (!user || user.id !== forUser) return;
+          const cur = readOutbox();
+          if (JSON.stringify(cur.profile) === JSON.stringify(o.profile)) cur.profile = null;
+          writeOutbox(cur);
+          state.custom = cur.profile ? applyOps(r.custom, { put: cur.profile.add, del: cur.profile.del }) : r.custom;
+        }
+      } while (flushAgain);
+      renderBanner();
+    } catch {
+      const n = pendingCount();
+      showError(`Couldn’t save online. ${n ? "Your changes are kept on this phone and" : "It"} will save when you have signal.`);
+    } finally {
+      flushing = false;
+      render();
+    }
+  }
+  const saveDay = (date, put, del) => queueDay(date, put, del);
+  const saveBody = date => queueBody(date);
 
   const banner = $("banner");
-  function showError(text) { banner.className = "banner err"; banner.textContent = text; banner.hidden = false; }
-  function hideError() { if (banner.classList.contains("err")) renderBanner(); }
+  function showError(text, retry = true) {
+    banner.className = "banner err"; banner.hidden = false;
+    banner.replaceChildren(el("span", {}, text), retry && sb && user ? el("button", { type: "button", onclick: () => reload() }, "Retry") : null);
+  }
+  function showLoadError() {
+    const n = pendingCount();
+    showError(`Couldn’t load your log, so nothing is saved online yet${n ? `; ${n === 1 ? "this change is" : "your changes are"} kept on this phone` : ""}. Check your signal.`);
+  }
   function renderBanner() {
     banner.className = "banner";
     if (user) { banner.hidden = true; return; }
@@ -842,6 +888,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       : "Saved in this browser only. Sign in at the bottom to keep your log safe online.";
   }
 
+  let loading = null;
   async function reload() {
     if (!user) {
       const l = readLocal();
@@ -852,22 +899,31 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       workouts = null;
       render(); if (!bodyDirty) fillBodyForm(); return;
     }
-    if (Object.values(flushing).some(Boolean)) return;   // don't overwrite changes still saving
-    try {
+    if (loading) return loading;
+    loading = (async () => {
       const forUser = user.id;
-      const c = await cloud.load();
-      if (!user || user.id !== forUser) return;
-      state.profile = { ...DEFAULT_PROFILE, ...(c.profile || {}) };
-      state.custom = c.custom;
-      state.days = c.days;
-      state.body = c.body;
-      loadWorkouts();
-      renderBanner();
-    } catch {
-      showError("Couldn’t load your log. Check your signal, then reload the page.");
-    }
-    render();
-    if (!bodyDirty) fillBodyForm();
+      try {
+        const c = await cloud.load();
+        if (!user || user.id !== forUser) return;
+        state.profile = { ...DEFAULT_PROFILE, ...(c.profile || {}) };
+        state.custom = c.custom;
+        state.days = c.days;
+        state.body = c.body;
+        loaded = true;
+        overlayOutbox();   // unsaved changes from this phone stay on screen, then go online
+        loadWorkouts();
+        renderBanner();
+        if (pendingCount()) flush();
+      } catch {
+        if (!user || user.id !== forUser) return;
+        loaded = false;
+        overlayOutbox();   // what was loaded before (if anything) plus this phone's unsaved changes
+        showLoadError();
+      }
+      render();
+      if (!bodyDirty) fillBodyForm();
+    })().finally(() => { loading = null; });
+    return loading;
   }
 
   // ---- account ----
@@ -921,22 +977,26 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       : (error.message || "Something went wrong. Check your signal and try again.");
   }
   async function useAccount(u) {
-    user = u;
+    user = u; loaded = false;
     let moved = 0;
     if (u) {
-      // First sign-in on this browser: move its log online. Days already online win; the local copy is set aside, not deleted.
+      // First sign-in on this browser: move its log online. Foods are merged into the days already online by entry id
+      // (through the outbox, after the first successful load); settings already online win. A copy is set aside.
       const mine = readLocal();
       const days = Object.entries(mine.days || {}).filter(([, list]) => Array.isArray(list) && list.length);
       const body = Object.entries(mine.body || {}).filter(([, m]) => m && typeof m === "object" && Object.keys(m).length);
       if (days.length || body.length || mine.profile || (mine.custom || []).length) {
         try {
-          if (days.length) must(await sb.from("protein_days").upsert(days.map(([date, list]) => ({ user_id: u.id, date, entries: list, saved_at: Date.now() })), { onConflict: "user_id,date", ignoreDuplicates: true }));
-          if (body.length) must(await sb.from("body_measurements").upsert(body.map(([date, m]) => ({ user_id: u.id, date, measures: m, saved_at: Date.now() })), { onConflict: "user_id,date", ignoreDuplicates: true }));
-          if (mine.profile || (mine.custom || []).length) {
-            const p = mine.profile || DEFAULT_PROFILE;
-            must(await sb.from("protein_profile").upsert({ user_id: u.id, weight_kg: p.weightKg, height_cm: p.heightCm, target_kg: p.targetKg, g_per_kg: p.gPerKg ?? 1.8, waist_target_cm: p.waistTargetCm ?? null, age: p.age ?? null, steps_per_day: p.stepsPerDay ?? DEFAULT_PROFILE.stepsPerDay, kcal_target: p.kcalTarget ?? null, custom_foods: mine.custom || [], saved_at: Date.now() }, { onConflict: "user_id", ignoreDuplicates: true }));
+          const o = readOutbox();
+          for (const [date, list] of days) addOps(o.days[date] = o.days[date] || {}, list.filter(e => e && typeof e === "object").map(e => e.id ? e : { ...e, id: uid() }), []);
+          for (const [date, m] of body) o.body[date] = { set: m };
+          if ((mine.custom || []).length) {
+            o.profile = o.profile || { patch: {}, add: {}, del: [] };
+            for (const c of mine.custom) o.profile.add[keyOf(c)] = c;
           }
-          localStorage.setItem(`${KEY}:moved-online`, JSON.stringify(mine));
+          if (mine.profile) o.init = mine.profile;   // used only if there are no settings online yet
+          writeOutbox(o);
+          localStorage.setItem(`${KEY}:moved-online:${ymdNow()}`, JSON.stringify(mine));
           localStorage.removeItem(KEY);
           moved = days.length;
         } catch { /* stays local; the next sign-in or reload tries again */ }
@@ -956,12 +1016,14 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   function addEntries(items, msg) {
     const date = state.date;
     const added = items.map(item => {
-      const kcal = item.kcal != null && item.kcal !== "" ? { kcal: Number(item.kcal) } : {};
+      // Every entry keeps its calories: its own, else the built-in food's.
+      const k = item.kcal != null && item.kcal !== "" ? Number(item.kcal) : PRESET_KCAL.get(item.name);
+      const kcal = k != null ? { kcal: k } : {};
       const base = { id: uid(), meal: item.meal, name: item.name, serving: item.serving || "", protein: Number(item.protein), ...kcal };
       return item.grams ? { ...base, per100: true, grams: item.grams, t: Date.now() } : { ...base, qty: item.qty || 1, t: Date.now() };
     });
     state.days[date] = [...entries(date), ...added];
-    saveDay(date); render();
+    saveDay(date, added); render();
     lastAdded = { date, ids: added.map(e => e.id) };
     toast(msg);
   }
@@ -976,13 +1038,13 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     state.days[date] = entries(date).map(e => e.id !== id ? e
       : e.per100 ? { ...e, grams: Math.max(5, Math.round(e.grams + delta * 50)) }
       : { ...e, qty: Math.max(0.5, round1(e.qty + delta)) });
-    saveDay(date); render();
+    saveDay(date, entries(date).filter(e => e.id === id)); render();
   }
   function setGrams(id, g) {
     if (!(g > 0)) { render(); return; }
     const date = state.date;
     state.days[date] = entries(date).map(e => e.id === id ? { ...e, grams: Math.min(5000, Math.round(g)) } : e);
-    saveDay(date); render();
+    saveDay(date, entries(date).filter(e => e.id === id)); render();
   }
 
   // Foods eaten in the last 14 days that would close today's protein gap, most-eaten first, preferring ones
@@ -1022,7 +1084,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const item = weighing;
     // Your own weight for one piece (a mug of oats, a fillet), if you've set it.
     const pieceG = item.piece ? (readPieces()[item.name] || item.piece[1]) : null;
-    const start = lastGrams(item.name, pieceG);
+    const start = lastGrams(item.name, pieceG ?? undefined);
     const input = el("input", { class: "input", id: "weighGrams", type: "number", min: "5", max: "5000", step: "50", inputmode: "numeric", value: String(start), "aria-label": `Grams of ${item.name}` });
     const out = el("span", { class: "out" });
     const chips = el("div", { class: "chips" });
@@ -1067,10 +1129,16 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   function removeEntry(id, date = state.date) {
     state.days[date] = entries(date).filter(e => e.id !== id);
     if (!state.days[date].length) delete state.days[date];
-    saveDay(date); render();
+    saveDay(date, [], [id]); render();
   }
-  function setProfile(patch) { state.profile = { ...state.profile, ...patch }; saveProfile(); render(); }
-  function setCustom(list) { state.custom = list; saveProfile(); render(); }
+  function setProfile(patch) { state.profile = { ...state.profile, ...patch }; queueProfile(patch); render(); }
+  // Custom foods are saved as added/removed (by id), so another phone's custom foods are never wiped.
+  function setCustom(list) {
+    const before = new Set(state.custom.map(keyOf)), after = new Set(list.map(keyOf));
+    state.custom = list;
+    queueProfile({}, list.filter(c => !before.has(keyOf(c))), [...before].filter(k => !after.has(k)));
+    render();
+  }
   function toast(msg) {
     $("toastMsg").textContent = msg; $("toast").hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; lastAdded = null; }, 4000);
@@ -1080,7 +1148,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       const { date, ids } = lastAdded;
       state.days[date] = entries(date).filter(e => !ids.includes(e.id));
       if (!state.days[date].length) delete state.days[date];
-      saveDay(date); render();
+      saveDay(date, [], ids); render();
     }
     lastAdded = null; $("toast").hidden = true;
   });
@@ -1113,17 +1181,23 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     }
     bar.setAttribute("aria-label", tgt ? `${fmt(total)} of ${tgt} grams` : `${fmt(total)} grams`);
 
-    // calories against the daily target (burn − 500)
+    // calories against the daily cap (2,000 unless set in Your targets)
     const { sum: kIn, missing } = kcalOf(list);
     const ct = calTarget();
     $("kcal").textContent = kc(kIn);
     $("kcalTarget").textContent = ct ? kc(ct.target) : "–";
     const ks = $("kcalStatus");
-    if (!ct) { ks.className = "pill"; ks.textContent = "Estimate your burn"; }
-    else {
+    {
       const left = ct.target - kIn;
       ks.className = "pill" + (left < 0 ? " over" : " close");
       ks.textContent = left < 0 ? `${kc(-left)} over target` : `${kc(left)} left`;
+    }
+    // The 7-day average of finished, logged days is the headline; one day over doesn't sink the week.
+    const a7 = avg7(), av = $("avg7");
+    av.hidden = !a7;
+    if (a7) {
+      av.className = "avg7 " + (a7.avg <= AVG_GREEN ? "good" : a7.avg <= AVG_AMBER ? "amber" : "red");
+      av.replaceChildren("7-day average ", el("b", {}, `${kc(a7.avg)} kcal`), ` vs ${kc(CAL_TARGET)}`, a7.n < 7 ? ` (${a7.n} logged day${a7.n === 1 ? "" : "s"})` : "");
     }
     const kbar = $("kbar"); kbar.replaceChildren();
     const kscale = Math.max(ct?.target || 0, kIn) || 1;
@@ -1141,11 +1215,13 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     if (opts.length) gap.append(el("span", { class: "note" }, "Close it:"),
       ...opts.map(o => el("button", { type: "button", onclick: () => addEntries([{ ...o.item, meal: state.meal }], `Added ${o.label} to ${MEALS.find(m => m.id === state.meal).name}`) },
         o.kcal == null ? o.label : `${o.label} · ${kc(o.kcal)} kcal`)));
+    // A real day under 1,500 is almost always a half-logged one.
+    const nudge = state.date === todayStr() && new Date().getHours() >= 20 && kIn < 1500 && (!user || loaded);
+    $("kcalNote").className = "note" + (nudge ? " nudge" : "");
     $("kcalNote").textContent = [
-      !ct ? "Add your age under Your target and burn." : "",
+      nudge ? "Finish logging?" : "",
       missing ? `${missing} food${missing === 1 ? "" : "s"} without calories.` : "",
     ].filter(Boolean).join(" ");
-    renderMacros(list);
 
     // meals
     const meals = $("meals"); meals.replaceChildren();
@@ -1190,38 +1266,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
 
     renderGroups();
     renderHistory();
-    renderPlan();
     renderBody();
     renderSettings();
-  }
-
-  // Where today's calories come from (protein and carbs 4 kcal a gram, fat 9), and fibre against 30 g.
-  function renderMacros(list) {
-    const box = $("macros"), m = macrosOf(list);
-    const sv = (tag, attrs, ...kids) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
-    box.hidden = !list.length; box.replaceChildren();
-    if (!list.length) return;
-    const parts = [["Protein", m.p * 4, m.p, "var(--accent)"], ["Carbs", m.c * 4, m.c, "var(--ink)"], ["Fat", m.f * 9, m.f, "var(--muted)"]];
-    const sum = parts.reduce((a, p) => a + p[1], 0) || 1;
-    const R = 34, C = 2 * Math.PI * R, GAP = 2.5;
-    const svg = sv("svg", { viewBox: "0 0 84 84", role: "img", "aria-label": parts.map(p => `${p[0]} ${Math.round(p[1] / sum * 100)}%`).join(", ") + " of calories" },
-      sv("circle", { cx: 42, cy: 42, r: R, fill: "none", stroke: "var(--fill)", "stroke-width": 11 }));
-    let at = 0;
-    for (const [, k, , color] of parts) {
-      const len = k / sum * C;
-      if (len > GAP) svg.append(sv("circle", { cx: 42, cy: 42, r: R, fill: "none", stroke: color, "stroke-width": 11,
-        "stroke-dasharray": `${len - GAP} ${C}`, "stroke-dashoffset": -at, transform: "rotate(-90 42 42)" }));
-      at += len;
-    }
-    svg.append(sv("text", { x: 42, y: 40, "text-anchor": "middle", style: "font: 700 15px var(--num); fill: var(--ink)" }, `${Math.round(parts[0][1] / sum * 100)}%`),
-      sv("text", { x: 42, y: 54, "text-anchor": "middle", style: "font: 600 9px var(--font); fill: var(--muted)" }, "protein"));
-    const rows = el("div", { class: "mlist" }, parts.map(([name, k, g, color]) =>
-      el("div", { class: "mrow" }, el("i", { style: `background:${color}` }), el("span", {}, name), el("span", {}, el("b", {}, `${fmt(Math.round(g))} g`), el("small", {}, `${Math.round(k / sum * 100)}%`)))));
-    const fib = Math.min(1, m.fb / FIBRE_TARGET);
-    box.append(svg, rows,
-      el("div", { class: "fib" }, el("div", {}, el("span", {}, "Fibre"), el("span", {}, el("b", {}, `${fmt(Math.round(m.fb))}`), ` of ${FIBRE_TARGET} g`)),
-        el("div", { class: "track", role: "img", "aria-label": `Fibre ${Math.round(m.fb)} of ${FIBRE_TARGET} grams` }, el("span", { style: `width:${fib * 100}%` }))),
-      ...(m.missing ? [el("span", { class: "mnote" }, `Carbs, fat and fibre leave out ${m.missing} food${m.missing === 1 ? "" : "s"} without them (your own foods without those numbers).`)] : []));
   }
 
   // Meals you've had before in this slot (last 30 days, two or more foods), most often first: one tap logs them again.
@@ -1331,19 +1377,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const avg = logged.length ? Math.round(logged.reduce((a, b) => a + b, 0) / logged.length) : 0;
     $("avg").textContent = !logged.length ? (tgt ? "Dashed line = your target" : "")
       : tgt ? `Avg ${kc(avg)} ${unit} · ${cal ? "within target" : "hit"} ${totals.filter(v => v > 0 && !off(v)).length}/7 · dashed line = target` : `Avg ${kc(avg)} ${unit}`;
-    // Calories against the average burn: today isn't counted until it's over.
-    const done = days.filter(d => d < today && entries(d).length);
-    const avgK = done.length ? done.reduce((s, d) => s + kcalOf(entries(d)).sum, 0) / done.length : 0;
-    const gap = ct.avg != null ? ct.avg - avgK : 0;
-    $("avgKcal").textContent = !done.length ? ""
-      : `Avg ${kc(avgK)} kcal` + (ct.avg != null ? ` · ${kc(Math.abs(gap))} ${gap >= 0 ? "under" : "over"} burn ≈ ${fmt(Math.abs(gap) * 7 / 7700)} kg fat a week` : "");
-  }
-
-  function renderPlan() {
-    const [y, m, d] = state.date.split("-").map(Number);
-    const day = (new Date(y, m - 1, d).getDay() + 6) % 7;   // Monday = 0
-    $("plan").replaceChildren(...PLAN.map(([name, ...proteins], i) =>
-      el("li", { "aria-current": i === day ? "date" : null }, el("span", {}, name), el("div", { class: "tags" }, proteins.map(p => el("b", {}, p))))));
   }
 
   // ---- body ----
@@ -1411,13 +1444,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const waist = series("waist");
     $("bodyLast").textContent = dates.length ? `Last measured ${prettyDate(dates.at(-1))}` : "";
 
-    // Quick weigh-in: the 7-day average against the week before, since single days swing with water.
-    const ws = series("weight"), today = todayStr();
-    const avgIn = (a, b) => { const v = ws.filter(p => p.date > a && p.date <= b).map(p => p.v); return v.length ? v.reduce((x, y) => x + y) / v.length : null; };
-    const wk = avgIn(shiftDate(today, -7), today), prevWk = avgIn(shiftDate(today, -14), shiftDate(today, -7));
-    const wi = $("wKg"); if (document.activeElement !== wi) wi.value = state.body[today]?.weight ?? "";
-    $("wNote").textContent = wk == null ? "" 
-      : `7-day average ${fmt(wk)} kg` + (prevWk != null ? ` (${wk - prevWk <= 0 ? "−" : "+"}${fmt(Math.abs(wk - prevWk))} on the week before)` : "");
     const top = $("bodyTop"); top.replaceChildren();
     if (waist.length) {
       const now = waist.at(-1).v, first = waist[0].v, left = tgt ? now - tgt : null;
@@ -1515,7 +1541,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       ? `BMI now ${bmi(w)} at ${fmt(w)} kg${t > 0 ? ` · at ${fmt(t)} kg it would be ${bmi(t)}` : ""}.`
       : "Add your weight and height to see your BMI.";
     const b = burn(), ct = calTarget(), real = realBurn(), bf = bodyFat(h);
-    $("burnEq").textContent = ct.avg != null ? `Target ${kc(ct.target)} kcal a day · burn ≈ ${kc(ct.avg)}, so ${kc(ct.avg - ct.target)} under` : `Target ${kc(ct.target)} kcal a day. Add age, weight and height to see your burn.`;
+    $("burnEq").textContent = ct.avg != null ? `Formula burn ≈ ${kc(ct.avg)} kcal a day (rough: it can be 300+ off)` : "Add age, weight and height for a rough burn estimate.";
     $("burnHow").textContent = [
       b && bf ? `Resting from lean mass ${fmt(b.w * (1 - bf.v / 100))} kg (body fat ${fmt(bf.v)}%, ${bf.src === "tape" ? "tape" : "smart scale"}).` : "",
       b ? `Resting ${kc(b.rest)} + desk day ${kc(b.daily)} + ${b.steps.toLocaleString("en-GB")} steps ${kc(b.walk)}. No gym counted.` : "",
@@ -1642,17 +1668,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   $("nextDay").addEventListener("click", () => { if (state.date < todayStr()) { state.date = shiftDate(state.date, 1); render(); } });
   $("dateLabel").addEventListener("click", () => { state.date = todayStr(); render(); });
   $("status").addEventListener("click", () => { if (!targetG()) { $("settings").open = true; $("sTarget").focus(); } });
-  $("weighForm").addEventListener("submit", e => {
-    e.preventDefault();
-    const v = Number($("wKg").value), d = todayStr();
-    if (!(v >= 30 && v <= 300)) { $("wNote").textContent = "Enter your weight in kg (30–300)."; $("wKg").focus(); return; }
-    state.body[d] = { ...(state.body[d] || {}), weight: round1(v) };
-    saveBody(d);
-    state.profile = { ...state.profile, weightKg: round1(v) }; saveProfile();
-    $("wKg").blur(); render();
-    if ($("bDate").value === d && !bodyDirty) fillBodyForm();
-  });
-  $("kcalStatus").addEventListener("click", () => { if (!burn()) { $("settings").open = true; $(state.profile.heightCm > 0 ? "sAge" : "sHeight").focus(); } });
   $("search").addEventListener("input", e => { state.query = e.target.value; renderGroups(); });
   $("customForm").addEventListener("submit", e => {
     e.preventDefault();
@@ -1688,10 +1703,12 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       vals[m.id] = round1(v);
     }
     if (!Object.keys(vals).length) { msg.className = "msg err"; msg.textContent = "Enter at least one measurement."; return; }
-    state.body[d] = vals;
+    // Updates the measures in the form; a weigh-in that day (logged on Today) is kept.
+    const had = state.body[d]?.weight;
+    state.body[d] = { ...(had != null && vals.weight == null ? { weight: had } : {}), ...vals };
     saveBody(d);
     // The newest weigh-in also becomes "Weight now", which sets the BMI.
-    if (vals.weight && d === series("weight").at(-1)?.date) { state.profile = { ...state.profile, weightKg: vals.weight }; saveProfile(); }
+    if (vals.weight && d === series("weight").at(-1)?.date) setProfile({ weightKg: vals.weight });
     render(); fillBodyForm();
     msg.className = "msg"; msg.textContent = d === todayStr() ? "Saved." : `Saved for ${shortDate(d)}.`;
   });
@@ -1704,9 +1721,19 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       setProfile({ [key]: v });
     });
   }
-  // Roll over to the new day if the page stays open past midnight.
+  // Roll over to the new day if the page stays open past midnight. Coming back to the app on a new day always
+  // jumps to today (iOS suspends timers, so the visibility check is the one that matters).
   let lastToday = todayStr();
-  setInterval(() => { const t = todayStr(); if (t !== lastToday) { if (state.date === lastToday) state.date = t; lastToday = t; render(); } }, 60000);
+  function rollDay(jump) {
+    const t = todayStr();
+    if (t === lastToday) return;
+    if (jump || state.date === lastToday) state.date = t;
+    lastToday = t; state.meal = defaultMeal();
+    $("bDate").max = t; if (!bodyDirty) { $("bDate").value = t; fillBodyForm(); }
+    render();
+  }
+  setInterval(() => rollDay(false), 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) rollDay(true); });
 
   // ---- start ----
   try { if (localStorage.getItem(CHART_KEY) === "kcal") state.chart = "kcal"; } catch {}
@@ -1720,7 +1747,9 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       started = true;
       setTimeout(() => useAccount(u), 0);   // supabase-js advises against awaiting its calls inside this callback
     });
+    // Back in the app: reload, then the outbox (unsaved changes) is laid on top and sent; nothing unsaved is dropped.
     document.addEventListener("visibilitychange", () => { if (!document.hidden && user) reload(); });
+    addEventListener("online", () => { if (user) loaded ? flush() : reload(); });
   } else {
     useAccount(null);
   }

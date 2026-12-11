@@ -30,6 +30,19 @@
     ],
   };
 
+  /* Benchmarks. cps = targets at the three checkpoints (7 Feb, 4 Apr, 6 Jun 2027). They are a starting line, not fixed:
+     adaptGoals() moves them with what's actually logged (see there). Lifts count a set of 5+ reps with kg; 5 km is seconds. */
+  T.checkDates = ["2027-02-07", "2027-04-04", "2027-06-06"];
+  T.checkLabels = ["7 Feb", "4 Apr", "6 Jun"];
+  T.goals = [
+    { key: "pullups", name: "Pull-ups", kind: "reps", ids: ["pull-up", "weighted-pull-up", "test-pull-up"], cps: [3, 8, 12], unit: "strict reps" },
+    { key: "pushups", name: "Push-ups", kind: "reps", ids: ["push-up", "max-push-ups", "test-push-up"], cps: [25, 33, 40], unit: "in one set" },
+    { key: "bench", name: "Bench press", kind: "lift", ids: ["bench"], cps: [55, 65, 80], gym: true, gain: 20 },
+    { key: "squat", name: "Squat", kind: "lift", ids: ["back-squat"], cps: [60, 80, 110], gym: true, gain: 40 },
+    { key: "deadlift", name: "Deadlift", kind: "lift", ids: ["deadlift"], cps: [80, 110, 140], gym: true, gain: 45 },
+    { key: "5k", name: "5 km", kind: "time", ids: ["parkrun", "test-5k"], cps: [1800, 1620, 1499] },
+  ];
+
   // ---- dates ----
   const pad = n => String(n).padStart(2, "0");
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -133,5 +146,62 @@
     return { ...base, ready: true, perWeek, pct, eta, state };
   }
 
-  root.Score = { T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, status };
+  // ---- benchmarks that follow progress ----
+  // Raw workout rows ({date, entries: {id: [{reps|secs|cm, kg}]}}) to {date, sets: {id: [{n, kg}]}}, the Train tab's shape.
+  const normRows = raw => (raw || []).map(r => ({ date: r.date, sets: Object.fromEntries(Object.entries(r.entries || {}).filter(([, v]) => Array.isArray(v))
+    .map(([id, v]) => [id, v.map(x => ({ n: Number(x.reps ?? x.secs ?? x.cm) || 0, kg: x.kg != null ? Number(x.kg) : undefined }))])) }));
+  // Each date's best for a goal: most reps, heaviest set of 5+, or fastest time.
+  function goalSeries(g, rows) {
+    const out = [];
+    for (const r of rows) {
+      let v = null;
+      for (const id of g.ids) for (const x of (r.sets && r.sets[id]) || []) {
+        const val = g.kind === "lift" ? (x.n >= 5 && x.kg ? x.kg : null) : x.n > 0 ? x.n : null;
+        if (val == null) continue;
+        v = v == null ? val : g.kind === "time" ? Math.min(v, val) : Math.max(v, val);
+      }
+      if (v != null) out.push({ date: r.date, v });
+    }
+    return out.sort((a, b) => a.date < b.date ? -1 : 1);
+  }
+  const r25 = x => Math.round(x / 2.5) * 2.5;
+  /* Targets that move with you. Two rules, both from the training review (11 Dec 2026):
+     1. Lifts recalibrate once, from your real start. Two weeks after your first logged set of 5, the best set of 5 in
+        those two weeks is your baseline. June = baseline + gain (bench +20, squat +40, deadlift +45 kg), kept within
+        10 kg below and 20 kg above the original goal. Earlier checkpoints sit on the straight line from baseline to June.
+        Bench 80 stays if the baseline is 60 kg or more; at 55 it becomes 75.
+     2. Beat a checkpoint and the later ones rise by the same margin (reps, kg, or seconds faster). Miss one and the
+        target stays: the gap shows as "behind" rather than quietly shrinking. */
+  function adaptGoals(rows, now = today()) {
+    const D = T.checkDates;
+    return T.goals.map(g => {
+      const ser = goalSeries(g, rows), cps = [...g.cps], why = [];
+      const best = upTo => { const v = ser.filter(x => x.date <= upTo).map(x => x.v); return v.length ? (g.kind === "time" ? Math.min(...v) : Math.max(...v)) : null; };
+      if (g.kind === "lift" && ser.length) {
+        const d0 = ser[0].date, end = shift(d0, 13);
+        if (now > end) {
+          const base = Math.max(...ser.filter(x => x.date <= end).map(x => x.v));
+          const june = Math.min(g.cps[2] + 20, Math.max(g.cps[2] - 10, r25(base + g.gain)));
+          for (let i = 0; i < 3; i++) if (D[i] > end) cps[i] = i === 2 ? june : r25(base + (june - base) * daysBetween(end, D[i]) / Math.max(1, daysBetween(end, D[2])));
+          if (june !== g.cps[2]) why.push(`June target ${june > g.cps[2] ? "raised" : "set"} to ${june} kg from your start of ${base} kg × 5`);
+        }
+      }
+      for (let i = 0; i < 2; i++) {
+        if (now <= D[i]) break;
+        const b = best(D[i]); if (b == null) continue;
+        const surplus = g.kind === "time" ? cps[i] - b : b - cps[i];
+        if (surplus > 0) {
+          for (let j = i + 1; j < 3; j++) cps[j] = g.kind === "time" ? cps[j] - surplus : g.kind === "lift" ? r25(cps[j] + surplus) : cps[j] + surplus;
+          why.push(`beat the ${T.checkLabels[i]} target by ${g.kind === "time" ? Math.round(surplus) + " s" : surplus + (g.kind === "lift" ? " kg" : "")}, so later targets went up`);
+        }
+      }
+      const ci = D.findIndex(d => d >= now), next = ci < 0 ? 2 : ci;
+      const nowBest = ser.length ? (g.kind === "time" ? Math.min(...ser.map(x => x.v)) : Math.max(...ser.map(x => x.v))) : null;
+      return { ...g, orig: g.cps, cps, why, series: ser, best: nowBest, next };
+    });
+  }
+  // 1499 s is how "under 25:00" is stored.
+  const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
+
+  root.Score = { normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, status };
 })(typeof window !== "undefined" ? window : globalThis);

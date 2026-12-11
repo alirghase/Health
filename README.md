@@ -49,7 +49,8 @@ and one home-screen icon (`manifest.webmanifest`, scoped to `/Health/` so other 
   90 g until you set your own in the weigh box), the Worldwide Foods rice pouches (pilau, lime & coriander, coconut and
   BBQ aren't published online, so they stay estimates), the three pasta pouches, Ashfields and Everyday Essentials
   chicken breast exactly as labelled (raw, weigh before cooking) plus a cooked Ashfields entry at a 75% yield, and the
-  salmon range from each raw label at an 80% cooked yield (hot smoked and kiln roasted as labelled).
+  salmon range from each raw label at an 80% cooked yield (hot smoked and kiln roasted as labelled), and the frozen
+  Alaska pollock fillets from the pack label (oven cooked, 1 fillet = 100 g: 22.7 g protein, 98 kcal; 11 Dec 2026).
 - **Aldi range:** Aldi's salmon, trout, white fish, tuna, mackerel, chicken, turkey, beef and lamb, air-fried
   and weighed cooked (hot smoked fish is ready to eat). Each has quick buttons for 1 or 2 fillets or steaks
   at their typical cooked weight, so you can log without scales; weigh it for an exact figure.

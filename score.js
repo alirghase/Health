@@ -19,14 +19,16 @@
     trainingDays: [1, 2, 4, 5],          // Mon, Tue, Thu, Fri (Date.getDay numbers)
     sessionsPerWeek: 4,
     winPoints: 4,
-    start: { date: "2026-12-07", kg: 90.5 },
-    milestoneKg: 78, floorKg: 72,
+    // Body-weight numbers are not in this public file. They load from your private profile after sign-in
+    // (plan.js -> setPlan). Until then they are null and the weight views show "–".
+    start: { date: "2026-12-07", kg: null },
+    milestoneKg: null, finalKg: null, floorKg: null,
     planRatePerWeek: 0.007,              // 0.7% of body weight a week (Garthe 2011, Helms 2014)
     maintenanceDays: ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],
     checkpoints: [
       { date: "2027-02-07", label: "7 Feb", goals: "Push-ups 25 · Pull-ups 3 · 5k 30:00" },
       { date: "2027-04-04", label: "4 Apr", goals: "Push-ups 33 · Pull-ups 8 · Bench 65×5 · Squat 80×5 · Deadlift 110×5 · 5k 27:00" },
-      { date: "2027-06-06", label: "6 Jun", goals: "76 kg · Pull-ups 12 · Push-ups 40 · Bench 80×5 · Squat 110×5 · Deadlift 140×5 · 5k under 25:00" },
+      { date: "2027-06-06", label: "6 Jun", goals: "Pull-ups 12 · Push-ups 40 · Bench 80×5 · Squat 110×5 · Deadlift 140×5 · 5k under 25:00" },
     ],
   };
 
@@ -125,7 +127,14 @@
     const sxx = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0); if (!sxx) return null;
     return pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / sxx;
   }
-  const planKg = date => T.start.kg * Math.pow(1 - T.planRatePerWeek, daysBetween(T.start.date, date) / 7);
+  const planKg = date => T.start.kg ? T.start.kg * Math.pow(1 - T.planRatePerWeek, daysBetween(T.start.date, date) / 7) : null;
+
+  // Your weight plan, from your private profile (see plan.js). null clears it.
+  function setPlan(p) {
+    const num = v => (v != null && v !== "" && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
+    p = p || {};
+    T.start.kg = num(p.startKg); T.milestoneKg = num(p.milestoneKg); T.finalKg = num(p.finalKg); T.floorKg = num(p.floorKg);
+  }
 
   /* Where the weight stands against the plan line.
      Needs 10+ weigh-ins spread over 14+ days before it will judge pace: with fewer, noise (~0.6 kg a day) swamps the signal. */
@@ -134,11 +143,11 @@
     if (!tr.length) return { ready: false, count: 0, need: 10 };
     const cur = tr[tr.length - 1].trend, recent = weighins.filter(x => daysBetween(x.date, now) < 21 && daysBetween(x.date, now) >= 0);
     const span = recent.length ? daysBetween(recent.map(x => x.date).sort()[0], now) : 0;
-    const plan = planKg(now), gap = cur - plan;
-    const base = { trendKg: cur, planKg: plan, gap, toGo: Math.max(0, cur - T.milestoneKg), count: recent.length, need: 10 };
+    const plan = planKg(now), gap = plan != null ? cur - plan : null, goal = T.milestoneKg;
+    const base = { trendKg: cur, planKg: plan, gap, toGo: goal != null ? Math.max(0, cur - goal) : null, count: recent.length, need: 10 };
     if (recent.length < 10 || span < 14) return { ...base, ready: false };
     const s = slope(weighins, now, 21), perWeek = -s * 7, pct = perWeek / cur;
-    const eta = perWeek > 0.05 ? shift(now, Math.round((cur - T.milestoneKg) / perWeek * 7)) : null;
+    const eta = goal != null && perWeek > 0.05 ? shift(now, Math.round((cur - goal) / perWeek * 7)) : null;
     let state = "on track";
     if (gap > 0.75 || pct < 0.004) state = "behind";
     else if (pct > 0.011) state = "too fast";
@@ -203,5 +212,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, status };
+  root.Score = { normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, setPlan, status };
 })(typeof window !== "undefined" ? window : globalThis);

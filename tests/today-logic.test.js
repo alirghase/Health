@@ -4,6 +4,7 @@ require("../score.js");
 require("../today-logic.js");
 const assert = require("node:assert/strict");
 const { Score: S, TodayLogic: L } = globalThis;
+S.setPlan({ startKg: 100, milestoneKg: 88, finalKg: 85, floorKg: 80 });   // test numbers, not anyone's
 
 const NOW = "2026-12-11";                    // a Friday: a planned training day
 const e = (protein, kcal) => ({ name: "x", protein, kcal, qty: 1 });
@@ -75,12 +76,21 @@ t("steps not synced 2+ days, signed in only", () => {
   assert.equal(L.warnings({ ...base, signedIn: false }).length, 0);
 });
 t("pace warning only once Score.status is ready", () => {
-  const ws = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(NOW, -i), kg: 90.5 - (14 - i) * 0.01 }));
+  const ws = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(NOW, -i), kg: 100 - (14 - i) * 0.01 }));
   const w = L.warnings({ now: "2026-12-11", results: results({}), steps: {}, trained: [NOW], weighins: ws.slice(0, 5), signedIn: false });
   assert.ok(!w.some(x => x.key === "pace"));
-  const later = "2026-12-28", ws2 = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(later, -i), kg: 90.4 - (14 - i) * 0.01 }));
+  const later = "2026-12-28", ws2 = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(later, -i), kg: 99.9 - (14 - i) * 0.01 }));
   const rs = {}; for (let i = 0; i <= 8; i++) { const d = S.shift(later, -i); rs[d] = S.scoreDay({ date: d, entries: [e(160, 1900)], weight: 90, steps: 12000, trained: true }, later); }
   const w2 = L.warnings({ now: later, results: rs, steps: Object.fromEntries(Object.keys(rs).map(d => [d, 12000])), trained: [later], weighins: ws2, signedIn: true });
   assert.equal(w2[0].key, "pace"); assert.match(w2[0].text, /^Trend .* kg vs .* kg on the plan line, losing 0\.1 kg a week\./);
+});
+t("no plan: weight numbers are null, nothing breaks", () => {
+  S.setPlan(null);
+  assert.equal(S.planKg(NOW), null);
+  const ws = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(NOW, -i), kg: 100 - (14 - i) * 0.1 }));
+  const st = S.status(ws, NOW);
+  assert.equal(st.planKg, null); assert.equal(st.toGo, null); assert.equal(st.eta ?? null, null);
+  S.setPlan({ startKg: 100, milestoneKg: 88 });
+  assert.equal(S.T.milestoneKg, 88); assert.ok(S.planKg(NOW) < 100);
 });
 console.log(`\n${n} passed`);

@@ -18,11 +18,11 @@ YDAY = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
 
 SEED = {
     "protein-log:v1": {
-        "profile": {"weightKg": 90.5, "heightCm": 178, "targetKg": 78, "gPerKg": 2.05, "kcalTarget": 2000, "stepsPerDay": 10000, "age": 24},
+        "profile": {"weightKg": 85.5, "heightCm": 175, "targetKg": 75, "gPerKg": 2.05, "kcalTarget": 2000, "stepsPerDay": 10000, "age": 30},
         "custom": [],
         "days": {TODAY: [{"id": "a1", "meal": "breakfast", "name": "Smoke Test Yoghurt", "serving": "", "protein": 20, "kcal": 150, "qty": 1, "t": 1}],
                  YDAY: [{"id": "a2", "meal": "lunch", "name": "Chicken breast", "serving": "", "protein": 31, "kcal": 165, "per100": True, "grams": 200, "t": 1}]},
-        "body": {YDAY: {"weight": 90.5, "waist": 98}, TODAY: {"weight": 90.1}},
+        "body": {YDAY: {"weight": 85.5, "waist": 95}, TODAY: {"weight": 85.1}},
     },
     "train:v2": [{"id": f"{YDAY}_a", "date": YDAY, "session": "a", "entries": {"push-up": [{"reps": 12}, {"reps": 10}]}, "saved_at": 1}],
     "lab:v1": {"days": {TODAY: {"water": 3, "check": {"energy": 4}}}, "supps": []},
@@ -43,7 +43,7 @@ window.supabase = { createClient: () => {
 } };
 """
 
-PAGES = [("index.html", None), ("food.html", "Smoke Test Yoghurt"), ("weight.html", "js:document.getElementById('kg').value === '90.1'"), ("train.html", None), ("lab.html", None), ("health-setup.html", None)]
+PAGES = [("index.html", None), ("food.html", "Smoke Test Yoghurt"), ("weight.html", "js:document.getElementById('kg').value === '85.1'"), ("train.html", None), ("lab.html", None), ("health-setup.html", None)]
 IGNORE = ("favicon.ico",)
 
 def run():

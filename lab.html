@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="ui.css?v=5">
 <script src="score.js"></script>
+<script src="plan.js"></script>
 <style>
 /* Progress: the week and the trend. Today (index.html) owns the daily checklist.
    Top to bottom: this week's grade and streak, last week's review, the weight trend against the plan,
@@ -151,7 +152,7 @@
   </section>
 
   <section class="block" aria-label="Weight trend">
-    <div class="head"><span class="section-label">Trend to 78 kg</span><span class="side" id="trendSide"></span></div>
+    <div class="head"><span class="section-label" id="trendLabel">Weight trend</span><span class="side" id="trendSide"></span></div>
     <div class="hero-num" id="heroNum">–</div>
     <p class="trendline" id="heroSub">Weigh in on Today to start the trend.</p>
     <div class="goal" id="goal" hidden></div>
@@ -272,6 +273,7 @@
   const fromRow = r => ({ date: r.date, sets: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, setsOf(v)]).filter(([, v]) => v.length)),
     kg: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, Math.max(0, ...(Array.isArray(v) ? v : []).map(x => Number(x?.kg) || 0))]).filter(([, v]) => v > 0)) });
   async function load() {
+    await HealthPlan.load(sb, user);   // your weight plan, from your private profile
     if (user) {
       const since = shift(todayStr(), -400);
       const q = await Promise.allSettled([
@@ -369,24 +371,32 @@
     $("lastGrade").replaceChildren("Last week ", el("b", {}, `${gradeOf(lastWon)} · ${lastWon}/7`));
   }
 
-  // ---- the trend against the plan, to the 78 kg milestone ----
+  // ---- the trend against the plan, to your milestone ----
   function renderHero() {
     const w = weighins(), st = Sc.status(w, todayStr());
     if (!st.count && !w.length) return;
     const tr = Sc.trend(w), now = tr.at(-1).trend, goal = TT.milestoneKg;
     $("heroNum").replaceChildren(r1(now), el("small", {}, "kg trend"));
     $("trendSide").textContent = st.ready ? st.state : "";
+    if (goal == null || TT.start.kg == null) {
+      // No plan loaded (signed out, or not set in your profile yet): the trend number only.
+      $("trendLabel").textContent = "Weight trend"; $("goal").hidden = true;
+      $("heroSub").replaceChildren(st.ready ? `${r1(st.perWeek)} kg a week.` : `Building trend: ${st.count} of 10 weigh-ins over 14 days.`);
+      return;
+    }
+    $("trendLabel").textContent = `Trend to ${+r1(goal)} kg`;
     const when = d => toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     const gap = now - st.planKg;
-    const sub = [el("b", {}, `${r1(Math.max(0, now - goal))} kg to 78`), ` · plan today ${r1(st.planKg)} kg (`, el("span", { class: gap > 0.75 ? "warn" : null }, `${gap > 0 ? "+" : gap < 0 ? "−" : "±"}${r1(Math.abs(gap))}`), ").", el("br")];
-    if (st.ready) sub.push(`Pace ${(st.pct * 100).toFixed(1)}% BW/week (${r1(st.perWeek)} kg). `, st.eta ? ["78 kg by ", el("b", {}, when(st.eta)), "."] : "No ETA at this pace.");
+    const sub = [el("b", {}, `${r1(Math.max(0, now - goal))} kg to ${+r1(goal)}`), ` · plan today ${r1(st.planKg)} kg (`, el("span", { class: gap > 0.75 ? "warn" : null }, `${gap > 0 ? "+" : gap < 0 ? "−" : "±"}${r1(Math.abs(gap))}`), ").", el("br")];
+    if (st.ready) sub.push(`Pace ${(st.pct * 100).toFixed(1)}% BW/week (${r1(st.perWeek)} kg). `, st.eta ? [`${+r1(goal)} kg by `, el("b", {}, when(st.eta)), "."] : "No ETA at this pace.");
     else sub.push(`Building trend: ${st.count} of 10 weigh-ins over 14 days.`);
     $("heroSub").replaceChildren(...sub.flat());
-    // Start to milestone: 90.5 kg on 7 Dec to 78 kg.
+    // Start to milestone, both from your plan.
     const start = TT.start.kg, span = start - goal;
     const pct = Math.max(0, Math.min(1, (start - now) / span));
     const pos = kg => `${(start - kg) / span * 100}%`;
-    const ticks = [85, 80];
+    // Every 5 kg between start and milestone.
+    const ticks = []; for (let k = Math.floor((start - 2.5) / 5) * 5; k >= goal + 2.5; k -= 5) ticks.push(k);   // not crowding either end
     const g = $("goal"); g.hidden = false;
     g.replaceChildren(
       el("div", { class: "pct" }, el("span", {}, el("b", {}, `${Math.round(pct * 100)}%`), " of the way"), el("span", {}, `${r1(Math.max(0, start - now))} of ${r1(span)} kg lost`)),

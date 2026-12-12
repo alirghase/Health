@@ -142,15 +142,19 @@ added, a row already online gains only the moves it lacks (online sets win), and
 ([index.html](index.html)) owns the daily checklist, next action, warnings and weigh-in. Every score, streak,
 trend and target comes from [`score.js`](score.js), so Progress and Today never disagree.
 
+**Your weight plan is private.** Start weight, milestone and final goal are not in this repo. They live in
+`protein_profile.plan` (readable only by you, through row level security) and load after sign-in via
+[`plan.js`](plan.js). See `supabase/2026-12-12-private-plan.sql`.
+
 - **This week:** won days Monday to Sunday (a day is won at 4 of 5 points with calories passed; unlogged is a
   miss). Finished week: 7 = A, 6 = PASS, 5 = SHORT, 4 or fewer = MISS; while it's running, "x won, y lost, z to
   play". Then the streak of won days and last week's grade.
 - **Last week:** the Sunday review. The last finished Mon–Sun week against the one before: trend weight, waist,
   average calories and days in 1,500–2,000, protein days (150 g+), average steps and 10k days, sessions out of 4
   (any Train row on a date counts) and won days.
-- **Trend to 78 kg:** the EMA trend, the plan line (0.7% of body weight a week from 90.5 kg on 7 Dec), kg to the
-  78 kg milestone, pace in % body weight a week and the ETA, once there are 10 weigh-ins over 14 days. Until then
-  it says how many it has. A progress bar from 90.5 to 78 kg.
+- **Trend to your milestone:** the EMA trend, the plan line (0.7% of body weight a week from your start weight on
+  7 Dec), kg to the milestone, pace in % body weight a week and the ETA, once there are 10 weigh-ins over 14 days.
+  Until then it says how many it has. A progress bar from start to milestone. Signed out, only the trend shows.
 - **Supplements:** one tap to tick (it keeps the time), grouped Morning, With food and Before bed. Edit the list in place.
   Not part of the score.
 - **Skin and hair:** a daily tick list. Face morning and night (cleanser, then moisturiser, SPF in the morning),

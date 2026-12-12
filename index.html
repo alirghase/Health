@@ -124,6 +124,7 @@ section.block { margin-top: 36px; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 <script src="score.js"></script>
 <script src="today-logic.js"></script>
+<script src="plan.js"></script>
 </head>
 <body>
 <div class="app">
@@ -153,7 +154,7 @@ section.block { margin-top: 36px; }
     <h2 class="section-label" id="weightLbl">Weight</h2>
     <div class="wtop">
       <div><span class="hero-num" id="trend">–</span><span class="lbl">Trend</span></div>
-      <div class="wside"><div>Plan <b id="plan">–</b></div><div>To 78 kg <b id="togo">–</b></div></div>
+      <div class="wside"><div>Plan <b id="plan">–</b></div><div><span id="togoLabel">To goal</span> <b id="togo">–</b></div></div>
     </div>
     <p class="wstatus quiet" id="wstatus"></p>
     <div class="weigh" id="weighBox">
@@ -216,6 +217,7 @@ section.block { margin-top: 36px; }
   async function load() {
     const since = Sc.shift(Sc.today(), -DAYS);
     const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set(), workouts: [] };
+    await HealthPlan.load(sb, user);   // your weight plan, from your private profile
     if (user) {
       const [f, b, h, w] = await Promise.all([
         sb.from("protein_days").select("date,entries").gte("date", since),
@@ -385,13 +387,15 @@ section.block { margin-top: 36px; }
 
   function renderWeight(now, st) {
     const unit = v => [v, el("small", {}, "kg")];
+    const kgOr = v => v != null ? `${fmt(v)} kg` : "–";
+    $("togoLabel").textContent = T.milestoneKg != null ? `To ${+fmt(T.milestoneKg)} kg` : "To goal";
     if (st && st.count !== 0 && st.trendKg != null) {
       $("trend").replaceChildren(...unit(fmt(st.trendKg)));
-      $("plan").textContent = `${fmt(st.planKg)} kg`;
-      $("togo").textContent = st.toGo > 0 ? `${fmt(st.toGo)} kg` : "Done";
+      $("plan").textContent = kgOr(st.planKg);
+      $("togo").textContent = st.toGo == null ? "–" : st.toGo > 0 ? `${fmt(st.toGo)} kg` : "Done";
     } else {
       $("trend").textContent = "–";
-      $("plan").textContent = `${fmt(Sc.planKg(now))} kg`;
+      $("plan").textContent = kgOr(Sc.planKg(now));
       $("togo").textContent = "–";
     }
     const ws = $("wstatus");
@@ -402,7 +406,7 @@ section.block { margin-top: 36px; }
     } else {
       const label = { "on track": "On track", ahead: "Ahead of plan", behind: "Behind plan", "too fast": "Too fast" }[st.state];
       ws.className = "wstatus " + (st.state === "behind" ? "behind" : st.state === "too fast" ? "toofast" : "good");
-      ws.textContent = `${label} · ${st.perWeek >= 0 ? "−" : "+"}${fmt(Math.abs(st.perWeek))} kg a week` + (st.eta ? ` · 78 kg by ${short(st.eta)}` : "");
+      ws.textContent = `${label} · ${st.perWeek >= 0 ? "−" : "+"}${fmt(Math.abs(st.perWeek))} kg a week` + (st.eta ? ` · ${+fmt(T.milestoneKg)} kg by ${short(st.eta)}` : "");
     }
     renderStepper(now);
   }
@@ -411,7 +415,7 @@ section.block { margin-top: 36px; }
     const have = data.weights[now] ?? null;
     if (!state.dirty) {
       const prev = Object.keys(data.weights).filter(d => d <= now).sort().pop();
-      $("kg").value = fmt(have ?? (prev ? data.weights[prev] : T.start.kg));
+      $("kg").value = fmt(have ?? (prev ? data.weights[prev] : T.start.kg ?? 80));
     }
     const v = Number($("kg").value) || 0, btn = $("save"), same = have != null && v === have;
     btn.textContent = same ? "Saved" : have != null ? "Update" : "Save";
@@ -426,7 +430,7 @@ section.block { margin-top: 36px; }
     // Targets follow progress (Score.adaptGoals); gym lifts appear once one is logged or from April.
     const ci = T.checkDates.indexOf(cp.date), goals = Sc.adaptGoals(Sc.normRows(data.workouts || []), now);
     const parts = goals.filter(g => !g.gym || g.best != null || ci >= 1).map(g => `${g.name} ${Sc.fmtGoal(g, g.cps[ci])}`);
-    if (ci === 2) parts.unshift("76 kg");
+    if (ci === 2 && T.finalKg != null) parts.unshift(`${+fmt(T.finalKg)} kg`);
     const moved = goals.some(g => g.why.length);
     $("cpGoals").textContent = parts.join(" · ") + (moved ? " (updated from your progress)" : "");
   }
@@ -434,7 +438,7 @@ section.block { margin-top: 36px; }
   // ---- weigh-in input ----
   const kgIn = $("kg");
   function nudge(d) {
-    const v = Number(kgIn.value) || T.start.kg;
+    const v = Number(kgIn.value) || T.start.kg || 80;
     kgIn.value = fmt(Math.min(300, Math.max(30, v + d)));
     state.dirty = true; $("msg").textContent = ""; renderStepper(Sc.today());
     if (navigator.vibrate) navigator.vibrate(8);

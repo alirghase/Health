@@ -146,7 +146,7 @@
     if (st.ready && st.state === "behind")
       out.push({ key: "pace", href: "food.html",
         text: `Trend ${kg1(st.trendKg)} kg vs ${kg1(st.planKg)} kg on the plan line, losing ${kg1(st.perWeek)} kg a week.` +
-          (st.eta ? ` At this pace 78 kg lands ${short(st.eta)} ${st.eta.slice(0, 4)}.` : " At this pace 78 kg doesn't land."),
+          (T.milestoneKg == null ? "" : st.eta ? ` At this pace ${kg1(T.milestoneKg)} kg lands ${short(st.eta)} ${st.eta.slice(0, 4)}.` : ` At this pace ${kg1(T.milestoneKg)} kg doesn't land.`),
         fix: "+2,000 steps a day this week before cutting food." });
     else if (st.ready && st.state === "too fast")
       out.push({ key: "pace", href: "food.html",

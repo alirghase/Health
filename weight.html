@@ -44,6 +44,7 @@
 .spark p { margin: 0; position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: var(--muted); text-align: center; }
 </style>
 <script src="score.js"></script>
+<script src="plan.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
 <body>
@@ -80,7 +81,7 @@
 <script>
 (() => {
   // Defaults until the Protein Log settings say otherwise (its target weight wins).
-  const START_DEFAULT = 90.5;
+  const startDefault = () => Score.T.start.kg ?? 80;   // only pre-fills the box before your first weigh-in
   const KEY = "protein-log:v1";                 // Protein Log's signed-out store; weigh-ins go in its body log
   const PENDING = "weight:pending";             // saves that couldn't reach the server yet: date -> kg (or null to delete)
   const RANGE_KEY = "weight:range";
@@ -122,6 +123,7 @@
   const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   async function load() {
+    await HealthPlan.load(sb, user);   // your weight plan, from your private profile
     if (user) {
       const [b, p] = await Promise.all([
         sb.from("body_measurements").select("date,measures").order("date", { ascending: false }).limit(2000),
@@ -178,7 +180,7 @@
   }
   // Trend at each weigh-in: the shared EMA from score.js (same line as Progress).
   function trendOf(s) { const tr = Score.trend(s.map(p => ({ date: p.date, kg: p.v }))); return s.map((p, i) => ({ ...p, t: tr[i].trend })); }
-  // The milestone (78 kg), not the profile's long-term target: kg to go, progress and ETA all aim here first.
+  // The milestone from your plan, not the profile's long-term target: kg to go, progress and ETA all aim here first.
   const goal = () => Score.T.milestoneKg;
 
 
@@ -194,7 +196,7 @@
     if (!state.dirty) {
       // Start from that day's weigh-in, or the latest one before it, so most mornings are a nudge and Save.
       const prev = series().filter(p => p.date <= d).at(-1);
-      $("kg").value = fmt(have ?? prev?.v ?? START_DEFAULT);
+      $("kg").value = fmt(have ?? prev?.v ?? startDefault());
     }
     const v = Number($("kg").value) || 0, btn = $("save");
     const same = have != null && v === have;
@@ -205,9 +207,19 @@
   function renderProgress() {
     const s = trendOf(series()), g = goal();
     const now = s.length ? s.at(-1).t : null;
-    const left = (now ?? START_DEFAULT) - g;
     const unit = v => [v, el("small", {}, "kg")];
     $("avg").replaceChildren(...(now != null ? unit(fmt(now)) : ["–"]));
+    if (sparkObs) sparkObs.disconnect();
+    sparkObs = new ResizeObserver(() => drawSpark(s, g));
+    sparkObs.observe($("spark"));
+    if (g == null || Score.T.start.kg == null) {
+      // No plan loaded (signed out, or not set in your profile yet): show the trend only.
+      $("left").replaceChildren("–"); $("leftSub").textContent = "sign in to see your goal";
+      $("wfill").style.width = "0%"; $("wbar").setAttribute("aria-label", "No goal loaded");
+      $("wstat").replaceChildren("");
+      return;
+    }
+    const left = (now ?? startDefault()) - g;
     $("left").replaceChildren(...(left > 0 ? unit(fmt(left)) : ["Done"]));
     $("leftSub").textContent = `to go to ${fmt(g)} kg`;
     const start = Score.T.start.kg, pct = Math.max(0, Math.min(1, (start - (now ?? start)) / (start - g)));
@@ -216,11 +228,8 @@
     const st = Score.status(series().map(p => ({ date: p.date, kg: p.v })));
     const when = d => Score.parse(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     $("wstat").replaceChildren(el("b", {}, `${Math.round(pct * 100)}%`), ` of ${fmt(start)} → ${fmt(g)} kg. `,
-      ...(st.ready ? [`${fmt(st.perWeek)} kg a week (${(st.pct * 100).toFixed(1)}% BW), `, ...(st.eta ? ["78 kg by ", el("b", {}, when(st.eta))] : ["no ETA at this pace"]), "."]
+      ...(st.ready ? [`${fmt(st.perWeek)} kg a week (${(st.pct * 100).toFixed(1)}% BW), `, ...(st.eta ? [`${+fmt(g)} kg by `, el("b", {}, when(st.eta))] : ["no ETA at this pace"]), "."]
         : [`Building trend: ${st.count || 0} of 10 weigh-ins over 14 days.`]));
-    if (sparkObs) sparkObs.disconnect();
-    sparkObs = new ResizeObserver(() => drawSpark(s, g));
-    sparkObs.observe($("spark"));
   }
 
   // Last 30 days: the EMA trend as a line, single mornings as faint dots.
@@ -254,7 +263,7 @@
   // ---- input ----
   const kgIn = $("kg");
   function nudge(d) {
-    const v = Number(kgIn.value) || series().at(-1)?.v || START_DEFAULT;
+    const v = Number(kgIn.value) || series().at(-1)?.v || startDefault();
     kgIn.value = fmt(Math.min(300, Math.max(30, v + d)));
     state.dirty = true; $("msg").textContent = ""; renderLog();
     if (navigator.vibrate) navigator.vibrate(8);

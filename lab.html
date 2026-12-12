@@ -694,8 +694,13 @@
     const stepDays = Object.keys(S.health).filter(d => S.health[d]?.steps != null).sort();
     const lastAt = S.key?.last_sync_at || (stepDays.length ? `${stepDays.at(-1)}T23:59:00` : null);
     const stale = $("stale"), old = lastAt && Date.now() - new Date(lastAt) > 36 * 3600e3;
-    stale.hidden = !old;
-    if (old) stale.textContent = `Steps haven't synced since ${ago(lastAt)}. Set an iPhone automation to run the Shortcut daily at 21:00.`;
+    stale.hidden = !old; stale.replaceChildren();
+    if (old) {
+      // Stale sync is usually a broken key, so the fix sits in the warning itself, not inside the fold.
+      stale.replaceChildren(`Steps haven't synced since ${ago(lastAt)}. If Send to Lab says "Unknown sync key", make a new key and paste it into the Shortcut. Then set an iPhone automation to run it daily at 19:45.`);
+      if (user && S.healthReady && S.key && !S.newKey) stale.append(el("div", { style: "height:8px" }), el("button", { type: "button", class: "btn-primary", onclick: newKeyConfirm }, "New key"));
+      $("healthBox").open = true;
+    }
     const guide = el("a", { class: "btn-quiet", href: "health-setup.html" }, "How to connect");
     if (!user) { $("healthSide").textContent = "Sign in to connect"; box.append(el("p", {}, "Steps and activity from your iPhone, sent here once a day by a Shortcut. ", el("b", {}, "Sign in below"), " to connect it.")); return; }
     if (!S.healthReady) { box.append(el("p", {}, "Almost there: the database needs its one-time update before iPhone Health can connect.")); return; }
@@ -722,8 +727,9 @@
       ? [`Last sync brought in ${r.days ?? 0} day${r.days === 1 ? "" : "s"}`, got.length ? ` (${got.join(", ")})` : "", ". ",
          !r.steps ? "No steps came through: open Send to Lab once by hand and allow every Health type it asks for." : ""]
       : "Key made. Add the Shortcut on your iPhone and run it once; this line turns into the last sync time."),
-      el("div", { class: "two" }, guide, el("button", { type: "button", class: "btn-quiet", onclick: () => { if (confirm("Make a new key? The old one stops working, so you'll paste the new one into the Shortcut.")) makeKey(); } }, "New key")));
+      el("div", { class: "two" }, guide, el("button", { type: "button", class: "btn-quiet", onclick: newKeyConfirm }, "New key")));
   }
+  function newKeyConfirm() { if (confirm("Make a new key? The old one stops working, so you'll paste the new one into the Shortcut.")) makeKey(); }
   async function makeKey() {
     try { S.newKey = must(await sb.rpc("health_new_key")); S.key = { created_at: new Date().toISOString() }; }
     catch { flash("Couldn't make a key. Check your signal."); }

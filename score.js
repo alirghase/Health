@@ -165,6 +165,68 @@
     return { ...base, ready: true, perWeek, pct, eta, state };
   }
 
+  // ---- maintenance calories (what you'd eat to hold your weight) ----
+  /* Two estimates, blended as your own data builds up:
+     1. Formula, from day one. Mifflin–St Jeor resting burn (men) × 1.2 for a desk day, which already covers ~5,000 steps;
+        plus walking beyond that (0.5 kcal per kg per km, stride 41.5% of height) at your real average steps; plus
+        ~200 kcal for each logged strength session, spread over the week. Typically within ±300 kcal of the truth.
+     2. Adaptive, from your own numbers: average calories logged + the weight you lost × 7,700 kcal a kg
+        (a least-squares line through the weigh-ins, so one salty morning doesn't swing it). It is what MacroFactor-style
+        apps do. It ignores the first 14 days of the plan, when glycogen and water drop and would inflate it by ~800 kcal,
+        and needs 10+ weigh-ins spread over 14+ days with food logged on 80% of the days.
+     The adaptive number's share grows from a third at 14 days of data to all of it at 28. A result more than 1,000 kcal
+     from the formula is treated as a logging gap, not a metabolism, and left out.
+     inp = { weighins:[{date,kg}], intake:{date:kcal} (logged days only), steps:{date:n}, sessions:[date], heightCm, age, now } */
+  const M = { session: 200, kcalPerKg: 7700, skipDays: 14, minDays: 14, fullDays: 28, minWeighins: 10, logged: 0.8, maxGap: 1000 };
+  T.maintenance = M;
+  function maintenance(inp) {
+    const now = inp.now || today(), end = shift(now, -1), r10 = n => Math.round(n / 10) * 10;
+    const tr = trend(inp.weighins || []), h = Number(inp.heightCm), age = Number(inp.age);
+    if (!tr.length || !(h > 0) || !(age > 0)) return null;
+    const kg = tr[tr.length - 1].trend;
+    const last = (n, map) => Array.from({ length: n }, (_, i) => shift(end, -i)).filter(d => map && map[d] != null && Number(map[d]) > 0).map(d => Number(map[d]));
+    const st = last(14, inp.steps), steps = st.length ? st.reduce((a, b) => a + b, 0) / st.length : T.steps;
+    const since = shift(end, -13), perWeek = new Set((inp.sessions || []).filter(d => d >= since && d <= end)).size / 2;
+    const rest = 10 * kg + 6.25 * h - 5 * age + 5;
+    const parts = { rest: r10(rest), desk: r10(rest * 0.2), walk: r10(0.5 * kg * Math.max(0, steps - 5000) * h * 0.415 / 100000), train: r10(perWeek * M.session / 7) };
+    const formula = parts.rest + parts.desk + parts.walk + parts.train;
+
+    // Adaptive: the window ends yesterday (today isn't over) and starts 28 days back, or 14 days into the plan if later.
+    const skip = shift(T.start.date, M.skipDays), back = shift(end, 1 - M.fullDays), from = back > skip ? back : skip;
+    const days = from <= end ? daysBetween(from, end) + 1 : 0;
+    const ws = (inp.weighins || []).filter(x => x.kg > 0 && x.date >= from && x.date <= end);
+    const span = ws.length ? daysBetween(ws.map(x => x.date).sort()[0], end) : 0;
+    const eatenDays = Array.from({ length: days }, (_, i) => shift(from, i)).filter(d => inp.intake && Number(inp.intake[d]) > 0);
+    const data = { days, weighins: ws.length, span, logged: eatenDays.length };
+    let adaptive = null, why = null;
+    if (days < M.minDays || ws.length < M.minWeighins || span < M.minDays - 1) why = "data";
+    else if (eatenDays.length < M.logged * days) why = "logging";
+    else {
+      const s = slope(ws, shift(end, 1), days);
+      const eaten = eatenDays.reduce((a, d) => a + Number(inp.intake[d]), 0) / eatenDays.length;
+      const est = eaten - s * M.kcalPerKg;
+      if (s == null) why = "data";
+      else if (Math.abs(est - formula) > M.maxGap) why = "noise";
+      else adaptive = { kcal: r10(est), eaten, perWeek: s * 7 };
+    }
+    const share = adaptive ? Math.min(1, (days - 7) / (M.fullDays - 7)) : 0;
+    const kcal = r10(share * (adaptive ? adaptive.kcal : 0) + (1 - share) * formula);
+    const confidence = !adaptive ? "rough" : share < 1 ? "medium" : "good";
+    const range = !adaptive ? 300 : share < 1 ? 200 : 120;
+    // Calories that lose the plan's rate (0.7% of body weight a week) at this maintenance.
+    const forPlan = r10(kcal - kg * T.planRatePerWeek * M.kcalPerKg / 7);
+    // The first day the adaptive number can start (14 clean days after the plan's first two weeks), if that's still ahead.
+    const first = shift(skip, M.minDays);
+    const readyOn = !adaptive && first > now ? first : null;
+    return { kcal, range, confidence, share, formula, parts, steps: Math.round(steps), stepDays: st.length, sessionsPerWeek: perWeek, kg, adaptive, why, data, forPlan, readyOn };
+  }
+  // What a calorie number does against a maintenance: kcal a day under it and the kg a week that buys.
+  function deficit(maint, eat) {
+    if (!(maint > 0) || !(eat > 0)) return null;
+    const d = maint - eat;
+    return { kcal: Math.round(d), kgPerWeek: d * 7 / M.kcalPerKg };
+  }
+
   // ---- benchmarks that follow progress ----
   // Raw workout rows ({date, entries: {id: [{reps|secs|cm, kg}]}}) to {date, sets: {id: [{n, kg}]}}, the Train tab's shape.
   const normRows = raw => (raw || []).map(r => ({ date: r.date, sets: Object.fromEntries(Object.entries(r.entries || {}).filter(([, v]) => Array.isArray(v))
@@ -236,5 +298,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, setPlan, status };
+  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, setPlan, status, maintenance, deficit };
 })(typeof window !== "undefined" ? window : globalThis);

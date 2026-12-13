@@ -115,6 +115,21 @@
 .goal .pct { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
 .goal .pct b { color: var(--ink); font-family: var(--num); }
 
+/* Goal projection: weigh-ins, the trend, a grey goal line and where 0.7% a week lands you. */
+.proj { margin-top: 22px; padding-top: 16px; border-top: .5px solid var(--line); }
+.proj .say { margin: 0; font-size: 17px; line-height: 1.4; }
+.proj .say b { font-weight: 700; color: var(--acc-text); }
+.proj .also { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.proj .also b { color: var(--ink); font-weight: 600; }
+.proj .pplot { position: relative; height: 170px; margin-top: 14px; }
+.proj .pplot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.proj .pplot text { font-size: 11px; fill: var(--muted); font-family: var(--font); }
+.proj .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.proj .key i { display: inline-block; width: 16px; height: 0; vertical-align: middle; margin-right: 5px; border-top: 2px solid var(--acc-text); }
+.proj .key i.k-dash { border-top-style: dashed; }
+.proj .key i.k-plan { border-top: 1.5px dotted var(--muted); }
+.proj .key i.k-goal { border-top: 2px solid var(--faint); }
+
 /* Chart hover / touch read-out */
 .chart .plot .tip { position: absolute; top: -6px; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; background: var(--fill); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 2; }
 .chart .plot .tip small { color: var(--muted); font-weight: 500; margin-right: 4px; }
@@ -168,6 +183,7 @@
     <div class="hero-num" id="heroNum">–</div>
     <p class="trendline" id="heroSub">Weigh in on Today to start the trend.</p>
     <div class="goal" id="goal" hidden></div>
+    <div class="proj" id="proj" hidden></div>
   </section>
 
   <section class="block runs" aria-label="Running">
@@ -424,6 +440,76 @@
       el("div", { class: "bar", role: "img", "aria-label": `${Math.round(pct * 100)}% of the way from ${r1(start)} to ${r1(goal)} kg` },
         el("div", { class: "fill", style: `width:${pct * 100}%` }), ticks.map(kg => el("div", { class: "tick", style: `left:${pos(kg)}` }))),
       el("div", { class: "marks" }, el("span", { style: "left:0" }, r1(start)), ticks.map(kg => el("span", { style: `left:${pos(kg)}` }, String(kg))), el("span", { style: "left:100%" }, `${r1(goal)} kg`)));
+    renderProj(w, tr, st);
+  }
+
+  /* ---- the goal projection: "at this pace you'll hit 78 kg by ..." ----
+     Starts from today's trend (the EMA), not this morning's number, and goes down 0.7% of body weight a week (the plan
+     rate, so ~0.6 kg a week now, less as you get lighter). The grey line is the milestone. The dotted line is the plan
+     from your start weight, so you can see if the trend is ahead of it or behind. Your own measured pace shows as a
+     second date once there are 10 weigh-ins over 14 days. */
+  function renderProj(w, tr, st) {
+    const box = $("proj"), goal = TT.milestoneKg, t = todayStr();
+    const now = tr.at(-1).trend, p = Sc.projection(now, t, goal);
+    if (!p) { box.hidden = true; return; }
+    box.hidden = false;
+    const when = d => `${toDate(d).toLocaleDateString("en-GB", { weekday: "short" })} ${toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+    const weeks = Math.round(p.days / 7);
+    const say = p.days === 0
+      ? el("p", { class: "say" }, el("b", {}, `${+r1(goal)} kg reached.`), " Hold it and let your waist decide the next step.")
+      : el("p", { class: "say" }, `At this pace you'll hit `, el("b", {}, `${+r1(goal)} kg by ${when(p.date)}`), `, ${weeks} week${weeks === 1 ? "" : "s"} from now.`);
+    const also = [`${(TT.planRatePerWeek * 100).toFixed(1)}% of body weight a week: ${r1(p.perWeek)} kg this week, a little less each week after.`];
+    if (TT.finalKg != null && TT.finalKg < goal) { const f = Sc.projection(now, t, TT.finalKg); if (f) also.push(el("br"), `Then ${+r1(TT.finalKg)} kg by `, el("b", {}, short(f.date) + " " + f.date.slice(0, 4)), "."); }
+    also.push(el("br"), st.ready
+      ? (st.eta ? [`Your own last 3 weeks (${r1(st.perWeek)} kg a week) say `, el("b", {}, when(st.eta)), "."] : "Your last 3 weeks show no loss yet, so no date at your own pace.")
+      : `Your own pace adds a second date after ${Math.max(0, 10 - st.count)} more weigh-in${10 - st.count === 1 ? "" : "s"} (10 over 14 days).`);
+    const plot = el("div", { class: "pplot" });
+    box.replaceChildren(say, el("p", { class: "also" }, ...also.flat()), plot,
+      el("div", { class: "key" }, el("span", {}, el("i"), "Trend"), el("span", {}, el("i", { class: "k-dash" }), "Projection"),
+        TT.start.kg ? el("span", {}, el("i", { class: "k-plan" }), "Plan") : null, el("span", {}, el("i", { class: "k-goal" }), `${+r1(goal)} kg`)));
+    requestAnimationFrame(() => drawProj(plot, w, tr, p, goal));
+  }
+  function drawProj(box, w, tr, p, goal) {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const t = todayStr(), first = [tr[0].date, TT.start.kg ? TT.start.date : tr[0].date].sort()[0];
+    const end = p.days === 0 ? shift(t, 28) : shift(p.date, Math.max(7, Math.round(p.days * 0.06)));
+    const x0 = dayNo(first), x1 = dayNo(end), padL = 4, padR = 34, padT = 8, padB = 18;
+    const plan = d => Sc.planKg(d);
+    const hiV = Math.max(...w.map(x => x.kg), ...tr.map(x => x.trend), TT.start.kg || 0), loV = Math.min(goal, ...tr.map(x => x.trend));
+    const hi = hiV + 0.6, lo = loV - 0.9;
+    const X = d => padL + (dayNo(d) - x0) / Math.max(1, x1 - x0) * (W - padL - padR), Y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Weight trend ${r1(tr.at(-1).trend)} kg, projected to reach ${+r1(goal)} kg on ${short(p.date)}` });
+    // Month marks along the bottom.
+    for (let d = Sc.ymd(new Date(toDate(first).getFullYear(), toDate(first).getMonth() + 1, 1)); d <= end; d = Sc.ymd(new Date(toDate(d).getFullYear(), toDate(d).getMonth() + 1, 1))) {
+      const x = X(d);
+      svg.append(el("line", { x1: x, x2: x, y1: padT, y2: H - padB, stroke: "var(--line)", "stroke-width": 1 }));
+      svg.append(el("text", { x: x + 3, y: H - 4 }, toDate(d).toLocaleDateString("en-GB", { month: "short" })));
+    }
+    // The goal: a grey line across, labelled at the right.
+    svg.append(el("line", { x1: padL, x2: W - padR, y1: Y(goal), y2: Y(goal), stroke: "var(--faint)", "stroke-width": 2 }));
+    svg.append(el("text", { x: W - padR + 4, y: Y(goal) + 4 }, `${+r1(goal)}`));
+    // The plan from your start weight, dotted.
+    if (TT.start.kg) {
+      const pts = []; for (let d = TT.start.date; d <= end; d = shift(d, 7)) { const v = plan(d); if (v < goal - 0.5) break; pts.push(`${X(d)},${Y(v)}`); }
+      if (pts.length > 1) svg.append(el("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "1 4", "stroke-linecap": "round", opacity: .8 }));
+    }
+    // Each morning as a faint dot, the trend as the line.
+    for (const x of w) svg.append(el("circle", { cx: X(x.date), cy: Y(x.kg), r: 2.2, fill: "var(--muted)", opacity: .45 }));
+    const trPts = tr.map(x => `${X(x.date)},${Y(x.trend)}`);
+    if (tr.at(-1).date < t) trPts.push(`${X(t)},${Y(tr.at(-1).trend)}`);
+    svg.append(el("polyline", { points: trPts.join(" "), fill: "none", stroke: "var(--acc-text)", "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    // The projection: dashed, weekly steps along the curve to the goal.
+    if (p.days > 0) {
+      const pts = []; for (let i = 0; i <= p.days; i += 7) pts.push(shift(t, i)); pts.push(p.date);
+      svg.append(el("polyline", { points: pts.map(d => `${X(d)},${Y(p.kgAt(d))}`).join(" "), fill: "none", stroke: "var(--acc-text)", "stroke-width": 2, "stroke-dasharray": "5 5", "stroke-linecap": "round", opacity: .75 }));
+      const gx = X(p.date), gy = Y(goal);
+      svg.append(el("circle", { cx: gx, cy: gy, r: 5, fill: "var(--bg)", stroke: "var(--acc-text)", "stroke-width": 2.2 }));
+      svg.append(el("text", { x: gx - 4, y: gy - 12, "text-anchor": "end", style: "fill:var(--acc-text);font-weight:700;font-size:12px;stroke:var(--bg);stroke-width:5px;paint-order:stroke;stroke-linejoin:round" }, short(p.date)));
+    }
+    svg.append(el("circle", { cx: X(t), cy: Y(tr.at(-1).trend), r: 4.5, fill: "var(--acc-text)" }));
+    svg.append(el("text", { x: X(t), y: Y(tr.at(-1).trend) - 9, "text-anchor": "middle", style: "fill:var(--ink);font-weight:600" }, r1(tr.at(-1).trend)));
+    box.append(svg);
   }
 
   // ---- running: Strava -> Apple Health -> Send to Lab, or typed in here ----
@@ -761,7 +847,7 @@
     box.addEventListener("pointerleave", off); box.addEventListener("pointercancel", off);
   }
   $("range").addEventListener("click", e => { const r = e.target.closest("button")?.dataset.r; if (!r) return; S.range = r; try { localStorage.setItem(RANGE_KEY, r); } catch {} renderCharts(); });
-  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderCharts, 150); });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { renderCharts(); renderHero(); }, 150); });
 
   // ---- iPhone Health ----
   function ago(ts) {

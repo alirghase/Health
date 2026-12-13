@@ -162,6 +162,11 @@ trend and target comes from [`score.js`](score.js), so Progress and Today never 
 - **Trend to your milestone:** the EMA trend, the plan line (0.7% of body weight a week from your start weight on
   7 Dec), kg to the milestone, pace in % body weight a week and the ETA, once there are 10 weigh-ins over 14 days.
   Until then it says how many it has. A progress bar from start to milestone. Signed out, only the trend shows.
+- **Goal projection** (under the bar): "At this pace you'll hit <milestone> by <date>". It starts from today's trend
+  (not one noisy morning) and goes down 0.7% of body weight a week, compounding (`Score.projection`). A chart shows
+  your weigh-ins and trend, a grey line at the milestone, the dashed projection to the date, and the dotted plan line
+  so you can see if you're ahead or behind. Also the date for your final goal and, after 10 weigh-ins over 14 days,
+  the date at your own measured pace.
 - **Supplements:** one tap to tick (it keeps the time), grouped Morning, With food and Before bed. Edit the list in place.
   Not part of the score.
 - **Skin and hair:** a daily tick list. Face morning and night (cleanser, then moisturiser, SPF in the morning),

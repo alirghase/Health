@@ -130,6 +130,18 @@
 .keybox { display: grid; gap: 8px; margin: 12px 0; padding: 14px; border-radius: 14px; background: var(--fill); }
 .keybox code { font: 600 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; color: var(--ink); }
 .btn-quiet { display: grid; place-items: center; height: 46px; border-radius: 14px; border: 1.5px solid var(--faint); background: transparent; font-weight: 600; font-size: 16px; color: var(--ink); text-decoration: none; }
+/* Running: best 5 km against the checkpoint target, recent runs, and a quick add. */
+.runs .bar { height: 10px; border-radius: 5px; background: var(--fill); overflow: hidden; margin-top: 14px; }
+.runs .bar span { display: block; height: 100%; background: var(--acc); }
+.runs .list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto 28px; gap: 0 12px; margin-top: 16px; }
+.runs .list > * { padding: 10px 0; border-bottom: .5px solid var(--line); font-size: 15px; align-self: center; }
+.runs .list .n { font-family: var(--num); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.runs .list .m { color: var(--muted); }
+.runs .list .pb { color: var(--acc-text); font-weight: 700; }
+.runs .list .x { border: 0; background: transparent; color: var(--muted); font-size: 18px; padding: 0; }
+.runs form { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr) minmax(0, 1fr) auto; gap: 8px; margin-top: 14px; }
+.runs form input { border: 0; background: var(--fill); border-radius: 12px; padding: 11px 10px; font-size: 16px; min-width: 0; }
+.runs form button { border: 0; border-radius: 12px; background: var(--acc); color: var(--acc-ink); font-weight: 650; padding: 0 14px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
@@ -156,6 +168,11 @@
     <div class="hero-num" id="heroNum">–</div>
     <p class="trendline" id="heroSub">Weigh in on Today to start the trend.</p>
     <div class="goal" id="goal" hidden></div>
+  </section>
+
+  <section class="block runs" aria-label="Running">
+    <div class="head"><span class="section-label">5 km</span><span class="side" id="runSide"></span></div>
+    <div id="runs"></div>
   </section>
 
   <section class="block" aria-label="Supplements">
@@ -256,6 +273,8 @@
     body: {},      // date -> { weight, waist, ... }
     sessions: [],  // { date, sets: { versionId: [n] } }
     trained: new Set(),   // any Train row on a date counts as trained that date (same as Today)
+    runs: [],      // { started_at, date, distance_km, duration_s, source }, newest first
+    runsReady: false,   // false until the runs table exists
     health: {},    // date -> { steps, sleep_min, in_bed_min, weight_kg, distance_km, flights, active_kcal, walk_speed_kmh, resting_hr, body_fat_pct }
     lab: {},       // date -> { supps: { id: "HH:MM" }, check: { energy: 1-5 }, water }
     supps: DEFAULT_SUPPS,
@@ -285,6 +304,7 @@
         sb.from("health_sync_keys").select("created_at,last_sync_at,last_result").maybeSingle(),
         sb.from("lab_settings").select("supplements").maybeSingle(),
         sb.from("lab_days").select("date,data").gte("date", since),
+        sb.from("health_runs").select("started_at,date,distance_km,duration_s,source").order("started_at", { ascending: false }),
       ]);
       const ok = i => q[i].status === "fulfilled" && !q[i].value.error ? q[i].value.data : null;
       S.profile = ok(0) || {};
@@ -297,6 +317,7 @@
       S.key = ok(5);
       const set = ok(6); S.supps = Array.isArray(set?.supplements) && set.supplements.length ? set.supplements : (set ? [] : DEFAULT_SUPPS);
       S.lab = Object.fromEntries((ok(7) || []).map(r => [r.date, r.data || {}]));
+      S.runs = ok(8) || []; S.runsReady = ok(8) != null;
     } else {
       const food = readJSON(FOOD_KEY, {});
       S.food = food.days || {}; S.body = food.body || {};
@@ -308,7 +329,7 @@
       S.trained = new Set([...(Array.isArray(tr) ? tr : []), ...(Array.isArray(rows) ? rows : [])].filter(r => r && typeof r.date === "string").map(r => r.date));
       const lab = readJSON(LAB_KEY, {});
       S.lab = lab.days || {}; S.supps = Array.isArray(lab.supps) ? lab.supps : DEFAULT_SUPPS;
-      S.health = {}; S.key = null; S.healthReady = false;
+      S.health = {}; S.key = null; S.healthReady = false; S.runs = []; S.runsReady = false;
     }
   }
   async function saveLabDay(date) {
@@ -343,7 +364,7 @@
     const t = todayStr();
     $("today").textContent = toDate(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
     const R = results(t);
-    renderGrade(R); renderWeek(R); renderHero(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
+    renderGrade(R); renderWeek(R); renderHero(); renderRuns(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
   }
 
   // ---- this week: won days Mon–Sun, the streak, last week's grade ----
@@ -403,6 +424,69 @@
       el("div", { class: "bar", role: "img", "aria-label": `${Math.round(pct * 100)}% of the way from ${r1(start)} to ${r1(goal)} kg` },
         el("div", { class: "fill", style: `width:${pct * 100}%` }), ticks.map(kg => el("div", { class: "tick", style: `left:${pos(kg)}` }))),
       el("div", { class: "marks" }, el("span", { style: "left:0" }, r1(start)), ticks.map(kg => el("span", { style: `left:${pos(kg)}` }, String(kg))), el("span", { style: "left:100%" }, `${r1(goal)} kg`)));
+  }
+
+  // ---- running: Strava -> Apple Health -> Send to Lab, or typed in here ----
+  // Best 5 km counts runs of 5 km+ (at their average pace) and any parkrun or 5 km test logged in Train.
+  const parseTime = t => {   // "25:34", "1:02:10" or "25" (minutes) -> seconds
+    const p = String(t || "").trim().split(":").map(Number);
+    if (!p.length || p.some(x => !Number.isFinite(x) || x < 0)) return null;
+    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60;
+  };
+  function renderRuns() {
+    const box = $("runs"); box.replaceChildren(); $("runSide").textContent = "";
+    const t = todayStr(), mm = Score.mmss;
+    // The 5 km goal, moved by progress exactly as Train does it.
+    const trainRows = S.sessions.map(s => ({ date: s.date, sets: Object.fromEntries(Object.entries(s.sets).map(([id, v]) => [id, v.map(n => ({ n }))])) }));
+    const g = Score.adaptGoals([...trainRows, ...Score.runRows(S.runs)], t).find(x => x.key === "5k");
+    const ci = g.next, target = g.cps[ci], best = g.best, label = Score.T.checkLabels[ci];
+    const tgt = Score.fmtGoal(g, target);
+    $("runSide").textContent = `${tgt} by ${label}`;
+    const days = daysBetweenStr(t, Score.T.checkDates[ci]);
+    if (best == null) box.append(el("div", { class: "hero-num" }, "–"), el("p", { class: "trendline" }, `No 5 km yet. Run one with Strava and it lands here after your next Send to Lab, or add it below. Target ${tgt} by ${label}.`));
+    else {
+      const gap = best - target, share = Math.min(1, target / best);
+      box.append(el("div", { class: "hero-num" }, mm(best), el("small", {}, "best 5 km")),
+        el("p", { class: "trendline" }, gap <= 0 ? [el("b", {}, `On target for ${label}`), ` (${tgt}). `] : [el("b", {}, `${mm(gap)} to cut`), ` for ${tgt} by ${label}${days > 0 ? `, ${days} days` : ""}. `],
+          `Target pace ${mm(target / 5)}/km.`),
+        el("div", { class: "bar", role: "img", "aria-label": `${Math.round(share * 100)}% of the ${label} target` }, el("span", { style: `width:${share * 100}%` })));
+    }
+    if (!user) { box.append(el("p", { class: "trendline" }, "Sign in below to see runs from Strava.")); return; }
+    if (!S.runsReady) { box.append(el("p", { class: "trendline" }, "Almost there: the database needs its one-time runs update.")); return; }
+    if (S.runs.length) {
+      const bestRun = S.runs.reduce((a, r) => { const x = Score.run5k(r); return x != null && (a == null || x < Score.run5k(a)) ? r : a; }, null);
+      const list = el("div", { class: "list", "aria-label": "Recent runs" });
+      for (const r of S.runs.slice(0, 8)) {
+        const pb = r === bestRun;
+        list.append(el("span", { class: "m" }, short(r.date)), el("span", { class: pb ? "pb" : null }, `${(+r.distance_km).toFixed(2)} km${pb ? " · best" : ""}`),
+          el("span", { class: "n" }, mm(r.duration_s)), el("span", { class: "n m" }, `${Score.pace(r)}/km`),
+          el("button", { type: "button", class: "x", "aria-label": `Delete the ${short(r.date)} run`, onclick: () => deleteRun(r) }, "×"));
+      }
+      box.append(list);
+    }
+    const form = el("form", { "aria-label": "Add a run" },
+      el("input", { name: "date", type: "date", value: t, max: t, "aria-label": "Date", required: true }),
+      el("input", { name: "km", type: "text", inputmode: "decimal", value: "5", "aria-label": "Distance in km", required: true }),
+      el("input", { name: "time", type: "text", inputmode: "numeric", placeholder: "mm:ss", "aria-label": "Time, mm:ss", required: true }),
+      el("button", { type: "submit" }, "Add"));
+    form.addEventListener("submit", e => { e.preventDefault(); addRun(form); });
+    box.append(form);
+  }
+  const daysBetweenStr = (a, b) => dayNo(b) - dayNo(a);
+  async function addRun(form) {
+    const date = form.elements.date.value, km = Number(String(form.elements.km.value).replace(",", ".")), secs = parseTime(form.elements.time.value);
+    if (!date || !(km >= 0.2 && km <= 100) || !secs || secs / km < 150 || secs / km > 1200) { flash("Check the run: distance in km and time as mm:ss."); return; }
+    const started_at = `${date}T${nowHM()}:00`;   // the time you add it, so two runs on one day don't clash
+    try {
+      must(await sb.from("health_runs").insert({ user_id: user.id, started_at, distance_km: Math.round(km * 100) / 100, duration_s: Math.round(secs), source: "manual" }));
+      S.runs = [{ started_at, date, distance_km: km, duration_s: secs, source: "manual" }, ...S.runs].sort((a, b) => b.started_at.localeCompare(a.started_at));
+      renderRuns();
+    } catch { flash("Couldn't save the run. Check your signal."); }
+  }
+  async function deleteRun(r) {
+    if (!confirm(`Delete the ${short(r.date)} run (${(+r.distance_km).toFixed(2)} km, ${Score.mmss(r.duration_s)})?${r.source === "health" ? " It comes back on the next Send to Lab while it's still in Apple Health." : ""}`)) return;
+    try { must(await sb.from("health_runs").delete().eq("started_at", r.started_at)); S.runs = S.runs.filter(x => x !== r); renderRuns(); }
+    catch { flash("Couldn't delete the run. Check your signal."); }
   }
 
   // ---- supplements ----
@@ -722,7 +806,7 @@
     $("healthSide").textContent = S.key.last_sync_at ? `Synced ${ago(S.key.last_sync_at)}` : "Waiting for first sync";
     if (old) $("healthSide").style.color = "var(--warn)";
     const got = [["steps", "steps"], ["distance", "distance"], ["energy", "active energy"], ["flights", "flights"], ["speed", "walking speed"],
-      ["weight", "weight"], ["rhr", "resting heart rate"], ["fat", "body fat"]].filter(([k]) => r[k] > 0).map(([, l]) => l);
+      ["weight", "weight"], ["rhr", "resting heart rate"], ["fat", "body fat"], ["runs", "runs"]].filter(([k]) => r[k] > 0).map(([, l]) => l);
     box.append(el("p", {}, S.key.last_sync_at
       ? [`Last sync brought in ${r.days ?? 0} day${r.days === 1 ? "" : "s"}`, got.length ? ` (${got.join(", ")})` : "", ". ",
          !r.steps ? "No steps came through: open Send to Lab once by hand and allow every Health type it asks for." : ""]

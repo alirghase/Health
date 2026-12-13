@@ -79,10 +79,10 @@ Add it to your home screen for an app icon (`manifest.webmanifest`).
 
 ## Runs (Strava)
 
-Strava writes runs to Apple Health; Send to Lab sends them to `health_runs_sync` (same sync key), and Progress shows
-the best 5 km, recent runs with pace, and the gap to the next 5 km checkpoint. Runs of 5 km+ also count toward the 5 km
-benchmark on Today and Train. Runs can be typed in on Progress too. Setup: [`shortcut/RUNS.md`](shortcut/RUNS.md).
-Database: [`supabase/2026-12-13-runs.sql`](supabase/2026-12-13-runs.sql).
+Progress pulls runs straight from Strava's API through the `strava` Edge Function, and shows the best 5 km (Strava's own
+fastest 5 km inside a run, or a 5 km+ run at average pace), recent runs with pace, and the gap to the next 5 km
+checkpoint. Runs also count toward the 5 km benchmark on Today and Train, and can be typed in. Setup and details:
+[`shortcut/RUNS.md`](shortcut/RUNS.md). Database: [`supabase/2026-12-13-runs.sql`](supabase/2026-12-13-runs.sql).
 
 ## Weight page
 

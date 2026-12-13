@@ -455,7 +455,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
       const ids = new Set(online.map(r => r.id));
       rows = [...online, ...local.filter(r => !ids.has(r.id))];
       // Runs only feed the 5 km benchmark; a missing table (database not updated yet) just means none.
-      try { runs = Score.runRows(must(await sb.from("health_runs").select("date,distance_km,duration_s"))); } catch { runs = []; }
+      try { runs = Score.runRows(must(await sb.from("health_runs").select("date,distance_km,duration_s,best_5k_s"))); } catch { runs = []; }
     } else { rows = local; runs = []; }
     rows.sort((a, b) => a.date.localeCompare(b.date));
   }

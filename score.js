@@ -210,9 +210,10 @@
     });
   }
   // ---- runs (Strava -> Apple Health -> Send to Lab, or typed in on Progress) ----
-  /* A run's 5 km time: only runs of 5 km or more count (4.95 allows for GPS), at the run's average pace.
-     On a longer run that overstates the 5 km time a little, so it never flatters you. */
+  /* A run's 5 km time: Strava's own fastest 5 km inside the run when it sent one (best_5k_s), otherwise
+     runs of 5 km or more (4.95 allows for GPS) at their average pace, which never flatters a longer run. */
   function run5k(r) {
+    if (r && Number(r.best_5k_s) > 0) return Math.round(Number(r.best_5k_s));
     const km = Number(r && r.distance_km), s = Number(r && r.duration_s);
     if (!(km >= 4.95) || !(s > 0)) return null;
     return Math.round(s * 5 / km);

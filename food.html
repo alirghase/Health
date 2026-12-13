@@ -377,8 +377,25 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       ["honey", "Honey", "1 tsp", 0, 20],
       ["scoop", "Protein scoop", "1 scoop", 45, 225],
       ["yog", "Protein yoghurt", "1 pot", 50, 285],
+    ]},
+    // Typical values per piece or 80 g portion (one of your 5 a day), from USDA FoodData Central raw fruit.
+    { group: "Fruit", items: [
       ["banana", "Banana", "1 medium", 1, 105],
       ["apple", "Apple", "1 medium", 0.5, 80],
+      ["pear", "Pear", "1 medium", 0.6, 101],
+      ["orange", "Orange", "1 medium", 1.2, 62],
+      ["satsuma", "Satsuma / clementine", "1 fruit", 0.6, 35],
+      ["kiwi", "Kiwi", "1 fruit", 0.8, 42],
+      ["peach", "Peach / nectarine", "1 medium", 1.4, 59],
+      ["plum", "Plum", "1 fruit", 0.5, 30],
+      ["date", "Medjool date", "1 date", 0.4, 66],
+      ["grapes", "Grapes", "80 g handful", 0.6, 55],
+      ["strawb", "Strawberries", "80 g portion", 0.5, 26],
+      ["blueb", "Blueberries", "80 g portion", 0.6, 46],
+      ["raspb", "Raspberries", "80 g portion", 1, 42],
+      ["pomegranate", "Pomegranate seeds", "80 g portion", 1.3, 66],
+      ["mango", "Mango", "80 g portion", 0.6, 48],
+      ["watermelon", "Watermelon", "1 slice, 280 g", 1.7, 84],
     ]},
     // Aldi's porridge oats, weighed dry, from aldi.co.uk (7 Dec 2026). A mug is about 90 g loosely filled;
     // weigh one mugful once and set your own in the weigh box.
@@ -1345,7 +1362,15 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       shown += items.length;
       section(g.group, items.map(it => tile(g, it)));
     }
-    if (!shown) groups.append(el("p", { class: "hint" }, `No match for "${state.query}".`));
+    // No match: offer to add it as your own food, so a search never dead-ends.
+    if (!shown) {
+      const name = state.query.trim().replace(/^./, c => c.toUpperCase());
+      groups.append(el("p", { class: "hint" }, `No match for "${state.query}".`),
+        el("button", { class: "browse", type: "button", id: "addTyped", onclick: () => {
+          $("cName").value = name; $("cProtein").focus();
+          $("customForm").scrollIntoView({ block: "center" });
+        } }, `Add “${name}” as your own food`));
+    }
     if (!q) groups.append(el("button", { class: "browse", type: "button", onclick: () => { state.browse = false; renderGroups(); $("picker").scrollIntoView({ block: "start" }); } }, "Show fewer"));
   }
 

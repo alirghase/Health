@@ -129,6 +129,16 @@
   }
   const planKg = date => T.start.kg ? T.start.kg * Math.pow(1 - T.planRatePerWeek, daysBetween(T.start.date, date) / 7) : null;
 
+  /* Where you land if you lose `rate` of your body weight every week from here (compounding, so the kg per week
+     shrinks as you get lighter). fromKg should be the trend, not one morning: a single weigh-in swings ~0.6 kg.
+     Returns { date, days, perWeek, kgAt(date) } or null without the numbers. Already at or under the goal: days 0. */
+  function projection(fromKg, fromDate, goalKg, rate = T.planRatePerWeek) {
+    fromKg = Number(fromKg); goalKg = Number(goalKg);
+    if (!(fromKg > 0 && goalKg > 0 && rate > 0 && rate < 1) || !fromDate) return null;
+    const days = fromKg <= goalKg ? 0 : Math.ceil(7 * Math.log(goalKg / fromKg) / Math.log(1 - rate));
+    const kgAt = date => { const d = daysBetween(fromDate, date); return d <= 0 ? fromKg : Math.max(Math.min(goalKg, fromKg), fromKg * Math.pow(1 - rate, d / 7)); };
+    return { date: shift(fromDate, days), days, perWeek: fromKg * rate, kgAt };
+  }
   // Your weight plan, from your private profile (see plan.js). null clears it.
   function setPlan(p) {
     const num = v => (v != null && v !== "" && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
@@ -226,5 +236,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, setPlan, status };
+  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, setPlan, status };
 })(typeof window !== "undefined" ? window : globalThis);

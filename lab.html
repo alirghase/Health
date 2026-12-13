@@ -103,6 +103,12 @@
 .chart .plot p { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); text-align: center; }
 .chart .sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
 
+/* Maintenance calories: the number, what your target does against it, and how sure it is. */
+.maint .say { margin: 6px 0 0; font-size: 16px; line-height: 1.45; }
+.maint .say b { font-weight: 700; color: var(--acc-text); }
+.maint .also { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.maint .also b { color: var(--ink); font-weight: 600; }
+
 /* Goal tracker: start to goal, with where you are now. */
 .goal { margin-top: 22px; }
 .goal .bar { position: relative; height: 10px; border-radius: 5px; background: var(--fill); }
@@ -184,6 +190,12 @@
     <p class="trendline" id="heroSub">Weigh in on Today to start the trend.</p>
     <div class="goal" id="goal" hidden></div>
     <div class="proj" id="proj" hidden></div>
+  </section>
+
+  <section class="block maint" aria-label="Maintenance calories" id="maint" hidden>
+    <div class="head"><span class="section-label">Maintenance calories</span><span class="side" id="maintSide"></span></div>
+    <div class="hero-num" id="maintNum">–</div>
+    <div id="maintBody"></div>
   </section>
 
   <section class="block runs" aria-label="Running">
@@ -312,7 +324,7 @@
     if (user) {
       const since = shift(todayStr(), -400);
       const q = await Promise.allSettled([
-        sb.from("protein_profile").select("target_kg,g_per_kg,kcal_target,steps_per_day").maybeSingle(),
+        sb.from("protein_profile").select("target_kg,g_per_kg,kcal_target,steps_per_day,height_cm,age").maybeSingle(),
         sb.from("protein_days").select("date,entries").gte("date", since),
         sb.from("body_measurements").select("date,measures").gte("date", since),
         sb.from("workouts").select("date,session,entries").gte("date", since).order("date"),
@@ -338,7 +350,7 @@
       const food = readJSON(FOOD_KEY, {});
       S.food = food.days || {}; S.body = food.body || {};
       const p = food.profile || {};
-      S.profile = { target_kg: p.targetKg, g_per_kg: p.gPerKg, kcal_target: p.kcalTarget, steps_per_day: p.stepsPerDay };
+      S.profile = { target_kg: p.targetKg, g_per_kg: p.gPerKg, kcal_target: p.kcalTarget, steps_per_day: p.stepsPerDay, height_cm: p.heightCm, age: p.age };
       const tr = readJSON(TRAIN_KEY, []);
       const rows = readJSON("train:v2", []);
       S.sessions = [...(Array.isArray(tr) ? tr.filter(s => s.sets).map(s => ({ date: s.date, sets: s.sets, kg: {} })) : []), ...(Array.isArray(rows) ? rows.map(fromRow) : [])];
@@ -380,7 +392,7 @@
     const t = todayStr();
     $("today").textContent = toDate(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
     const R = results(t);
-    renderGrade(R); renderWeek(R); renderHero(); renderRuns(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
+    renderGrade(R); renderWeek(R); renderHero(); renderMaint(); renderRuns(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
   }
 
   // ---- this week: won days Mon–Sun, the streak, last week's grade ----
@@ -441,6 +453,49 @@
         el("div", { class: "fill", style: `width:${pct * 100}%` }), ticks.map(kg => el("div", { class: "tick", style: `left:${pos(kg)}` }))),
       el("div", { class: "marks" }, el("span", { style: "left:0" }, r1(start)), ticks.map(kg => el("span", { style: `left:${pos(kg)}` }, String(kg))), el("span", { style: "left:100%" }, `${r1(goal)} kg`)));
     renderProj(w, tr, st);
+  }
+
+  /* ---- maintenance calories: what you'd eat to hold your weight (Score.maintenance has the maths) ----
+     A formula estimate until there's enough clean data, then more and more your own intake + weight trend. */
+  function renderMaint() {
+    const box = $("maint"), t = todayStr();
+    const intake = Object.fromEntries(Object.keys(S.food).map(d => [d, kcalOn(d)]).filter(([, k]) => k > 0));
+    const steps = Object.fromEntries(Object.keys(S.health).map(d => [d, stepsOn(d)]).filter(([, v]) => v > 0));
+    const m = Sc.maintenance({ weighins: weighins(), intake, steps, sessions: [...S.trained], heightCm: S.profile.height_cm, age: S.profile.age, now: t });
+    if (!m) {
+      box.hidden = !weighins().length;   // nothing to say until there's a weigh-in
+      $("maintNum").textContent = "–"; $("maintSide").textContent = "";
+      $("maintBody").replaceChildren(el("p", { class: "also" }, "Add your height and age in Food › Your targets to see it."));
+      return;
+    }
+    box.hidden = false;
+    $("maintNum").replaceChildren(int(m.kcal), el("small", {}, "kcal a day"));
+    $("maintSide").textContent = m.confidence === "rough" ? "estimate" : m.confidence === "medium" ? "learning" : "from your data";
+    const target = Number(S.profile.kcal_target) > 0 ? Number(S.profile.kcal_target) : TT.kcalMax;
+    const d = Sc.deficit(m.kcal, target), planKg = m.kg * TT.planRatePerWeek;
+    const say = el("p", { class: "say" }, `Likely between ${int(m.kcal - m.range)} and ${int(m.kcal + m.range)}. `,
+      d.kcal > 0 ? ["Your ", el("b", {}, `${int(target)} kcal`), ` target is a ${int(d.kcal)} kcal deficit: about `, el("b", {}, `${r1(d.kgPerWeek)} kg a week`), ` (plan ${r1(planKg)}).`]
+                 : [`Your ${int(target)} kcal target is at or above it, so it won't lose weight.`]);
+    // The last 7 finished days you logged food: what you actually ate against it.
+    const past = Array.from({ length: 7 }, (_, i) => shift(t, -1 - i)).filter(x => intake[x]);
+    const lines = [];
+    if (past.length >= 3) {
+      const avg = past.reduce((a, x) => a + intake[x], 0) / past.length, real = Sc.deficit(m.kcal, avg);
+      lines.push(`Last ${past.length} logged days you averaged `, el("b", {}, int(avg)), real.kcal > 0
+        ? `: a ${int(real.kcal)} kcal deficit, ~${r1(real.kgPerWeek)} kg a week.` : `: ${int(-real.kcal)} kcal over maintenance.`, el("br"));
+    }
+    lines.push(`For 0.7% a week exactly: ~${int(m.forPlan)} kcal.`, el("br"));
+    const p = m.parts;
+    lines.push(`Formula ${int(m.formula)}: resting ${int(p.rest)} + daily life ${int(p.desk)} + ${int(m.steps)} steps ${int(p.walk)}`,
+      m.stepDays ? "" : " (10k assumed)", ` + ${m.sessionsPerWeek ? r1(m.sessionsPerWeek).replace(/\.0$/, "") : "no"} logged session${m.sessionsPerWeek === 1 ? "" : "s"} a week ${int(p.train)}.`, el("br"));
+    const short = x => toDate(x).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    if (m.adaptive) lines.push(`Your data, last ${m.data.days} days: ate ${int(m.adaptive.eaten)}, trend ${m.adaptive.perWeek <= 0 ? "−" : "+"}${r1(Math.abs(m.adaptive.perWeek))} kg a week = `,
+      el("b", {}, int(m.adaptive.kcal)), m.share < 1 ? `. Counts ${Math.round(m.share * 100)}% now, all of it after 28 days.` : ". This is the number.");
+    else if (m.readyOn) lines.push(`Rough (±300) until it learns from your logged food and weigh-ins, from `, el("b", {}, short(m.readyOn)), ". The first two weeks of a cut drop water, so they don't count.");
+    else if (m.why === "logging") lines.push(`Rough (±300). Log food on 8 of every 10 days and it learns your real number (${m.data.logged} of ${m.data.days} so far).`);
+    else if (m.why === "noise") lines.push("Rough (±300). Your logged food and weight change don't add up, which usually means unlogged meals, so it's using the formula.");
+    else lines.push(`Rough (±300). It learns your real number after 10 weigh-ins over 14 days (${m.data.weighins} so far).`);
+    $("maintBody").replaceChildren(say, el("p", { class: "also" }, ...lines.flat()));
   }
 
   /* ---- the goal projection: "at this pace you'll hit 78 kg by ..." ----

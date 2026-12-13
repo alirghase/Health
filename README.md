@@ -43,6 +43,12 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
   glycogen and water and would inflate it, so the window starts on day 14 of the plan (21 Dec 2026) or later, and
   it needs 20+ weigh-ins over 21+ days with food logged on 90% of them. A result outside 2,300–3,400 kcal is
   treated as noise and not shown. The target doesn't use it.
+- **Maintenance calories (Progress tab):** what you'd eat to hold your weight. From day one it's a formula (Mifflin–St Jeor
+  × 1.2, plus walking at your real average steps and ~200 kcal per logged strength session), shown as a ±300 kcal range.
+  Once there are 14 clean days of data (after the plan's first two weeks, which drop water), it blends in your own number:
+  average calories logged + weight trend × 7,700 kcal per kg, a third at 14 days and all of it at 28. It shows the deficit
+  your calorie target makes, what you actually averaged over the last 7 logged days, and the calories for exactly 0.7% a week.
+  Maths in `Score.maintenance` (score.js), tests in `tests/maintenance.test.js`.
 - **Close the gap:** today, while protein is short of target, up to three one-tap options from foods you've
   eaten in the last 14 days that would close it (1–2 servings, or the grams of a by-weight food up to 400 g),
   preferring ones that fit the calories left.

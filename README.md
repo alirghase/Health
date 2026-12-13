@@ -77,6 +77,13 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
 
 Add it to your home screen for an app icon (`manifest.webmanifest`).
 
+## Runs (Strava)
+
+Strava writes runs to Apple Health; Send to Lab sends them to `health_runs_sync` (same sync key), and Progress shows
+the best 5 km, recent runs with pace, and the gap to the next 5 km checkpoint. Runs of 5 km+ also count toward the 5 km
+benchmark on Today and Train. Runs can be typed in on Progress too. Setup: [`shortcut/RUNS.md`](shortcut/RUNS.md).
+Database: [`supabase/2026-12-13-runs.sql`](supabase/2026-12-13-runs.sql).
+
 ## Weight page
 
 **https://alirghase.github.io/Health/weight.html** does one thing: the morning weigh-in. Add it to

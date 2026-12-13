@@ -216,19 +216,21 @@ section.block { margin-top: 36px; }
 
   async function load() {
     const since = Sc.shift(Sc.today(), -DAYS);
-    const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set(), workouts: [] };
+    const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set(), workouts: [], runs: [] };
     await HealthPlan.load(sb, user);   // your weight plan, from your private profile
     if (user) {
-      const [f, b, h, w] = await Promise.all([
+      const [f, b, h, w, r5] = await Promise.all([
         sb.from("protein_days").select("date,entries").gte("date", since),
         sb.from("body_measurements").select("date,measures").gte("date", since),
         sb.from("health_days").select("date,steps").gte("date", since),
         sb.from("workouts").select("date,entries"),   // all of them: benchmarks look at the whole history
+        sb.from("health_runs").select("date,distance_km,duration_s"),   // 5 km runs count towards the 5 km benchmark
       ]);
       for (const r of must(f)) next.entries[r.date] = Array.isArray(r.entries) ? r.entries : [];
       for (const r of must(b)) next.body[r.date] = r.measures && typeof r.measures === "object" ? r.measures : {};
       for (const r of must(h)) if (r.steps != null) next.steps[r.date] = Number(r.steps);
       for (const r of must(w)) { next.trained.add(r.date); next.workouts.push(r); }
+      next.runs = r5.error ? [] : Sc.runRows(r5.data);   // no table yet = no runs, never a failed load
       // Weigh-ins saved without signal sit on top until they upload.
       for (const [d, kg] of Object.entries(readJSON(PENDING, {}))) setBody(next.body, d, kg);
     } else {
@@ -428,7 +430,7 @@ section.block { margin-top: 36px; }
     const days = Sc.daysBetween(now, cp.date);
     $("cpWhen").textContent = days > 0 ? `${cp.label} checkpoint · ${days} day${days === 1 ? "" : "s"}` : `${cp.label} checkpoint · today`;
     // Targets follow progress (Score.adaptGoals); gym lifts appear once one is logged or from April.
-    const ci = T.checkDates.indexOf(cp.date), goals = Sc.adaptGoals(Sc.normRows(data.workouts || []), now);
+    const ci = T.checkDates.indexOf(cp.date), goals = Sc.adaptGoals([...Sc.normRows(data.workouts || []), ...(data.runs || [])], now);
     const parts = goals.filter(g => !g.gym || g.best != null || ci >= 1).map(g => `${g.name} ${Sc.fmtGoal(g, g.cps[ci])}`);
     if (ci === 2 && T.finalKg != null) parts.unshift(`${+fmt(T.finalKg)} kg`);
     const moved = goals.some(g => g.why.length);

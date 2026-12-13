@@ -388,6 +388,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   const must = ({ data, error }) => { if (error) throw error; return data; };
   let user = null;
   let rows = [];        // { id, date, session, sets: { versionId: [{ n, kg, rir }] } }, oldest first
+  let runs = [];        // 5 km+ runs from Progress (Strava via Apple Health, or typed in), as rows for the 5 km goal only
   const draft = {};     // typed but not saved: "session|version|set" -> text
   let picks = readJSON(PICK, {}) || {};
   let hasBar = readKey(BAR_KEY) === "1";
@@ -453,7 +454,9 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
       // Anything still only on this phone (a failed move) shows too; online wins on the same id.
       const ids = new Set(online.map(r => r.id));
       rows = [...online, ...local.filter(r => !ids.has(r.id))];
-    } else rows = local;
+      // Runs only feed the 5 km benchmark; a missing table (database not updated yet) just means none.
+      try { runs = Score.runRows(must(await sb.from("health_runs").select("date,distance_km,duration_s"))); } catch { runs = []; }
+    } else { rows = local; runs = []; }
     rows.sort((a, b) => a.date.localeCompare(b.date));
   }
   const unitOf = id => EX[id]?.unit || OLD_UNITS[id] || "reps";
@@ -1019,8 +1022,8 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   }
 
   // ---- the goal furthest behind ----
-  function goalNow(g) {
-    const sets = rows.flatMap(r => g.ids.flatMap(id => r.sets[id] || []));
+  function goalNow(g, all = rows) {
+    const sets = all.flatMap(r => g.ids.flatMap(id => r.sets[id] || []));
     if (!sets.length) return null;
     if (g.kind === "lift") { const ok = sets.filter(s => s.n >= 5 && s.kg); return ok.length ? Math.max(...ok.map(s => s.kg)) : null; }
     if (g.kind === "time") return Math.min(...sets.map(s => s.n));
@@ -1030,7 +1033,8 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     const t = todayStr();
     let ci = CHECKS.findIndex(d => d >= t); if (ci < 0) ci = CHECKS.length - 1;
     // Gym lifts only count once you're in the gym (or have logged one).
-    const list = Score.adaptGoals(rows, t).map(g => { const now = goalNow(g), target = g.cps[ci]; return { g, now, target, share: now == null ? 0 : g.kind === "time" ? target / now : now / target }; })
+    const all = [...rows, ...runs].sort((a, b) => a.date.localeCompare(b.date));
+    const list = Score.adaptGoals(all, t).map(g => { const now = goalNow(g, all), target = g.cps[ci]; return { g, now, target, share: now == null ? 0 : g.kind === "time" ? target / now : now / target }; })
       .filter(x => !x.g.gym || phase === "gym" || x.now != null);
     const w = list.reduce((a, b) => b.share < a.share ? b : a);
     const { g, now, target } = w;
@@ -1040,7 +1044,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     $("goalWhen").textContent = days >= 0 ? `${CHECK_LABEL[ci]} · ${days} days` : "";
     const noBar = g.name === "Pull-ups" && phase === "home" && !hasBar;
     const note = noBar && (now == null || w.share < 1) ? "No bar yet, so this can't move. A doorway pull-up bar (about £25) is the one thing to buy; then tick “I have a pull-up bar” below."
-      : now == null ? (g.kind === "lift" ? "Nothing logged yet: your first heavy set of 5 sets the line." : g.kind === "time" ? "No 5 km logged yet: Saturday's parkrun is your first." : g.name === "Push-ups" ? "Nothing logged yet: Friday's max set is your baseline." : "Under 3 strict, Monday's and Thursday's negatives build them; the app says when to try strict ones.")
+      : now == null ? (g.kind === "lift" ? "Nothing logged yet: your first heavy set of 5 sets the line." : g.kind === "time" ? "No 5 km logged yet: Saturday's parkrun or any 5 km run from Strava is your first." : g.name === "Push-ups" ? "Nothing logged yet: Friday's max set is your baseline." : "Under 3 strict, Monday's and Thursday's negatives build them; the app says when to try strict ones.")
       : w.share >= 1 ? `On target for ${CHECK_LABEL[ci]}. Every goal is.` : g.kind === "time" ? `${mmss(now - target)} to cut by ${CHECK_LABEL[ci]}.` : `${g.kind === "lift" ? kgStr(target - now) : target - now} to go by ${CHECK_LABEL[ci]}.`;
     $("goal").replaceChildren(el("div", { class: "goal" },
       el("div", { class: "goal-head" }, el("span", {}, g.name), el("b", {}, now == null ? "–" : fmt(now), el("small", {}, ` / ${tgt}`))),

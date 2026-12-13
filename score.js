@@ -42,7 +42,7 @@
     { key: "bench", name: "Bench press", kind: "lift", ids: ["bench"], cps: [55, 65, 80], gym: true, gain: 20 },
     { key: "squat", name: "Squat", kind: "lift", ids: ["back-squat"], cps: [60, 80, 110], gym: true, gain: 40 },
     { key: "deadlift", name: "Deadlift", kind: "lift", ids: ["deadlift"], cps: [80, 110, 140], gym: true, gain: 45 },
-    { key: "5k", name: "5 km", kind: "time", ids: ["parkrun", "test-5k"], cps: [1800, 1620, 1499] },
+    { key: "5k", name: "5 km", kind: "time", ids: ["parkrun", "test-5k", "run-5k"], cps: [1800, 1620, 1499] },
   ];
 
   // ---- dates ----
@@ -209,8 +209,22 @@
       return { ...g, orig: g.cps, cps, why, series: ser, best: nowBest, next };
     });
   }
+  // ---- runs (Strava -> Apple Health -> Send to Lab, or typed in on Progress) ----
+  /* A run's 5 km time: only runs of 5 km or more count (4.95 allows for GPS), at the run's average pace.
+     On a longer run that overstates the 5 km time a little, so it never flatters you. */
+  function run5k(r) {
+    const km = Number(r && r.distance_km), s = Number(r && r.duration_s);
+    if (!(km >= 4.95) || !(s > 0)) return null;
+    return Math.round(s * 5 / km);
+  }
+  // Runs as Train-shaped rows, so the 5 km benchmark counts them ("run-5k" is in the 5 km goal's ids).
+  const runRows = runs => (runs || []).map(r => ({ date: r.date, t: run5k(r) })).filter(x => x.t)
+    .map(x => ({ date: x.date, sets: { "run-5k": [{ n: x.t }] } }));
+  const mmss = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`; };
+  const pace = r => mmss(Number(r.duration_s) / Number(r.distance_km));   // per km
+
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, setPlan, status };
+  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, setPlan, status };
 })(typeof window !== "undefined" ? window : globalThis);

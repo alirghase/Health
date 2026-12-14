@@ -64,4 +64,12 @@ t("past the last checkpoint, June stays the target; future readings are ignored"
   const w = S.bodyBenchmarks(b, 180, "2027-07-01")[0];
   assert.equal(w.next, 2); assert.equal(w.last.v, 83); assert.equal(w.met, true);
 });
+t("ideals: shown with or without checkpoints; ideal-only rows get no verdict", () => {
+  S.setPlan({ body: { waist: [96, 90, 84] }, ideal: { waist: 80, shoulders: 120, sw: 1.5, hips: 99, arm: "x" } });
+  const r = S.bodyBenchmarks({ "2026-12-14": { waist: 100, shoulders: 110 } }, 180, "2026-12-14");
+  assert.deepEqual(r.map(x => x.id), ["waist", "sw", "shoulders"]);
+  assert.equal(r[0].ideal, 80); assert.equal(r[0].state, "on track");
+  near(r[1].last.v, 1.1); assert.equal(r[1].cps, null); assert.equal(r[1].state, null);
+  assert.equal(r[2].series.length, 1);
+});
 console.log(`\n${n} passed`);

@@ -14,11 +14,13 @@ TODAY = datetime.date.today()
 # Flat at 100 kg for the last 4 days, so the trend is exactly 100.
 BODY = [{"date": (TODAY - datetime.timedelta(days=i)).isoformat(), "measures": {"weight": 100}} for i in range(1, 4)]
 BODY.append({"date": TODAY.isoformat(), "measures": {"weight": 100, "waist": 100, "neck": 38, "chest": 99, "arm": 30}})
+BODY.append({"date": (TODAY - datetime.timedelta(days=30)).isoformat(), "measures": {"waist": 102, "chest": 99.5, "shoulders": 112}})
 PLAN = {"startKg": 101, "milestoneKg": 90, "finalKg": 88, "floorKg": 85}
 TARGETS = {"waist": [96, 90, 84], "navy": [24, 20, 16], "whtr": [0.53, 0.5, 0.47], "cw": [1.0, 1.05, 1.1], "chest": [100, 100, 102], "arm": [30, 30, 31], "thigh": [55, 55, 55]}
+IDEAL = {"waist": 80, "shoulders": 120, "sw": 1.5, "arm": 37}
 
 def stub(with_plan):
-    profile = json.dumps({"plan": {**PLAN, "body": TARGETS} if with_plan else PLAN, "target_kg": 88, "height_cm": "180"})
+    profile = json.dumps({"plan": {**PLAN, "body": TARGETS, "ideal": IDEAL} if with_plan else PLAN, "target_kg": 88, "height_cm": "180"})
     return """
 window.supabase = { createClient: () => {
   const rows = { health_days: [], health_sync_keys: null, workouts: [], protein_days: [], body_measurements: %s, lab_days: [], health_runs: [], protein_profile: %s, lab_settings: null };
@@ -60,15 +62,29 @@ def run():
         page.locator("#bodyb .grid").wait_for(state="visible", timeout=5000)
         grid = page.locator("#bodyb .grid")
         names = page.locator("#bodyb .grid .nm").all_inner_texts()
-        assert len(names) == 7, names
+        assert len(names) == 9, names
         assert names[0].startswith("Waist (cm)") and "Body fat, tape" in names[1] and "Thigh" in names[-1], names
         assert "not measured yet" in names[-1], names          # thigh has a target but no reading
         text = grid.inner_text()
+        assert "Shoulders ÷ waist" in text and "Shoulders (cm)" in text, text
+        sw = [n for n in names if n.startswith("Shoulders ÷")][0]
+        assert "targets set after first readings" in sw, sw   # ideal only, no checkpoints
         assert "0.56" in text, text                             # waist / height = 100 / 180
         assert "≥102" in text and "≥30" in text, text
         heads = page.locator("#bodyb .grid .h").all_inner_texts()
-        assert heads[1:] == ["NOW", "7 FEB", "4 APR", "6 JUN"] or heads[1:] == ["Now", "7 Feb", "4 Apr", "6 Jun"], heads
+        assert [h.lower() for h in heads[1:5]] == ["now", "7 feb", "4 apr", "6 jun"], heads
         assert page.locator("#bodyb .grid .h.nx").count() == 1  # next checkpoint highlighted
+        heads = page.locator("#bodyb .grid .h").all_inner_texts()
+        assert heads[-1].lower() == "ideal", heads
+        assert page.locator("#bodyb .grid .id").all_inner_texts()[1:3] == ["80", "–"] or "80" in page.locator("#bodyb .grid .id").all_inner_texts(), page.locator("#bodyb .grid .id").all_inner_texts()
+        # The graph: a picker, two waist readings joined, dashed benchmarks with 3 checkpoint dots, the ideal line.
+        page.locator("#bodyb .bplot svg").wait_for(timeout=3000)
+        assert page.locator("#bodyb select option").count() >= 5
+        assert page.locator("#bodyb .bplot circle.rd").count() == 2
+        assert page.locator("#bodyb .bplot circle.cp").count() == 3
+        assert page.locator("#bodyb .bplot line.ideal").count() == 1
+        page.locator("#bodyb select").select_option("arm")
+        assert page.locator("#bodyb .bplot circle.rd").count() == 1
         side = page.locator("#bodySide").inner_text()
         assert "of 6 on track" in side, side
         assert "under 7 Feb" in grid.inner_text() or "just under" in grid.inner_text()  # chest 99 vs 100 floor

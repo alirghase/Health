@@ -236,20 +236,54 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     "deep-squat": { name: "Deep squat hold", unit: "s", kind: "hold", cue: "Flat feet, hips below knees, chest up, no support. The goal is 60 s" },
     "couch-stretch": { name: "Couch stretch", unit: "s", kind: "mob", each: "side", cue: "Back knee on a cushion against the sofa, shin up it, squeeze that glute. Undoes sitting" },
     // Gym
-    "back-squat": { name: "Back squat", kg: true, inc: 5, kind: "main", cue: "Bar on your upper back, brace, hips below knees, drive up" },
+    "back-squat": { name: "Back squat", kg: true, inc: 5, kind: "main", lo: 5, hi: 8, cue: "Bar on your upper back, brace, hips below knees, drive up" },
     "rdl": { name: "Romanian deadlift", kg: true, inc: 5, kind: "sec", cue: "Soft knees, hips back, bar close to your legs, down to mid-shin, squeeze up" },
     "db-split-squat": { name: "Dumbbell Bulgarian split squats", kg: true, inc: 2, kind: "sec", each: "leg", cue: "Back foot on the bench, a dumbbell in each hand (kg is each hand)" },
-    "bench": { name: "Bench press", kg: true, inc: 2.5, kind: "main", cue: "Shoulder blades pinched, feet down, bar to your lower chest, press. Set the safety arms" },
+    "bench": { name: "Bench press", kg: true, inc: 2.5, kind: "main", lo: 5, hi: 8, cue: "Shoulder blades pinched, feet down, bar to your lower chest, press. Set the safety arms" },
     "ohp": { name: "Standing overhead press", kg: true, inc: 2.5, kind: "main", cue: "Glutes tight, bar from collarbone to overhead, head through at the top" },
     "cable-row": { name: "Seated cable row", kg: true, inc: 2.5, kind: "sec", cue: "Chest up, pull to your belly, squeeze your shoulder blades together" },
     "lateral-raise": { name: "Lateral raises", kg: true, inc: 1, kind: "sec", cue: "kg is each hand. Lead with the elbows up to shoulder height. Wider shoulders" },
-    "deadlift": { name: "Deadlift", kg: true, inc: 5, kind: "main", cue: "Bar over mid-foot, flat back, push the floor away, lock out with your glutes" },
+    "deadlift": { name: "Deadlift", kg: true, inc: 5, kind: "main", lo: 4, hi: 6, cue: "Bar over mid-foot, flat back, push the floor away, lock out with your glutes" },
     "paused-squat": { name: "Paused squat", kg: true, kind: "pct", of: "back-squat", f: 0.8, cue: "About 80% of Monday's squat. 2 s still at the bottom, then drive up. Easy: 3 reps left" },
     "leg-curl": { name: "Leg curl", kg: true, inc: 2.5, kind: "sec", cue: "Machine, slow on the way down" },
     "paused-bench": { name: "Paused bench", kg: true, kind: "pct", of: "bench", f: 0.87, cue: "About 87% of Tuesday's bench. Bar still on your chest for 1 s, then press" },
     "one-arm-db-row": { name: "One-arm dumbbell row", kg: true, inc: 2, kind: "sec", each: "side", cue: "Hand and knee on the bench, back flat, row to your hip" },
     "dip": { name: "Dips", cue: "Parallel bars, lean forward a little, shoulders below elbows, press up" },
     "weighted-dip": { name: "Weighted dips", kg: true, inc: 2.5, kind: "sec", lo: 6, hi: 8, rest: 120, cue: "Belt or a dumbbell between your feet" },
+    // Chest first (plan of 14 Dec 2026): home chest work, then the dumbbell, kettlebell and machine gym week.
+    "deficit-push-up": { name: "Deficit push-ups", cue: "Hands on two chairs or book stacks, let your chest sink below your hands. 3 s down, 1 s pause at the bottom" },
+    "backpack-push-up": { name: "Backpack push-ups", cue: "Loaded backpack on, body straight, chest to a fist off the floor. Under 8 reps: take it off" },
+    "slider-fly": { name: "Sock-slider chest flyes", cue: "From your knees, hands on socks on a hard floor. Slide wide until you feel the stretch, squeeze back together" },
+    "backpack-curl": { name: "Backpack curls", cue: "Hold the top handle with both hands, elbows still at your sides, slow on the way down" },
+    "backpack-lateral-raise": { name: "Backpack or bottle lateral raises", cue: "A full water bottle or a light bag in each hand. Lead with the elbows to shoulder height" },
+    "single-calf-raise": { name: "One-leg calf raises on a step", each: "leg", cue: "Ball of the foot on a step, all the way down, all the way up, 1 s at the top" },
+    "plank": { name: "Plank", unit: "s", kind: "hold", cue: "Forearms down, squeeze glutes and abs, body straight" },
+    "db-bench": { name: "Dumbbell bench press", kg: true, inc: 2, kind: "main", cue: "kg is each hand. Shoulder blades pinched, lower to the sides of your chest, press" },
+    "incline-db-press": { name: "Incline dumbbell press", kg: true, inc: 2, kind: "sec", cue: "kg is each hand. Bench at 30°, lower to your upper chest, press. Upper chest" },
+    "incline-bench": { name: "Incline barbell press", kg: true, inc: 2.5, kind: "main", lo: 5, hi: 8, cue: "Bench at 30°, bar to your upper chest, press. Set the safety arms" },
+    "machine-chest-press": { name: "Machine chest press", kg: true, inc: 2.5, kind: "sec", cue: "Handles at mid-chest, shoulder blades back, press without locking out hard" },
+    "pec-deck": { name: "Pec deck", kg: true, inc: 2.5, kind: "sec", cue: "Slight bend in the elbows, squeeze the handles together and hold 1 s" },
+    "cable-fly": { name: "Low-to-high cable flyes", kg: true, inc: 1.25, kind: "sec", cue: "Pulleys low, sweep your hands up and together to chin height. Upper chest" },
+    "lat-pulldown": { name: "Lat pulldown", kg: true, inc: 2.5, kind: "sec", cue: "Chest up, pull the bar to your upper chest, elbows down to your sides" },
+    "chest-supported-row": { name: "Chest-supported machine row", kg: true, inc: 2.5, kind: "sec", cue: "Chest on the pad, pull your elbows back, squeeze 1 s" },
+    "db-shoulder-press": { name: "Seated dumbbell shoulder press", kg: true, inc: 2, kind: "sec", cue: "kg is each hand. Bench upright, dumbbells from ear height to overhead" },
+    "cable-lateral-raise": { name: "Cable lateral raises", kg: true, inc: 1.25, each: "side", kind: "sec", cue: "Pulley low, cable across your body, raise to shoulder height" },
+    "face-pull": { name: "Face pulls", kg: true, inc: 2.5, kind: "sec", cue: "Rope at face height, pull to your eyes, elbows high, thumbs back" },
+    "pushdown": { name: "Rope triceps pushdown", kg: true, inc: 2.5, kind: "sec", cue: "Elbows pinned to your sides, spread the rope at the bottom" },
+    "overhead-extension": { name: "Overhead cable triceps extension", kg: true, inc: 2.5, kind: "sec", cue: "Face away from the pulley, elbows by your ears, straighten your arms" },
+    "db-curl": { name: "Dumbbell curls", kg: true, inc: 1, kind: "sec", cue: "kg is each hand. Elbows still, slow on the way down" },
+    "incline-db-curl": { name: "Incline dumbbell curls", kg: true, inc: 1, kind: "sec", cue: "kg is each hand. Bench at 45°, arms hanging behind you, curl without swinging" },
+    "leg-press": { name: "Leg press", kg: true, inc: 10, kind: "main", cue: "Feet shoulder-width, knees to your chest without your lower back lifting, press" },
+    "hack-squat": { name: "Hack squat", kg: true, inc: 5, kind: "main", cue: "Back flat on the pad, sit down to below parallel, drive up" },
+    "db-rdl": { name: "Dumbbell Romanian deadlift", kg: true, inc: 2, kind: "sec", cue: "kg is each hand. Soft knees, hips back, dumbbells close to your legs to mid-shin, squeeze up" },
+    "seated-leg-curl": { name: "Seated leg curl", kg: true, inc: 2.5, kind: "sec", cue: "Slow on the way back up, 1 s squeeze at the bottom" },
+    "leg-extension": { name: "Leg extension", kg: true, inc: 2.5, kind: "sec", cue: "1 s squeeze at the top, slow down" },
+    "calf-raise": { name: "Standing calf raise", kg: true, inc: 5, kind: "sec", cue: "Full stretch at the bottom, 1 s at the top" },
+    "trap-bar-deadlift": { name: "Trap-bar deadlift", kg: true, inc: 5, kind: "main", cue: "Stand in the middle, flat back, push the floor away" },
+    "smith-rdl": { name: "Smith machine RDL", kg: true, inc: 5, kind: "sec", lo: 6, hi: 10, cue: "Soft knees, hips back, bar close to your legs, down to mid-shin" },
+    "hip-thrust": { name: "Hip thrust", kg: true, inc: 5, kind: "sec", cue: "Shoulders on the bench, chin tucked, hips up and squeeze 1 s" },
+    "cable-crunch": { name: "Cable crunch", kg: true, inc: 2.5, kind: "sec", cue: "Kneel, rope by your head, curl your ribs towards your hips" },
+    "kb-circuit": { name: "Kettlebell circuit", unit: "rounds", kind: "mob", cue: "Each round: 15 kettlebell swings, 10 goblet squats, 10 push-ups, a 40 m farmer carry, 30 s plank. 60 s between rounds. Steady, not all-out" },
   };
   for (const [id, x] of Object.entries(EX)) x.id = id;
 
@@ -265,65 +299,90 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   // user begins on), its sets × lo–hi reps, rir (reps left in the tank), rest (s). `bar`: the version to use in
   // Phase 1 when there's no pull-up bar. `key` names the ladder, so the level you pick carries across days.
   const P1 = { rir: "1–2", rest: 90 };   // Phase 1: every set 1–2 reps short of failure, 90–120 s rest
+  const LIGHT = { rir: "2", rest: 60 };  // pump and circuit days: leave fresher than you came in
+  // Six mornings (plan of 14 Dec 2026): 4 hard days (upper/lower, chest first on upper days), a light chest-and-arms
+  // pump day with an easy run on Wednesday, parkrun plus a short circuit on Saturday, and a light Sunday.
+  // Chest gets about 16 hard sets a week over 3 days. In the gym, the first ladder version is dumbbells or machines;
+  // pick the barbell version when the gym has one (it carries its own lower rep range).
   const WEEK = {
     home: {
-      1: { id: "home-mon", name: "Upper 1", mins: 45, warm: WARM.upper, moves: [
+      1: { id: "home-mon", name: "Upper A · chest first", mins: 45, warm: WARM.upper, moves: [
+        { key: "push-deficit", ladder: ["push-up", "deficit-push-up", "archer-push-up"], start: 1, sets: 4, lo: 8, hi: 15, ...P1 },
         { key: "pull", ladder: ["negative-pull-up", "pull-up", "weighted-pull-up"], sets: 4, lo: 3, hi: 8, ...P1, rest: 120, bar: { id: "backpack-row", sets: 4, lo: 10, hi: 15 } },
-        { key: "push", ladder: ["push-up", "feet-up-push-up", "archer-push-up"], sets: 4, lo: 8, hi: 15, ...P1 },
+        { key: "push-fu", ladder: ["feet-up-push-up", "archer-push-up"], sets: 3, lo: 8, hi: 15, ...P1 },
         { key: "row1", ladder: ["one-arm-backpack-row"], sets: 3, lo: 10, hi: 15, ...P1 },
-        { key: "pike", ladder: ["pike-push-up", "elevated-pike-push-up"], sets: 3, lo: 6, hi: 10, ...P1 },
-        { key: "hang", ladder: ["dead-hang"], sets: 2, rest: 60, bar: { id: "backpack-hold" } }] },
-      2: { id: "home-tue", name: "Legs 1", mins: 40, warm: WARM.legs, moves: [
-        { key: "bss", ladder: ["bulgarian-split-squat", "backpack-split-squat"], start: 1, sets: 4, lo: 8, hi: 12, ...P1 },
+        { key: "pike", ladder: ["pike-push-up", "elevated-pike-push-up"], sets: 3, lo: 6, hi: 12, ...P1 },
+        { key: "curl-home", ladder: ["backpack-curl"], sets: 2, lo: 10, hi: 15, ...P1, rest: 60 }] },
+      2: { id: "home-tue", name: "Lower A", mins: 35, warm: WARM.legs, moves: [
+        { key: "bss", ladder: ["bulgarian-split-squat", "backpack-split-squat"], start: 1, sets: 3, lo: 8, hi: 12, ...P1 },
         { key: "sl-rdl", ladder: ["single-leg-rdl", "backpack-single-leg-rdl"], start: 1, sets: 3, lo: 8, hi: 12, ...P1 },
-        { key: "sl-bridge", ladder: ["single-bridge", "single-hip-thrust"], start: 1, sets: 3, lo: 10, hi: 15, ...P1, rest: 60 },
-        { key: "hollow", ladder: ["hollow", "hollow-rock"], sets: 3, lo: 20, hi: 40, rest: 45 }] },
-      3: { id: "home-wed", name: "Zone 2 + mobility", mins: 45, run: true, warm: WARM.run, moves: [
-        { key: "run", ladder: ["run-walk"], sets: 1, lo: 25, hi: 35, rest: 0 },
-        { key: "deep-squat", ladder: ["deep-squat-assisted", "deep-squat"], sets: 3, lo: 30, hi: 60, rest: 30 },
-        { key: "couch", ladder: ["couch-stretch"], sets: 2, lo: 45, hi: 45, rest: 15 }] },
-      4: { id: "home-thu", name: "Upper 2", mins: 45, warm: WARM.upper, moves: [
-        { key: "chin", ladder: ["negative-chin-up", "chin-up"], sets: 4, lo: 3, hi: 8, ...P1, rest: 120, bar: { id: "towel-door-row", sets: 4, lo: 10, hi: 15 } },
-        { key: "push-fu", ladder: ["feet-up-push-up", "archer-push-up"], sets: 3, lo: 8, hi: 12, ...P1 },
-        { key: "row2", ladder: ["backpack-row"], sets: 3, lo: 10, hi: 15, ...P1 },
-        { key: "push2", ladder: ["close-push-up", "pseudo-planche-push-up"], sets: 3, lo: 8, hi: 15, ...P1 },
-        { key: "hang", ladder: ["dead-hang"], sets: 2, rest: 60, bar: { id: "backpack-hold" } }] },
-      5: { id: "home-fri", name: "Legs 2", mins: 40, warm: WARM.legs, moves: [
-        { key: "goblet", ladder: ["paused-goblet-squat"], sets: 3, lo: 15, hi: 20, ...P1 },
-        { key: "lunge", ladder: ["lunge", "backpack-lunge"], start: 1, sets: 3, lo: 10, hi: 15, ...P1 },
+        { key: "sl-bridge", ladder: ["single-bridge", "single-hip-thrust"], start: 1, sets: 2, lo: 10, hi: 15, ...P1, rest: 60 },
         { key: "curl", ladder: ["slider-leg-curl", "single-slider-leg-curl"], sets: 3, lo: 8, hi: 12, ...P1 },
+        { key: "hollow", ladder: ["hollow", "hollow-rock"], sets: 3, lo: 20, hi: 40, rest: 45 }] },
+      3: { id: "home-wed", name: "Chest & arms pump + easy run", mins: 55, warm: WARM.upper, moves: [
+        { key: "fly-home", ladder: ["slider-fly"], sets: 3, lo: 10, hi: 15, ...LIGHT },
+        { key: "close-push", ladder: ["close-push-up"], sets: 2, lo: 10, hi: 20, ...LIGHT },
+        { key: "lateral-home", ladder: ["backpack-lateral-raise"], sets: 3, lo: 15, hi: 20, ...LIGHT },
+        { key: "curl-home", ladder: ["backpack-curl"], sets: 3, lo: 10, hi: 15, ...LIGHT },
+        { key: "run", ladder: ["run-walk", "easy-run"], sets: 1, lo: 25, hi: 35, rest: 0 }] },
+      4: { id: "home-thu", name: "Upper B · chest first", mins: 45, warm: WARM.upper, moves: [
+        { key: "push-bp", ladder: ["push-up", "backpack-push-up"], start: 1, sets: 4, lo: 8, hi: 15, ...P1 },
+        { key: "chin", ladder: ["negative-chin-up", "chin-up"], sets: 4, lo: 3, hi: 8, ...P1, rest: 120, bar: { id: "towel-door-row", sets: 4, lo: 10, hi: 15 } },
+        { key: "archer", ladder: ["archer-push-up"], sets: 2, lo: 5, hi: 10, ...P1 },
+        { key: "row2", ladder: ["backpack-row"], sets: 3, lo: 10, hi: 15, ...P1 },
+        { key: "pike", ladder: ["pike-push-up", "elevated-pike-push-up"], start: 1, sets: 3, lo: 5, hi: 10, ...P1 },
+        { key: "hang", ladder: ["dead-hang"], sets: 2, rest: 60, bar: { id: "backpack-hold" } }] },
+      5: { id: "home-fri", name: "Lower B", mins: 35, warm: WARM.legs, moves: [
+        { key: "goblet", ladder: ["paused-goblet-squat"], sets: 3, lo: 12, hi: 20, ...P1 },
+        { key: "lunge", ladder: ["lunge", "backpack-lunge"], start: 1, sets: 3, lo: 10, hi: 15, ...P1 },
+        { key: "curl-1", ladder: ["single-slider-leg-curl"], sets: 3, lo: 6, hi: 10, ...P1 },
+        { key: "calf-home", ladder: ["single-calf-raise"], sets: 3, lo: 12, hi: 20, ...P1, rest: 60 },
         { key: "legraise", ladder: ["lying-leg-raise", "hanging-knee-raise", "hanging-leg-raise"], sets: 3, lo: 8, hi: 15, ...P1, rest: 60 },
         { key: "maxpush", ladder: ["max-push-ups"], sets: 1, rest: 0 }] },
-      6: { id: "home-sat", name: "parkrun", mins: 45, run: true, warm: WARM.run, moves: [
-        { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "Steady run-walk: walk when you need to and still finish" }] },
+      6: { id: "home-sat", name: "parkrun + core", mins: 55, run: true, warm: WARM.run, moves: [
+        { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "Steady run-walk: walk when you need to and still finish" },
+        { key: "plank", ladder: ["plank"], sets: 2, lo: 30, hi: 60, rest: 45 }] },
     },
     gym: {
-      1: { id: "gym-mon", name: "Squat", mins: 60, warm: WARM.gym, moves: [
-        { key: "squat", ladder: ["back-squat"], sets: 3, lo: 4, hi: 6, rir: "1–2", rest: 180 },
-        { key: "rdl", ladder: ["rdl"], sets: 3, lo: 6, hi: 10, rir: "2", rest: 120 },
-        { key: "db-split", ladder: ["db-split-squat"], sets: 2, lo: 8, hi: 12, rir: "1–2", rest: 90 },
-        { key: "hlr", ladder: ["hanging-knee-raise", "hanging-leg-raise"], start: 1, sets: 3, lo: 8, hi: 15, rest: 60 }] },
-      2: { id: "gym-tue", name: "Bench", mins: 60, warm: WARM.gym, moves: [
-        { key: "bench", ladder: ["bench"], sets: 3, lo: 4, hi: 6, rir: "1–2", rest: 180 },
-        { key: "pull", ladder: ["negative-pull-up", "pull-up", "weighted-pull-up"], sets: 4, lo: 3, hi: 8, rir: "1", rest: 150 },
-        { key: "ohp", ladder: ["ohp"], sets: 3, lo: 6, hi: 10, rir: "2", rest: 120 },
-        { key: "row", ladder: ["cable-row"], sets: 3, lo: 8, hi: 12, rir: "1", rest: 90 },
-        { key: "lateral", ladder: ["lateral-raise"], sets: 3, lo: 12, hi: 20, rir: "0–1", rest: 60 }] },
-      3: { id: "gym-wed", name: "Easy run", mins: 45, run: true, warm: WARM.run, moves: [
-        { key: "run", ladder: ["easy-run"], sets: 1, lo: 30, hi: 45, rest: 0 }] },
-      4: { id: "gym-thu", name: "Deadlift", mins: 60, warm: WARM.gym, moves: [
-        { key: "deadlift", ladder: ["deadlift"], sets: 3, lo: 4, hi: 6, rir: "1–2", rest: 180 },
-        { key: "paused-squat", ladder: ["paused-squat"], sets: 3, lo: 5, hi: 5, rir: "3", rest: 150 },
-        { key: "leg-curl", ladder: ["leg-curl"], sets: 3, lo: 10, hi: 15, rir: "1", rest: 60 },
-        { key: "ab-wheel", ladder: ["ab-wheel"], sets: 3, lo: 8, hi: 12, rest: 60 }] },
-      5: { id: "gym-fri", name: "Pull", mins: 60, warm: WARM.gym, moves: [
-        { key: "pull", ladder: ["negative-pull-up", "pull-up", "weighted-pull-up"], sets: 5, lo: 3, hi: 8, rir: "2", rest: 150 },
-        { key: "paused-bench", ladder: ["paused-bench"], sets: 3, lo: 6, hi: 8, rir: "2", rest: 150 },
-        { key: "db-row", ladder: ["one-arm-db-row"], sets: 3, lo: 8, hi: 12, rir: "1–2", rest: 90 },
-        { key: "dips", ladder: ["dip", "weighted-dip"], sets: 3, lo: 6, hi: 12, rir: "1–2", rest: 90 },
+      1: { id: "gym-mon", name: "Upper A · chest first", mins: 60, warm: WARM.gym, moves: [
+        { key: "press-flat", ladder: ["db-bench", "bench"], sets: 3, lo: 6, hi: 10, rir: "1–2", rest: 150 },
+        { key: "press-incline", ladder: ["incline-db-press"], sets: 3, lo: 8, hi: 12, rir: "1–2", rest: 120 },
+        { key: "pull", ladder: ["negative-pull-up", "pull-up", "weighted-pull-up"], sets: 3, lo: 5, hi: 10, rir: "1", rest: 120 },
+        { key: "row-cs", ladder: ["chest-supported-row"], sets: 3, lo: 8, hi: 12, rir: "1", rest: 90 },
+        { key: "lateral", ladder: ["lateral-raise"], sets: 3, lo: 12, hi: 20, rir: "0–1", rest: 60 },
+        { key: "pushdown", ladder: ["pushdown"], sets: 2, lo: 10, hi: 15, rir: "1", rest: 60 }] },
+      2: { id: "gym-tue", name: "Lower A", mins: 50, warm: WARM.gym, moves: [
+        { key: "squat", ladder: ["leg-press", "hack-squat", "back-squat"], sets: 3, lo: 6, hi: 10, rir: "1–2", rest: 150 },
+        { key: "rdl", ladder: ["db-rdl", "rdl"], sets: 3, lo: 8, hi: 12, rir: "2", rest: 120 },
+        { key: "seated-curl", ladder: ["seated-leg-curl"], sets: 3, lo: 10, hi: 15, rir: "1", rest: 60 },
+        { key: "leg-ext", ladder: ["leg-extension"], sets: 2, lo: 12, hi: 15, rir: "1", rest: 60 },
+        { key: "calf", ladder: ["calf-raise"], sets: 3, lo: 10, hi: 15, rir: "1", rest: 60 },
+        { key: "hlr", ladder: ["hanging-knee-raise", "hanging-leg-raise"], sets: 3, lo: 8, hi: 15, rest: 60 }] },
+      3: { id: "gym-wed", name: "Chest & arms pump + easy run", mins: 70, light: true, warm: WARM.gym, moves: [
+        { key: "pec-deck", ladder: ["pec-deck"], sets: 2, lo: 12, hi: 15, ...LIGHT },
+        { key: "cable-fly", ladder: ["cable-fly"], sets: 2, lo: 12, hi: 15, ...LIGHT },
+        { key: "cable-lateral", ladder: ["cable-lateral-raise"], sets: 3, lo: 15, hi: 20, ...LIGHT },
+        { key: "face-pull", ladder: ["face-pull"], sets: 2, lo: 15, hi: 20, ...LIGHT },
+        { key: "oh-ext", ladder: ["overhead-extension"], sets: 2, lo: 12, hi: 15, ...LIGHT },
+        { key: "db-curl", ladder: ["db-curl"], sets: 3, lo: 10, hi: 15, ...LIGHT },
+        { key: "run", ladder: ["easy-run"], sets: 1, lo: 25, hi: 45, rest: 0 }] },
+      4: { id: "gym-thu", name: "Upper B · chest first", mins: 60, warm: WARM.gym, moves: [
+        { key: "press-incline-heavy", ladder: ["incline-db-press", "incline-bench"], sets: 3, lo: 6, hi: 10, rir: "1–2", rest: 150 },
+        { key: "pulldown", ladder: ["lat-pulldown"], sets: 3, lo: 8, hi: 12, rir: "1", rest: 120 },
+        { key: "press-machine", ladder: ["machine-chest-press", "dip", "weighted-dip"], sets: 3, lo: 8, hi: 12, rir: "1–2", rest: 90 },
+        { key: "row", ladder: ["cable-row"], sets: 3, lo: 10, hi: 12, rir: "1", rest: 90 },
+        { key: "db-ohp", ladder: ["db-shoulder-press", "ohp"], sets: 2, lo: 8, hi: 12, rir: "2", rest: 90 },
+        { key: "incline-curl", ladder: ["incline-db-curl"], sets: 3, lo: 10, hi: 15, rir: "1", rest: 60 }] },
+      5: { id: "gym-fri", name: "Lower B", mins: 50, warm: WARM.gym, moves: [
+        { key: "deadlift", ladder: ["smith-rdl", "trap-bar-deadlift", "deadlift"], start: 1, sets: 3, lo: 4, hi: 6, rir: "1–2", rest: 180 },
+        { key: "db-split", ladder: ["db-split-squat"], sets: 3, lo: 8, hi: 12, rir: "1–2", rest: 90 },
+        { key: "hip-thrust", ladder: ["hip-thrust"], sets: 3, lo: 8, hi: 12, rir: "1", rest: 90 },
+        { key: "leg-curl", ladder: ["leg-curl"], sets: 2, lo: 10, hi: 15, rir: "1", rest: 60 },
+        { key: "abs", ladder: ["cable-crunch", "ab-wheel"], sets: 3, lo: 10, hi: 15, rest: 60 },
         { key: "maxpush", ladder: ["max-push-ups"], sets: 1, rest: 0 }] },
-      6: { id: "gym-sat", name: "parkrun", mins: 45, run: true, warm: WARM.run, moves: [
-        { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "At tempo: comfortably hard, not all-out (all-out only in checkpoint weeks)" }] },
+      6: { id: "gym-sat", name: "parkrun + kettlebell circuit", mins: 60, run: true, warm: WARM.run, moves: [
+        { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "Steady most weeks; all-out only in checkpoint weeks" },
+        { key: "kb-circuit", ladder: ["kb-circuit"], sets: 1, lo: 3, hi: 3, rest: 0 }] },
     },
   };
   const PHASES = { home: "Home", gym: "Gym" };
@@ -368,7 +427,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   const longDate = s => toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const mmss = x => `${Math.floor(x / 60)}:${z(Math.round(x % 60))}`;
   const show = (unit, x) => x == null ? "–" : unit === "s" ? (x >= 60 ? mmss(x) : `${x} s`) : unit === "time" ? mmss(x) : unit === "min" ? `${x} min` : unit === "cm" ? `${x} cm` : String(x);
-  const unitWord = c => c.unit === "s" ? " s" : c.unit === "min" ? " min" : "";
+  const unitWord = c => c.unit === "s" ? " s" : c.unit === "min" ? " min" : c.unit === "rounds" ? " rounds" : "";
   const kgStr = x => `${Number.isInteger(x) ? x : x.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")} kg`;
   const restStr = s => s >= 120 ? `${s % 60 ? (s / 60).toFixed(1) : s / 60} min` : `${s} s`;
   const sum = a => a.reduce((s, x) => s + x, 0);
@@ -757,7 +816,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     ytw([S(70, 27, 54, 27), S(54, 27, 38, 27), S(90, 27, 106, 27), S(106, 27, 122, 27)], "T"),
     ytw([S(70, 27, 58, 38), S(58, 38, 52, 22), S(90, 27, 102, 38), S(102, 38, 108, 22)], "W")] };
   for (const [alias, id] of [["backpack-split-squat", "bulgarian-split-squat"], ["single-hip-thrust", "single-bridge"], ["backpack-lunge", "lunge"],
-    ["close-push-up", "push-up"], ["hollow-rock", "hollow"], ["max-push-ups", "push-up"], ["floor-pulldown", "superman"], ["snow-angel", "superman"]]) FIGS[alias] = FIGS[id];
+    ["close-push-up", "push-up"], ["deficit-push-up", "push-up"], ["backpack-push-up", "push-up"], ["hollow-rock", "hollow"], ["max-push-ups", "push-up"], ["floor-pulldown", "superman"], ["snow-angel", "superman"]]) FIGS[alias] = FIGS[id];
 
   // A line icon for moves without a drawing.
   const ICONS = {
@@ -844,8 +903,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     const m = missed(sessDate);
     if (!m.length) return null;
     const name = x => `${dayShort(x.d)} ${x.s.name}`, target = m.at(-1);
-    // Squat is the hardest goal: a missed Monday is made up, and Thursday's paused squat skipped to save the legs.
-    const extra = target.s.id === "gym-mon" ? ", skip Thu paused squat" : "";
+    const extra = "";
     const text = m.length === 1 ? `Missed ${name(target)}: do it today${extra}.` : `Missed ${m.slice(0, -1).map(name).join(", ")} and ${name(target)}: do ${target.s.name} today${extra}.`;
     return el("div", { class: "missed", role: "alert" }, el("span", {}, text),
       el("button", { type: "button", onclick: () => { chosen = target.s.id; open = null; render(); scrollTo({ top: 0 }); } }, "Open it"));
@@ -857,7 +915,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     const nextDate = shift(sessDate, k), nx = sessionFor(nextDate);
     $("today").replaceChildren(...[
       el("p", { class: "sess" }, `${DAY[d]} · Rest day`),
-      el("p", { class: "mainline" }, "10,000 steps and a forward fold, 2 × 60 s. That's all."),
+      el("p", { class: "mainline" }, "Light day: 20–30 min easy walk or bike, then 15 min stretching."),
       missedLine(),
       el("p", { class: "note" }, "Nothing to lift. Recovery is where the strength goes in: eat your protein and sleep 7+ hours."),
       nx ? el("p", { class: "plan-head" }, `Next: ${DAY[nx.dow]} · ${nx.name}`, el("span", {}, " ", el("i", {}, `· ${nx.moves.length} ${nx.moves.length === 1 ? "move" : "moves"}`), " ", el("i", {}, `· ~${nx.mins} min`))) : null,
@@ -871,6 +929,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     if (ctx.check < 0) return null;
     const when = CHECK_LABEL[ctx.check];
     if (/parkrun/.test(s.id)) return `Checkpoint (${when}): run it all-out. This is your 5 km benchmark.`;
+    if (s.light) return null;
     if (s.run) return `Checkpoint (${when}): after the run, time one deep squat hold (flat feet) and see how close your fingers get to your toes.`;
     const first = cfgOf(s.moves[0], versionFor(s.moves[0], null));
     const main = s.moves.map(sl => cfgOf(sl, versionFor(sl, null))).find(c => c.kind === "main");

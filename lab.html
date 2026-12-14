@@ -146,6 +146,18 @@
 .bench .rows .now { color: var(--acc-text); font-weight: 700; }
 .bench .rows .ok { color: var(--acc-text); }
 .bench .rows .off { color: var(--warn, #c2410c); }
+.bodyb .grid { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, auto); gap: 0 12px; align-items: baseline; }
+.bodyb .grid > * { padding: 8px 0; border-bottom: .5px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bodyb .grid .h { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding-top: 0; }
+.bodyb .grid .n { font-family: var(--num); text-align: right; }
+.bodyb .grid .now { font-weight: 700; }
+.bodyb .grid .nx { color: var(--acc-text); font-weight: 700; }
+.bodyb .grid .met { color: var(--muted); text-decoration: line-through; }
+.bodyb .grid .nm { white-space: normal; }
+.bodyb .grid .nm small { display: block; font-size: 12px; color: var(--muted); }
+.bodyb .grid .nm small.ok { color: var(--acc-text); }
+.bodyb .grid .nm small.off { color: var(--warn, #c2410c); }
+.bodyb .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
 .bench details { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .bench summary { cursor: pointer; padding: 6px 0; }
 .bench .note { margin: 8px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
@@ -205,6 +217,11 @@
     <p class="trendline" id="heroSub">Weigh in on Today to start the trend.</p>
     <div class="goal" id="goal" hidden></div>
     <div class="proj" id="proj" hidden></div>
+  </section>
+
+  <section class="block bodyb" aria-label="Body measurements" id="bodyb" hidden>
+    <div class="head"><span class="section-label">Measurements</span><span class="side" id="bodySide"></span></div>
+    <div id="bodyBody"></div>
   </section>
 
   <section class="block maint" aria-label="Maintenance calories" id="maint" hidden>
@@ -407,7 +424,7 @@
     const t = todayStr();
     $("today").textContent = toDate(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
     const R = results(t);
-    renderGrade(R); renderWeek(R); renderHero(); renderMaint(); renderRuns(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
+    renderGrade(R); renderWeek(R); renderHero(); renderBody(); renderMaint(); renderRuns(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
   }
 
   // ---- this week: won days Mon–Sun, the streak, last week's grade ----
@@ -468,6 +485,38 @@
         el("div", { class: "fill", style: `width:${pct * 100}%` }), ticks.map(kg => el("div", { class: "tick", style: `left:${pos(kg)}` }))),
       el("div", { class: "marks" }, el("span", { style: "left:0" }, r1(start)), ticks.map(kg => el("span", { style: `left:${pos(kg)}` }, String(kg))), el("span", { style: "left:100%" }, `${r1(goal)} kg`)));
     renderProj(w, tr, st);
+  }
+
+  /* ---- body measurements against their checkpoint targets (Score.bodyBenchmarks has the rules) ----
+     Targets live in your private profile (plan.body); with none set the section stays hidden. */
+  function renderBody() {
+    const box = $("bodyBody"), sec = $("bodyb");
+    const rows = Sc.bodyBenchmarks(S.body, S.profile && S.profile.height_cm, todayStr());
+    if (!rows.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    const next = rows[0].next, label = TT.checkLabels[next];
+    const fmt = (m, v) => v == null ? "–" : m.dp === 2 ? v.toFixed(2) : String(+v.toFixed(m.dp));
+    const measured = rows.filter(r => r.last);
+    const onTrack = measured.filter(r => r.state !== "behind").length;
+    $("bodySide").textContent = measured.length ? `${onTrack} of ${measured.length} on track` : "";
+    const head = ["", "Now", ...TT.checkLabels].map((t, i) => el("span", { class: "h" + (i ? " n" : "") + (i === next + 2 ? " nx" : "") }, t));
+    const cells = rows.flatMap(r => {
+      const unit = r.unit ? ` ${r.unit}` : "";
+      let why;
+      if (!r.last) why = el("small", {}, r.derived ? "needs its parts on one day" : "not measured yet");
+      else if (!r.floor) why = el("small", { class: r.state === "behind" ? "off" : "ok" },
+        r.state === "on track" ? `on track (aim ${fmt(r, r.aim)})` : `${r.state} by ${fmt(r, Math.abs(r.diff))}${unit}`);
+      else why = el("small", { class: r.state === "behind" ? "off" : "ok" },
+        r.met ? `holding ≥ ${fmt(r, r.cps[next])}` : r.state === "behind" ? `${fmt(r, -r.diff)}${unit} under ${label}` : `just under ${label}`);
+      return [
+        el("span", { class: "nm" }, r.name + (r.unit ? ` (${r.unit})` : ""), why),
+        el("span", { class: "n now", title: r.last ? `measured ${short(r.last.date)}` : "" }, fmt(r, r.last && r.last.v)),
+        ...r.cps.map((v, i) => el("span", { class: "n" + (i === next ? " nx" : "") + (i < next && r.last && (r.dir < 0 ? r.last.v <= v : r.last.v >= v) ? " met" : "") }, (r.floor ? "≥" : "") + fmt(r, v))),
+      ];
+    });
+    const last = measured.map(r => r.last.date).sort().at(-1);
+    box.replaceChildren(el("div", { class: "grid", "aria-label": "Measurement targets" }, ...head, ...cells),
+      el("p", { class: "note" }, `Measures that should move are judged against a straight line from your first reading to the ${label} target; ≥ rows are muscle to hold while the waist drops. Re-measure every second Monday morning, same spots${last ? `. Last measured ${short(last)}` : ""}.`));
   }
 
   /* ---- maintenance calories: what you'd eat to hold your weight (Score.maintenance has the maths) ----

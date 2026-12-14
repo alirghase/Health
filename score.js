@@ -23,6 +23,7 @@
     // (plan.js -> setPlan). Until then they are null and the weight views show "–".
     start: { date: "2026-12-07", kg: null },
     milestoneKg: null, finalKg: null, floorKg: null,
+    body: {},                            // measurement targets, also from your private profile
     planRatePerWeek: 0.007,              // 0.7% of body weight a week (Garthe 2011, Helms 2014)
     maintenanceDays: ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],
     checkpoints: [
@@ -171,6 +172,64 @@
     const num = v => (v != null && v !== "" && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
     p = p || {};
     T.start.kg = num(p.startKg); T.milestoneKg = num(p.milestoneKg); T.finalKg = num(p.finalKg); T.floorKg = num(p.floorKg);
+    // Body-measurement targets at the three checkpoints, e.g. { waist: [91, 87, 81], ... }. Private, like the weights.
+    T.body = {};
+    for (const [k, v] of Object.entries(p.body && typeof p.body === "object" ? p.body : {}))
+      if (BODY.some(m => m.id === k) && Array.isArray(v) && v.length === 3 && v.every(x => num(x) != null)) T.body[k] = v.map(Number);
+  }
+
+  /* ---- body-measurement benchmarks ----
+     dir -1 / 1: lower / higher is the goal, judged against a straight line from your first reading to the next checkpoint.
+     floor: muscle to hold while the waist drops: fine as long as you're at or above it.
+     tol is the noise of one reading: a tape is good to about 1 cm, a smart scale swings a few points with water. */
+  const BODY = [
+    { id: "waist", name: "Waist", unit: "cm", dir: -1, tol: 1, dp: 1 },
+    { id: "navy", name: "Body fat, tape", unit: "%", dir: -1, tol: 1.5, dp: 1, derived: true },
+    { id: "fat", name: "Body fat, scale", unit: "%", dir: -1, tol: 2, dp: 1 },
+    { id: "whtr", name: "Waist ÷ height", unit: "", dir: -1, tol: 0.006, dp: 2, derived: true },
+    { id: "cw", name: "Chest ÷ waist", unit: "", dir: 1, tol: 0.01, dp: 2, derived: true },
+    { id: "chest", floor: true, name: "Chest", unit: "cm", dir: 1, tol: 1, dp: 1 },
+    { id: "arm", floor: true, name: "Arm, flexed", unit: "cm", dir: 1, tol: 0.5, dp: 1 },
+    { id: "thigh", floor: true, name: "Thigh", unit: "cm", dir: 1, tol: 1, dp: 1 },
+    { id: "neck", floor: true, name: "Neck", unit: "cm", dir: 1, tol: 0.5, dp: 1 },
+  ];
+  // US Navy tape method for men, in cm (same as the Food tab): usually within 3–4 points of a body scan.
+  function navyBodyFat(waist, neck, height) {
+    if (!(waist > neck && neck > 0 && height > 0)) return null;
+    const bf = 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(height)) - 450;
+    return bf > 2 && bf < 60 ? bf : null;
+  }
+  // body: {date: {waist, neck, ...}}. Derived measures need their parts measured on the same day.
+  function bodyBenchmarks(body, heightCm, now = today()) {
+    const h = Number(heightCm) > 0 ? Number(heightCm) : null, D = T.checkDates;
+    const dates = Object.keys(body || {}).filter(d => d <= now).sort();
+    const val = (m, b) => {
+      const x = k => Number(b[k]) > 0 ? Number(b[k]) : null;
+      if (m.id === "navy") return navyBodyFat(x("waist"), x("neck"), h);
+      if (m.id === "whtr") return x("waist") && h ? x("waist") / h : null;
+      if (m.id === "cw") return x("waist") && x("chest") ? x("chest") / x("waist") : null;
+      return x(m.id);
+    };
+    return BODY.filter(m => T.body[m.id]).map(m => {
+      const ser = dates.map(d => ({ date: d, v: val(m, body[d]) })).filter(x => x.v != null);
+      const cps = T.body[m.id], ci = D.findIndex(d => d >= now), next = ci < 0 ? 2 : ci;
+      const out = { ...m, cps, next, first: ser[0] || null, last: ser.at(-1) || null, count: ser.length };
+      if (!out.last) return out;
+      // Where you should be on the day of your last reading.
+      let aim;
+      if (m.floor) aim = cps[next];
+      else {
+        const prevDate = next > 0 ? D[next - 1] : null, from = prevDate && out.first.date < prevDate ? { date: prevDate, v: cps[next - 1] } : out.first;
+        const span = daysBetween(from.date, D[next]);
+        aim = span > 0 ? from.v + (cps[next] - from.v) * Math.min(1, Math.max(0, daysBetween(from.date, out.last.date) / span)) : cps[next];
+      }
+      out.aim = aim;
+      out.diff = out.last.v - aim;
+      const off = out.diff * m.dir;   // > 0 is the good side
+      out.state = off < -m.tol ? "behind" : !m.floor && off > m.tol ? "ahead" : "on track";
+      out.met = m.dir < 0 ? out.last.v <= cps[next] : out.last.v >= cps[next];
+      return out;
+    });
   }
 
   /* Where the weight stands against the plan line.
@@ -325,5 +384,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit };
+  root.Score = { BODY, navyBodyFat, bodyBenchmarks, run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit };
 })(typeof window !== "undefined" ? window : globalThis);

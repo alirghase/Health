@@ -32,6 +32,10 @@ t("beating the 7 Feb target with a run moves later targets", () => {
   const g = S.adaptGoals(rows, "2027-02-10").find(x => x.key === "5k");
   assert.deepEqual(g.cps, [1800, 1560, 1439]);
 });
+t("Strava's best 5 km inside a run wins over average pace", () => {
+  assert.equal(S.run5k({ distance_km: 10, duration_s: 3300, best_5k_s: 1610 }), 1610);
+  assert.equal(S.run5k({ distance_km: 3, duration_s: 900, best_5k_s: null }), null);
+});
 t("pace and time format", () => {
   assert.equal(S.pace({ distance_km: 5, duration_s: 1500 }), "5:00");
   assert.equal(S.mmss(1534), "25:34");

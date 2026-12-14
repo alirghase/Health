@@ -201,6 +201,16 @@
 .runs form { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .7fr) minmax(0, 1fr) auto; gap: 8px; margin-top: 14px; }
 .runs form input { border: 0; background: var(--fill); border-radius: 12px; padding: 11px 10px; font-size: 16px; min-width: 0; }
 .runs form button { border: 0; border-radius: 12px; background: var(--acc); color: var(--acc-ink); font-weight: 650; padding: 0 14px; }
+.strava { margin-top: 18px; padding: 14px; border-radius: 14px; background: var(--fill); font-size: 15px; line-height: 1.5; }
+.strava p { margin: 0 0 10px; }
+.strava ol { margin: 0 0 12px; padding-left: 20px; }
+.strava li { margin-bottom: 6px; }
+.strava .val { display: inline-block; border: 0; background: var(--bg, #fff); border-radius: 8px; padding: 2px 8px; font: 600 14px ui-monospace, Menlo, monospace; color: var(--ink); }
+.runs .strava form { display: block; margin: 0; }
+.runs .strava form button { width: 100%; height: 50px; padding: 0; }
+.strava input { width: 100%; box-sizing: border-box; border: 0; background: var(--bg, #fff); border-radius: 12px; padding: 11px 12px; font-size: 16px; margin-bottom: 8px; }
+.strava .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.strava .row button { border: 0; background: transparent; color: var(--acc-text); font-weight: 600; font-size: 14px; padding: 4px 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
@@ -375,7 +385,7 @@
         sb.from("health_sync_keys").select("created_at,last_sync_at,last_result").maybeSingle(),
         sb.from("lab_settings").select("supplements").maybeSingle(),
         sb.from("lab_days").select("date,data").gte("date", since),
-        sb.from("health_runs").select("started_at,date,distance_km,duration_s,source").order("started_at", { ascending: false }),
+        sb.from("health_runs").select("started_at,date,distance_km,duration_s,source,name,best_5k_s").order("started_at", { ascending: false }),
       ]);
       const ok = i => q[i].status === "fulfilled" && !q[i].value.error ? q[i].value.data : null;
       S.profile = ok(0) || {};
@@ -770,7 +780,82 @@
       el("input", { name: "time", type: "text", inputmode: "numeric", placeholder: "mm:ss", "aria-label": "Time, mm:ss", required: true }),
       el("button", { type: "submit" }, "Add"));
     form.addEventListener("submit", e => { e.preventDefault(); addRun(form); });
-    box.append(form);
+    box.append(form, renderStrava());
+  }
+
+  // ---- Strava: runs pulled straight from Strava's API by the "strava" Edge Function ----
+  // The client secret and tokens never reach this page: the function keeps them in tables only it can read.
+  const STRAVA_FN = `${SUPABASE_URL}/functions/v1/strava`;
+  const CALLBACK_DOMAIN = new URL(SUPABASE_URL).host;
+  async function stravaCall(action, extra = {}) {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(STRAVA_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${data?.session?.access_token || ""}` },
+      body: JSON.stringify({ action, ...extra }) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(b.error || "Couldn't reach Strava. Check your signal.");
+    return b;
+  }
+  async function reloadRuns() {
+    const { data, error } = await sb.from("health_runs").select("started_at,date,distance_km,duration_s,source,name,best_5k_s").order("started_at", { ascending: false });
+    if (!error) { S.runs = data || []; S.runsReady = true; }
+  }
+  async function stravaSync(force = false) {
+    if (!user || !S.runsReady) return;
+    try { S.strava = await stravaCall("sync", force ? { force: true } : {}); if (S.strava.connected || force) S.stravaErr = null; if (S.strava.added > 0) await reloadRuns(); }
+    catch (e) { S.stravaErr = e.message; }
+    renderRuns();
+  }
+  async function stravaConnect(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = "Opening Strava…"; }
+    try { location.href = (await stravaCall("start")).url; }
+    catch (e) { S.stravaErr = e.message; renderRuns(); }
+  }
+  const copyVal = text => el("button", { type: "button", class: "val", title: "Tap to copy", onclick: async e => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; setTimeout(() => { b.textContent = text; }, 1200); } catch {}
+  } }, text);
+  function renderStrava() {
+    const box = el("div", { class: "strava", id: "strava" });
+    if (!user || !S.runsReady) return box;
+    const st = S.strava, err = S.stravaErr ? el("p", { style: "color:var(--warn);font-weight:600" }, S.stravaErr) : null;
+    if (!st) { box.append(err || el("p", { style: "margin:0;color:var(--muted)" }, "Checking Strava…")); return box; }
+    if (st.connected) {
+      const r = st.last_result || {};
+      box.append(err || "", el("div", { class: "row" },
+        el("span", {}, el("b", {}, "Strava connected"), st.last_sync_at ? ` · synced ${ago(st.last_sync_at)}${r.runs != null ? `, ${r.runs} run${r.runs === 1 ? "" : "s"}` : ""}` : ""),
+        el("button", { type: "button", onclick: e => { e.currentTarget.textContent = "Syncing…"; stravaSync(true); } }, "Sync now")),
+        el("div", { class: "row" }, el("span", { style: "color:var(--muted);font-size:13px" }, "New runs come in each time you open Progress."),
+          el("button", { type: "button", style: "color:var(--muted)", onclick: stravaDisconnect }, "Disconnect")));
+      return box;
+    }
+    if (st.app) {
+      box.append(err || "", el("p", {}, "Your Strava app is saved. One tap to let it read your runs:"),
+        el("button", { type: "button", class: "btn-primary", onclick: e => stravaConnect(e.currentTarget) }, "Connect Strava"));
+      return box;
+    }
+    const f = el("form", {},
+      el("input", { name: "id", inputmode: "numeric", autocomplete: "off", placeholder: "Client ID (a number)", "aria-label": "Strava Client ID", required: true }),
+      el("input", { name: "secret", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Client Secret", "aria-label": "Strava Client Secret", required: true }),
+      el("button", { type: "submit", class: "btn-primary" }, "Save and connect Strava"));
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; b.textContent = "Saving…";
+      try { S.strava = await stravaCall("setup", { client_id: f.elements.id.value, client_secret: f.elements.secret.value }); S.stravaErr = null; await stravaConnect(b); }
+      catch (x) { S.stravaErr = x.message; renderRuns(); }
+    });
+    box.append(el("p", {}, el("b", {}, "Connect Strava"), " (once, about 3 minutes). Your runs then come in on their own."), err || "",
+      el("ol", {},
+        el("li", {}, "Open ", el("a", { href: "https://www.strava.com/settings/api", target: "_blank", rel: "noopener" }, "strava.com/settings/api"), " (signed in to Strava) and create an app. Tap a value to copy it:",
+          el("br"), "Application name ", copyVal("Health"), el("br"), "Category ", el("b", {}, "Data Importer"), el("br"),
+          "Website ", copyVal("https://alirghase.github.io/Health"), el("br"), "Authorization Callback Domain ", copyVal(CALLBACK_DOMAIN)),
+        el("li", {}, "If Strava asks for an icon, any photo works."),
+        el("li", {}, "Copy the ", el("b", {}, "Client ID"), " and ", el("b", {}, "Client Secret"), " (tap Show) from that page into here:")),
+      f);
+    return box;
+  }
+  async function stravaDisconnect() {
+    if (!confirm("Disconnect Strava? Runs already here stay; new ones stop coming in.")) return;
+    try { S.strava = await stravaCall("disconnect"); } catch (e) { S.stravaErr = e.message; }
+    renderRuns();
   }
   const daysBetweenStr = (a, b) => dayNo(b) - dayNo(a);
   async function addRun(form) {
@@ -1144,6 +1229,14 @@
     user = u;
     try { await load(); } catch {}
     render();
+    // Back from Strava's sign-in: say how it went once, then tidy the address bar.
+    const back = new URLSearchParams(location.search).get("strava");
+    if (back) {
+      history.replaceState(null, "", location.pathname);
+      if (back !== "connected") S.stravaErr = ({ cancelled: "Strava wasn't connected (you cancelled).", noscope: "Strava needs the 'View data about your activities' box ticked. Tap Connect Strava again.",
+        expired: "That Strava link expired. Tap Connect Strava again." })[back] || "Couldn't connect Strava. Tap Connect Strava again.";
+    }
+    if (user) stravaSync();
   }
   let current;
   render();

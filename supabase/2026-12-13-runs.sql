@@ -1,5 +1,5 @@
--- Runs: one row per run, from Strava (via Apple Health and the Send to Lab Shortcut) or typed in on Progress.
--- New table and a new function only: health_days and health_sync are not changed.
+-- Runs: one row per run, pulled from Strava's API (supabase/functions/strava), sent by a Shortcut, or typed in on Progress.
+-- New tables and functions only: health_days and health_sync are not changed. Safe to run twice.
 
 create table if not exists public.health_runs (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -7,7 +7,10 @@ create table if not exists public.health_runs (
   date date generated always as (started_at::date) stored,
   distance_km numeric not null check (distance_km between 0.2 and 100),
   duration_s integer not null check (duration_s between 60 and 36000),
-  source text not null default 'manual' check (source in ('health', 'manual')),
+  source text not null default 'manual' check (source in ('strava', 'health', 'manual')),
+  strava_id bigint,                                      -- Strava's activity id, for runs from Strava
+  name text check (name is null or length(name) <= 120), -- the run's title in Strava
+  best_5k_s integer check (best_5k_s is null or best_5k_s between 600 and 7200),   -- Strava's fastest 5 km inside the run
   synced_at timestamptz not null default now(),
   primary key (user_id, started_at),
   -- 2:30 to 20:00 per km: faster is a GPS glitch, slower is a walk logged as a run.
@@ -88,3 +91,32 @@ begin
 end $$;
 revoke all on function public.health_runs_sync(text, jsonb) from public;
 grant execute on function public.health_runs_sync(text, jsonb) to anon, authenticated;
+
+-- Strava ------------------------------------------------------------------------------------------------
+-- Your Strava API app (made once at strava.com/settings/api) and your Strava sign-in. Only the strava Edge
+-- Function reads these, with the secret key: no grants to anon or authenticated, so the app and the public
+-- REST API can never see a token or the client secret.
+create table if not exists public.strava_app (
+  owner uuid primary key references auth.users (id) on delete cascade,
+  client_id text not null check (client_id ~ '^\d{1,12}$'),
+  client_secret text not null check (client_secret ~ '^[0-9a-f]{20,80}$'),
+  oauth_state text unique,               -- one-time value for the Connect Strava round trip
+  oauth_state_at timestamptz,
+  set_at timestamptz not null default now()
+);
+create table if not exists public.strava_links (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  athlete_id bigint,
+  athlete_name text,
+  access_token text not null,
+  refresh_token text not null,
+  expires_at bigint not null,            -- seconds since 1970, as Strava sends it
+  scope text,
+  connected_at timestamptz not null default now(),
+  last_sync_at timestamptz,
+  last_result jsonb
+);
+alter table public.strava_app enable row level security;
+alter table public.strava_links enable row level security;
+revoke all on public.strava_app from anon, authenticated;
+revoke all on public.strava_links from anon, authenticated;

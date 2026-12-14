@@ -70,7 +70,15 @@ def run():
         # Grey goal line (solid, faint) and a dashed projection.
         assert page.locator("#proj svg line[stroke='var(--faint)']").count() == 1
         assert page.locator("#proj svg polyline[stroke-dasharray='5 5']").count() == 1
-        page.screenshot(path="/tmp/proj.png", full_page=False, clip=page.locator("section[aria-label='Weight trend']").bounding_box())
+        # Weekly targets: a dot every Monday on the chart, some months labelled, and the list under it.
+        assert page.locator("#proj svg circle.wk").count() >= 10, page.locator("#proj svg circle.wk").count()
+        assert page.locator("#proj svg text.wk-lab").count() >= 2
+        bench = page.locator("#proj .bench").text_content()
+        assert "Weekly targets" in bench and "Mon" in bench and " kg" in bench, bench
+        assert "plan hits goal" in bench, bench
+        assert page.locator("#proj .bench .rows .now").count() >= 1   # this week is highlighted
+        assert "All " in page.locator("#proj .bench summary").inner_text()
+        page.locator("section[aria-label='Weight trend']").screenshot(path="/tmp/proj.png")
         assert not errs, errs
         browser.close()
 

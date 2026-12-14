@@ -139,6 +139,33 @@
     const kgAt = date => { const d = daysBetween(fromDate, date); return d <= 0 ? fromKg : Math.max(Math.min(goalKg, fromKg), fromKg * Math.pow(1 - rate, d / 7)); };
     return { date: shift(fromDate, days), days, perWeek: fromKg * rate, kgAt };
   }
+  /* Weekly benchmarks: what the scale should read each Monday to stay on the 0.7%-a-week plan, down to the goal.
+     Fixed targets from your start weight and start Monday (T.start), so they don't drift with a bad week. Without a
+     start weight they come from the trend instead (fromKg, today). The last row is the day the goal is reached.
+     For each week that has weigh-ins (Mon–Sun), `actual` is their average and `diff` is that average minus the plan on
+     those same days, so a week with only a Thursday weigh-in is judged against Thursday's plan, not Monday's.
+     A weekly average is good to ~±0.3 kg, so within 0.5 kg either way counts as on track. */
+  function weeklyTargets(weighins, goalKg = T.milestoneKg, fromKg = null, now = today()) {
+    goalKg = Number(goalKg);
+    const startKg = T.start.kg || Number(fromKg), startDate = T.start.kg ? T.start.date : mondayOf(now);
+    const p = projection(startKg, startDate, goalKg);
+    if (!p || p.days === 0) return [];
+    const rows = [];
+    for (let d = mondayOf(startDate); d < p.date; d = shift(d, 7)) if (d >= startDate) rows.push({ date: d, kg: p.kgAt(d) });
+    rows.push({ date: p.date, kg: goalKg, goal: true });
+    const w = (weighins || []).filter(x => x.kg > 0);
+    for (const r of rows) {
+      if (r.goal) continue;
+      const end = shift(r.date, 6), wk = w.filter(x => x.date >= r.date && x.date <= end);
+      r.past = r.date <= now;
+      if (!wk.length) continue;
+      const avg = wk.reduce((s, x) => s + Number(x.kg), 0) / wk.length, plan = wk.reduce((s, x) => s + p.kgAt(x.date), 0) / wk.length;
+      r.actual = { kg: avg, n: wk.length };
+      r.diff = avg - plan;
+      r.state = r.diff > 0.5 ? "behind" : r.diff < -0.5 ? "ahead" : "on track";
+    }
+    return rows;
+  }
   // Your weight plan, from your private profile (see plan.js). null clears it.
   function setPlan(p) {
     const num = v => (v != null && v !== "" && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
@@ -298,5 +325,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, setPlan, status, maintenance, deficit };
+  root.Score = { run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit };
 })(typeof window !== "undefined" ? window : globalThis);

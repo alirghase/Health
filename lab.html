@@ -136,6 +136,21 @@
 .proj .key i.k-plan { border-top: 1.5px dotted var(--muted); }
 .proj .key i.k-goal { border-top: 2px solid var(--faint); }
 
+/* Weekly benchmarks under the projection: what the scale should read each Monday. */
+.bench { margin-top: 16px; }
+.bench h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.bench .rows { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 14px; }
+.bench .rows > * { white-space: nowrap; padding: 8px 0; border-bottom: .5px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums; }
+.bench .rows .n { font-family: var(--num); font-weight: 700; text-align: right; }
+.bench .rows .m { color: var(--muted); }
+.bench .rows .now { color: var(--acc-text); font-weight: 700; }
+.bench .rows .ok { color: var(--acc-text); }
+.bench .rows .off { color: var(--warn, #c2410c); }
+.bench details { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.bench summary { cursor: pointer; padding: 6px 0; }
+.bench .note { margin: 8px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.proj .key i.k-wk { width: 5px; height: 5px; border: 1.4px solid var(--muted); border-radius: 50%; background: var(--bg); }
+
 /* Chart hover / touch read-out */
 .chart .plot .tip { position: absolute; top: -6px; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; background: var(--fill); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; z-index: 2; }
 .chart .plot .tip small { color: var(--muted); font-weight: 500; margin-right: 4px; }
@@ -518,13 +533,37 @@
     also.push(el("br"), st.ready
       ? (st.eta ? [`Your own last 3 weeks (${r1(st.perWeek)} kg a week) say `, el("b", {}, when(st.eta)), "."] : "Your last 3 weeks show no loss yet, so no date at your own pace.")
       : `Your own pace adds a second date after ${Math.max(0, 10 - st.count)} more weigh-in${10 - st.count === 1 ? "" : "s"} (10 over 14 days).`);
-    const plot = el("div", { class: "pplot" });
+    const plot = el("div", { class: "pplot" }), weeks7 = Sc.weeklyTargets(w, goal, now, t);
     box.replaceChildren(say, el("p", { class: "also" }, ...also.flat()), plot,
       el("div", { class: "key" }, el("span", {}, el("i"), "Trend"), el("span", {}, el("i", { class: "k-dash" }), "Projection"),
-        TT.start.kg ? el("span", {}, el("i", { class: "k-plan" }), "Plan") : null, el("span", {}, el("i", { class: "k-goal" }), `${+r1(goal)} kg`)));
-    requestAnimationFrame(() => drawProj(plot, w, tr, p, goal));
+        TT.start.kg ? el("span", {}, el("i", { class: "k-plan" }), "Plan") : null, weeks7.length ? el("span", {}, el("i", { class: "k-wk" }), "Weekly target") : null,
+        el("span", {}, el("i", { class: "k-goal" }), `${+r1(goal)} kg`)),
+      benchList(weeks7, t));
+    requestAnimationFrame(() => drawProj(plot, w, tr, p, goal, weeks7));
   }
-  function drawProj(box, w, tr, p, goal) {
+  /* The weekly benchmarks as a list: the last two weeks with how you did, this week, and the next five.
+     The full list down to the goal sits behind "All weeks". */
+  function benchList(rows, t) {
+    if (!rows.length) return null;
+    const cur = rows.findIndex(r => !r.goal && r.date <= t && t < shift(r.date, 7));
+    const at = cur < 0 ? rows.findIndex(r => r.date > t) : cur;
+    const day = d => toDate(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    const line = r => {
+      const isNow = rows.indexOf(r) === cur;
+      const got = r.goal ? el("span", { class: "now" }, "plan hits goal")
+        : r.actual ? el("span", { class: r.state === "behind" ? "off" : "ok", title: `${r.actual.n} weigh-in${r.actual.n === 1 ? "" : "s"}` }, `${r1(r.actual.kg)} (${r.diff >= 0.05 ? "+" : r.diff <= -0.05 ? "−" : "±"}${r1(Math.abs(r.diff))})${r.state === "on track" ? " ✓" : " " + r.state}`)
+        : el("span", { class: "m" }, isNow ? "this week" : r.past ? "no weigh-in" : "");
+      return [el("span", { class: isNow ? "now" : "m" }, day(r.date)), el("span", { class: "n" + (isNow ? " now" : "") }, `${r1(r.kg)} kg`), got];
+    };
+    const near = rows.slice(Math.max(0, at - 2), Math.max(0, at - 2) + 8);
+    if (!near.includes(rows.at(-1))) near.push(rows.at(-1));
+    return el("div", { class: "bench", "aria-label": "Weekly weight targets" },
+      el("h3", {}, "Weekly targets · your week's average"),
+      el("div", { class: "rows" }, ...near.flatMap(line)),
+      rows.length > near.length ? el("details", {}, el("summary", {}, `All ${rows.length - 1} weeks`), el("div", { class: "rows" }, ...rows.flatMap(line))) : null,
+      el("p", { class: "note" }, "The kg is what the scale should read that Monday. One morning can swing 0.6 kg, so each week is judged on its average weigh-in against the plan on the same days: within 0.5 kg is on track (✓)."));
+  }
+  function drawProj(box, w, tr, p, goal, weeks7 = []) {
     const W = box.clientWidth, H = box.clientHeight;
     if (!W || !H) return;
     const t = todayStr(), first = [tr[0].date, TT.start.kg ? TT.start.date : tr[0].date].sort()[0];
@@ -548,6 +587,16 @@
     if (TT.start.kg) {
       const pts = []; for (let d = TT.start.date; d <= end; d = shift(d, 7)) { const v = plan(d); if (v < goal - 0.5) break; pts.push(`${X(d)},${Y(v)}`); }
       if (pts.length > 1) svg.append(el("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "1 4", "stroke-linecap": "round", opacity: .8 }));
+    }
+    // Weekly targets: a small dot every Monday, the first Monday of each month labelled with its number.
+    // Labels near today's number or the goal date are left off so they don't overlap on a phone.
+    const avoid = [X(t), p.days > 0 ? X(p.date) : -99];
+    for (const r of weeks7) {
+      if (r.goal || r.date > end) continue;
+      const x = X(r.date), y = Y(r.kg);
+      svg.append(el("circle", { class: "wk", cx: x, cy: y, r: 2.6, fill: "var(--bg)", stroke: "var(--muted)", "stroke-width": 1.4 }));
+      if (toDate(r.date).getDate() <= 7 && avoid.every(a => Math.abs(a - x) > 34))
+        svg.append(el("text", { class: "wk-lab", x, y: y + 15, "text-anchor": "middle", style: "font-weight:600;stroke:var(--bg);stroke-width:4px;paint-order:stroke" }, r1(r.kg)));
     }
     // Each morning as a faint dot, the trend as the line.
     for (const x of w) svg.append(el("circle", { cx: X(x.date), cy: Y(x.kg), r: 2.2, fill: "var(--muted)", opacity: .45 }));

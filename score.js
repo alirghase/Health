@@ -24,6 +24,7 @@
     start: { date: "2026-12-07", kg: null },
     milestoneKg: null, finalKg: null, floorKg: null,
     body: {},                            // measurement targets, also from your private profile
+    ideal: {},                           // the long-term end state per measure, after June (also private)
     planRatePerWeek: 0.007,              // 0.7% of body weight a week (Garthe 2011, Helms 2014)
     maintenanceDays: ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],
     checkpoints: [
@@ -176,6 +177,9 @@
     T.body = {};
     for (const [k, v] of Object.entries(p.body && typeof p.body === "object" ? p.body : {}))
       if (BODY.some(m => m.id === k) && Array.isArray(v) && v.length === 3 && v.every(x => num(x) != null)) T.body[k] = v.map(Number);
+    T.ideal = {};
+    for (const [k, v] of Object.entries(p.ideal && typeof p.ideal === "object" ? p.ideal : {}))
+      if (BODY.some(m => m.id === k) && num(v) != null) T.ideal[k] = Number(v);
   }
 
   /* ---- body-measurement benchmarks ----
@@ -187,7 +191,9 @@
     { id: "navy", name: "Body fat, tape", unit: "%", dir: -1, tol: 1.5, dp: 1, derived: true },
     { id: "fat", name: "Body fat, scale", unit: "%", dir: -1, tol: 2, dp: 1 },
     { id: "whtr", name: "Waist ÷ height", unit: "", dir: -1, tol: 0.006, dp: 2, derived: true },
+    { id: "sw", name: "Shoulders ÷ waist", unit: "", dir: 1, tol: 0.01, dp: 2, derived: true },
     { id: "cw", name: "Chest ÷ waist", unit: "", dir: 1, tol: 0.01, dp: 2, derived: true },
+    { id: "shoulders", floor: true, name: "Shoulders", unit: "cm", dir: 1, tol: 1, dp: 1 },
     { id: "chest", floor: true, name: "Chest", unit: "cm", dir: 1, tol: 1, dp: 1 },
     { id: "arm", floor: true, name: "Arm, flexed", unit: "cm", dir: 1, tol: 0.5, dp: 1 },
     { id: "thigh", floor: true, name: "Thigh", unit: "cm", dir: 1, tol: 1, dp: 1 },
@@ -208,13 +214,15 @@
       if (m.id === "navy") return navyBodyFat(x("waist"), x("neck"), h);
       if (m.id === "whtr") return x("waist") && h ? x("waist") / h : null;
       if (m.id === "cw") return x("waist") && x("chest") ? x("chest") / x("waist") : null;
+      if (m.id === "sw") return x("waist") && x("shoulders") ? x("shoulders") / x("waist") : null;
       return x(m.id);
     };
-    return BODY.filter(m => T.body[m.id]).map(m => {
+    // A measure shows if it has checkpoint targets, an ideal, or both. Ideal-only rows get no verdict.
+    return BODY.filter(m => T.body[m.id] || T.ideal[m.id] != null).map(m => {
       const ser = dates.map(d => ({ date: d, v: val(m, body[d]) })).filter(x => x.v != null);
-      const cps = T.body[m.id], ci = D.findIndex(d => d >= now), next = ci < 0 ? 2 : ci;
-      const out = { ...m, cps, next, first: ser[0] || null, last: ser.at(-1) || null, count: ser.length };
-      if (!out.last) return out;
+      const cps = T.body[m.id] || null, ci = D.findIndex(d => d >= now), next = ci < 0 ? 2 : ci;
+      const out = { ...m, cps, ideal: T.ideal[m.id] ?? null, series: ser, next, first: ser[0] || null, last: ser.at(-1) || null, count: ser.length, state: null };
+      if (!out.last || !cps) return out;
       // Where you should be on the day of your last reading.
       let aim;
       if (m.floor) aim = cps[next];

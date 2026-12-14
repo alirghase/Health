@@ -146,7 +146,7 @@
 .bench .rows .now { color: var(--acc-text); font-weight: 700; }
 .bench .rows .ok { color: var(--acc-text); }
 .bench .rows .off { color: var(--warn, #c2410c); }
-.bodyb .grid { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, auto); gap: 0 12px; align-items: baseline; }
+.bodyb .grid { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, auto); gap: 0 9px; align-items: baseline; }
 .bodyb .grid > * { padding: 8px 0; border-bottom: .5px solid var(--line); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bodyb .grid .h { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding-top: 0; }
 .bodyb .grid .n { font-family: var(--num); text-align: right; }
@@ -157,6 +157,17 @@
 .bodyb .grid .nm small { display: block; font-size: 12px; color: var(--muted); }
 .bodyb .grid .nm small.ok { color: var(--acc-text); }
 .bodyb .grid .nm small.off { color: var(--warn, #c2410c); }
+.bodyb .grid .id { color: var(--muted); }
+.bodyb .grid .m { color: var(--faint); }
+.bodyb .bgraph { margin-top: 14px; }
+.bodyb .bgraph select { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: .5px solid var(--line); background: var(--bg); color: var(--ink); }
+.bodyb .bplot { position: relative; height: 170px; margin-top: 10px; }
+.bodyb .bplot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bodyb .bplot text { font-size: 11px; fill: var(--muted); font-family: var(--font); }
+.bodyb .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.bodyb .key i { display: inline-block; width: 16px; height: 0; vertical-align: middle; margin-right: 5px; border-top: 2px solid var(--acc-text); }
+.bodyb .key i.k-dash { border-top-style: dashed; }
+.bodyb .key i.k-goal { border-top: 2px solid var(--faint); }
 .bodyb .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
 .bench details { margin-top: 8px; font-size: 14px; color: var(--muted); }
 .bench summary { cursor: pointer; padding: 6px 0; }
@@ -496,27 +507,77 @@
     sec.hidden = false;
     const next = rows[0].next, label = TT.checkLabels[next];
     const fmt = (m, v) => v == null ? "–" : m.dp === 2 ? v.toFixed(2) : String(+v.toFixed(m.dp));
-    const measured = rows.filter(r => r.last);
-    const onTrack = measured.filter(r => r.state !== "behind").length;
-    $("bodySide").textContent = measured.length ? `${onTrack} of ${measured.length} on track` : "";
-    const head = ["", "Now", ...TT.checkLabels].map((t, i) => el("span", { class: "h" + (i ? " n" : "") + (i === next + 2 ? " nx" : "") }, t));
+    const judged = rows.filter(r => r.state);
+    const onTrack = judged.filter(r => r.state !== "behind").length;
+    $("bodySide").textContent = judged.length ? `${onTrack} of ${judged.length} on track` : "";
+    const head = ["", "Now", ...TT.checkLabels, "Ideal"].map((t, i) => el("span", { class: "h" + (i ? " n" : "") + (i === next + 2 ? " nx" : "") + (i === 5 ? " id" : "") }, t));
     const cells = rows.flatMap(r => {
       const unit = r.unit ? ` ${r.unit}` : "";
       let why;
       if (!r.last) why = el("small", {}, r.derived ? "needs its parts on one day" : "not measured yet");
+      else if (!r.cps) why = el("small", {}, "targets set after first readings");
       else if (!r.floor) why = el("small", { class: r.state === "behind" ? "off" : "ok" },
         r.state === "on track" ? `on track (aim ${fmt(r, r.aim)})` : `${r.state} by ${fmt(r, Math.abs(r.diff))}${unit}`);
       else why = el("small", { class: r.state === "behind" ? "off" : "ok" },
         r.met ? `holding ≥ ${fmt(r, r.cps[next])}` : r.state === "behind" ? `${fmt(r, -r.diff)}${unit} under ${label}` : `just under ${label}`);
+      const cp = r.cps ? r.cps.map((v, i) => el("span", { class: "n" + (i === next ? " nx" : "") + (i < next && r.last && (r.dir < 0 ? r.last.v <= v : r.last.v >= v) ? " met" : "") }, (r.floor ? "≥" : "") + fmt(r, v)))
+        : [0, 1, 2].map(() => el("span", { class: "n m" }, "–"));
       return [
         el("span", { class: "nm" }, r.name + (r.unit ? ` (${r.unit})` : ""), why),
         el("span", { class: "n now", title: r.last ? `measured ${short(r.last.date)}` : "" }, fmt(r, r.last && r.last.v)),
-        ...r.cps.map((v, i) => el("span", { class: "n" + (i === next ? " nx" : "") + (i < next && r.last && (r.dir < 0 ? r.last.v <= v : r.last.v >= v) ? " met" : "") }, (r.floor ? "≥" : "") + fmt(r, v))),
+        ...cp, el("span", { class: "n id" }, fmt(r, r.ideal)),
       ];
     });
-    const last = measured.map(r => r.last.date).sort().at(-1);
-    box.replaceChildren(el("div", { class: "grid", "aria-label": "Measurement targets" }, ...head, ...cells),
-      el("p", { class: "note" }, `Measures that should move are judged against a straight line from your first reading to the ${label} target; ≥ rows are muscle to hold while the waist drops. Re-measure every second Monday morning, same spots${last ? `. Last measured ${short(last)}` : ""}.`));
+    const last = rows.filter(r => r.last).map(r => r.last.date).sort().at(-1);
+    // One graph at a time, picked from the measures you have readings for.
+    const graphable = rows.filter(r => r.count);
+    if (!graphable.includes(rows.find(r => r.id === S.bodyChart))) S.bodyChart = graphable[0] && graphable[0].id;
+    let graph = null;
+    if (graphable.length) {
+      const pick = el("select", { "aria-label": "Measurement to graph" }, ...graphable.map(r => el("option", { value: r.id, selected: r.id === S.bodyChart ? "" : null }, r.name)));
+      const plot = el("div", { class: "bplot" });
+      pick.addEventListener("change", () => { S.bodyChart = pick.value; plot.replaceChildren(); drawBody(plot, rows.find(r => r.id === pick.value), fmt); });
+      graph = el("div", { class: "bgraph" }, pick, plot,
+        el("div", { class: "key" }, el("span", {}, el("i"), "You"), el("span", {}, el("i", { class: "k-dash" }), "Benchmarks"), el("span", {}, el("i", { class: "k-goal" }), "Ideal")));
+      requestAnimationFrame(() => drawBody(plot, rows.find(r => r.id === S.bodyChart), fmt));
+    }
+    box.replaceChildren(el("div", { class: "grid", "aria-label": "Measurement targets" }, ...head, ...cells), graph,
+      el("p", { class: "note" }, `Measures that should move are judged against a straight line from your first reading to the ${label} target; ≥ rows are muscle to hold while the waist drops. Ideal is the lean, muscled end state to build toward after June. Measure once a month and on each benchmark day, first thing in the morning, same spots${last ? `. Last measured ${short(last)}` : ""}.`));
+  }
+  // One measure over time: your readings, the benchmark path (first reading -> 7 Feb -> 4 Apr -> 6 Jun) and the ideal.
+  function drawBody(box, r, fmt) {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H || !r || !r.count) return;
+    const D = TT.checkDates, ser = r.series, first = ser[0].date;
+    const end = [shift(D[2], 14), shift(ser.at(-1).date, 14)].sort().at(-1);
+    const path = r.cps ? [{ date: first, v: ser[0].v }, ...D.map((d, i) => ({ date: d, v: r.cps[i] })).filter(x => x.date > first)] : [];
+    const vals = [...ser.map(x => x.v), ...path.map(x => x.v), ...(r.ideal != null ? [r.ideal] : [])];
+    const span = Math.max(...vals) - Math.min(...vals) || 1, hi = Math.max(...vals) + span * 0.12, lo = Math.min(...vals) - span * 0.12;
+    const padL = 4, padR = 40, padT = 10, padB = 18, x0 = dayNo(first), x1 = dayNo(end);
+    const X = d => padL + (dayNo(d) - x0) / Math.max(1, x1 - x0) * (W - padL - padR), Y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${r.name}: now ${fmt(r, r.last.v)}${r.cps ? `, June target ${fmt(r, r.cps[2])}` : ""}${r.ideal != null ? `, ideal ${fmt(r, r.ideal)}` : ""}` });
+    for (let d = Sc.ymd(new Date(toDate(first).getFullYear(), toDate(first).getMonth() + 1, 1)); d <= end; d = Sc.ymd(new Date(toDate(d).getFullYear(), toDate(d).getMonth() + 1, 1))) {
+      const x = X(d);
+      svg.append(el("line", { x1: x, x2: x, y1: padT, y2: H - padB, stroke: "var(--line)", "stroke-width": 1 }));
+      svg.append(el("text", { x: x + 3, y: H - 4 }, toDate(d).toLocaleDateString("en-GB", { month: "short" })));
+    }
+    const lab = (x, y, t, st = "") => el("text", { x, y, style: "stroke:var(--bg);stroke-width:4px;paint-order:stroke;" + st }, t);
+    if (r.ideal != null) {
+      svg.append(el("line", { class: "ideal", x1: padL, x2: W - padR, y1: Y(r.ideal), y2: Y(r.ideal), stroke: "var(--faint)", "stroke-width": 2 }));
+      svg.append(lab(W - padR + 4, Y(r.ideal) + 4, fmt(r, r.ideal)));
+    }
+    if (path.length > 1) {
+      svg.append(el("polyline", { points: path.map(p => `${X(p.date)},${Y(p.v)}`).join(" "), fill: "none", stroke: "var(--acc-text)", "stroke-width": 2, "stroke-dasharray": "5 5", opacity: .75 }));
+      for (const p of path.slice(1)) {
+        svg.append(el("circle", { class: "cp", cx: X(p.date), cy: Y(p.v), r: 3.5, fill: "var(--bg)", stroke: "var(--acc-text)", "stroke-width": 1.8 }));
+        svg.append(lab(X(p.date), Y(p.v) + (r.dir < 0 ? -9 : 16), fmt(r, p.v), "text-anchor:middle;font-weight:600"));
+      }
+    }
+    if (ser.length > 1) svg.append(el("polyline", { points: ser.map(x => `${X(x.date)},${Y(x.v)}`).join(" "), fill: "none", stroke: "var(--acc-text)", "stroke-width": 2.4, "stroke-linejoin": "round" }));
+    for (const x of ser) svg.append(el("circle", { class: "rd", cx: X(x.date), cy: Y(x.v), r: 4, fill: "var(--acc-text)" }));
+    const l = ser.at(-1);
+    svg.append(lab(X(l.date) + 7, Y(l.v) + (r.dir < 0 ? 15 : -8), fmt(r, l.v), "fill:var(--ink);font-weight:700"));
+    box.append(svg);
   }
 
   /* ---- maintenance calories: what you'd eat to hold your weight (Score.maintenance has the maths) ----

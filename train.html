@@ -292,6 +292,8 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     "smith-rdl": { name: "Smith machine RDL", kg: true, inc: 5, kind: "sec", lo: 6, hi: 10, cue: "Soft knees, hips back, bar close to your legs, down to mid-shin" },
     "hip-thrust": { name: "Hip thrust", kg: true, inc: 5, kind: "sec", cue: "Shoulders on the bench, chin tucked, hips up and squeeze 1 s" },
     "cable-crunch": { name: "Cable crunch", kg: true, inc: 2.5, kind: "sec", cue: "Kneel, rope by your head, curl your ribs towards your hips" },
+    "ytw": { name: "Prone Y-T-W raises", lo: 8, hi: 12, cue: "Face down, forehead on a towel. Thumbs up, lift your arms into a Y, then a T, then a W, squeezing your shoulder blades down and back, 2 s at the top. Reps are per letter. Posture: pulls rounded shoulders back" },
+    "chest-stretch": { name: "Doorway chest stretch", unit: "s", kind: "mob", each: "side", cue: "Forearm on the door frame at shoulder height, step through until you feel the chest stretch. Opens rounded shoulders" },
     "kb-circuit": { name: "Kettlebell circuit", unit: "rounds", kind: "mob", cue: "Each round: 15 kettlebell swings, 10 goblet squats, 10 push-ups, a 40 m farmer carry, 30 s plank. 60 s between rounds. Steady, not all-out" },
   };
   for (const [id, x] of Object.entries(EX)) x.id = id;
@@ -333,6 +335,8 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
         { key: "close-push", ladder: ["close-push-up"], sets: 2, lo: 10, hi: 20, ...LIGHT },
         { key: "lateral-home", ladder: ["backpack-lateral-raise"], sets: 3, lo: 15, hi: 20, ...LIGHT },
         { key: "curl-home", ladder: ["backpack-curl"], sets: 3, lo: 10, hi: 15, ...LIGHT },
+        { key: "ytw", ladder: ["ytw"], sets: 2, ...LIGHT },
+        { key: "chest-stretch", ladder: ["chest-stretch"], sets: 2, lo: 30, hi: 30, rest: 15 },
         { key: "run", ladder: ["run-walk", "easy-run"], sets: 1, lo: 25, hi: 35, rest: 0 }] },
       4: { id: "home-thu", name: "Upper B · chest first", mins: 45, warm: WARM.upper, moves: [
         { key: "push-bp", ladder: ["push-up", "backpack-push-up"], start: 1, sets: 4, lo: 8, hi: 15, ...P1 },
@@ -350,7 +354,9 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
         { key: "maxpush", ladder: ["max-push-ups"], sets: 1, rest: 0 }] },
       6: { id: "home-sat", name: "parkrun + core", mins: 55, run: true, warm: WARM.run, moves: [
         { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "Steady run-walk: walk when you need to and still finish" },
-        { key: "plank", ladder: ["plank"], sets: 2, lo: 30, hi: 60, rest: 45 }] },
+        { key: "plank", ladder: ["plank"], sets: 2, lo: 30, hi: 60, rest: 45 },
+        { key: "ytw", ladder: ["ytw"], sets: 2, ...LIGHT },
+        { key: "chest-stretch", ladder: ["chest-stretch"], sets: 2, lo: 30, hi: 30, rest: 15 }] },
     },
     gym: {
       1: { id: "gym-mon", name: "Upper A · chest first", mins: 60, warm: WARM.gym, moves: [
@@ -371,7 +377,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
         { key: "pec-deck", ladder: ["pec-deck"], sets: 2, lo: 12, hi: 15, ...LIGHT },
         { key: "cable-fly", ladder: ["cable-fly"], sets: 2, lo: 12, hi: 15, ...LIGHT },
         { key: "cable-lateral", ladder: ["cable-lateral-raise"], sets: 3, lo: 15, hi: 20, ...LIGHT },
-        { key: "face-pull", ladder: ["face-pull"], sets: 2, lo: 15, hi: 20, ...LIGHT },
+        { key: "face-pull", ladder: ["face-pull"], sets: 3, lo: 15, hi: 20, ...LIGHT },
         { key: "oh-ext", ladder: ["overhead-extension"], sets: 2, lo: 12, hi: 15, ...LIGHT },
         { key: "db-curl", ladder: ["db-curl"], sets: 3, lo: 10, hi: 15, ...LIGHT },
         { key: "run", ladder: ["easy-run"], sets: 1, lo: 25, hi: 45, rest: 0 }] },
@@ -391,7 +397,9 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
         { key: "maxpush", ladder: ["max-push-ups"], sets: 1, rest: 0 }] },
       6: { id: "gym-sat", name: "parkrun + kettlebell circuit", mins: 60, run: true, warm: WARM.run, moves: [
         { key: "parkrun", ladder: ["parkrun"], sets: 1, rest: 0, tip: "Steady most weeks; all-out only in checkpoint weeks" },
-        { key: "kb-circuit", ladder: ["kb-circuit"], sets: 1, lo: 3, hi: 3, rest: 0 }] },
+        { key: "kb-circuit", ladder: ["kb-circuit"], sets: 1, lo: 3, hi: 3, rest: 0 },
+        { key: "ytw", ladder: ["ytw"], sets: 2, ...LIGHT },
+        { key: "chest-stretch", ladder: ["chest-stretch"], sets: 2, lo: 30, hi: 30, rest: 15 }] },
     },
   };
   const PHASES = { home: "Home", gym: "Gym" };

@@ -74,12 +74,27 @@ t("no session in 4 days; protein short two days; no '!' or 'failed'", () => {
   assert.deepEqual(w.map(x => x.key), ["session", "protein"]);
   for (const x of w) assert.doesNotMatch(x.text + x.fix, /!|failed/i);
 });
-t("steps not synced 2+ days, signed in only", () => {
+t("steps gap is no longer a warning (syncNudge shows it instead)", () => {
   const spec = { [D(1)]: { entries: [e(160, 1800)] }, [D(2)]: { entries: [e(160, 1800)] }, [D(3)]: { entries: [e(160, 1800)] }, [D(4)]: { entries: [e(160, 1800)] } };
-  const base = { now: NOW, results: results(spec), steps: { [D(3)]: 12000 }, trained: [D(1)], weighins: [] };
-  assert.equal(L.warnings({ ...base, signedIn: true })[0].text, "Steps haven't synced since 8 Dec: 2 days scored a miss on steps.");
-  assert.equal(L.warnings({ ...base, signedIn: false }).length, 0);
+  const w = L.warnings({ now: NOW, results: results(spec), steps: { [D(3)]: 12000 }, trained: [D(1)], weighins: [], signedIn: true });
+  assert.ok(!w.some(x => x.key === "steps"));
 });
+t("sync nudge: yesterday missing after one missed night", () => {
+  const n = L.syncNudge({ now: NOW, steps: { [D(2)]: 9000, [D(3)]: 12000 }, signedIn: true, lastSyncAt: "2026-12-09T21:00:00Z" });
+  assert.equal(n.key, "sync"); assert.equal(n.fix, "Sync now");
+  assert.equal(n.href, "shortcuts://run-shortcut?name=Send%20to%20Lab");
+  assert.match(n.text, /^Yesterday's steps haven't arrived/);
+});
+t("sync nudge: counts the missing days and names the last one in", () => {
+  const n = L.syncNudge({ now: NOW, steps: { [D(3)]: 12000 }, signedIn: true, lastSyncAt: null });
+  assert.equal(n.text, "Steps missing for 2 days (last day in: 8 Dec). Each scores a miss until they arrive.");
+});
+t("sync nudge: quiet when yesterday is in, signed out, or before the plan", () => {
+  assert.equal(L.syncNudge({ now: NOW, steps: { [D(1)]: 1 }, signedIn: true, lastSyncAt: null }), null);
+  assert.equal(L.syncNudge({ now: NOW, steps: {}, signedIn: false, lastSyncAt: null }), null);
+  assert.equal(L.syncNudge({ now: S.T.start.date, steps: {}, signedIn: true, lastSyncAt: null }), null);
+});
+t("sync nudge: never synced", () => assert.match(L.syncNudge({ now: NOW, steps: {}, signedIn: true, lastSyncAt: null }).text, /^Steps have never synced/));
 t("pace warning only once Score.status is ready", () => {
   const ws = Array.from({ length: 15 }, (_, i) => ({ date: S.shift(NOW, -i), kg: 100 - (14 - i) * 0.01 }));
   const w = L.warnings({ now: "2026-12-11", results: results({}), steps: {}, trained: [NOW], weighins: ws.slice(0, 5), signedIn: false });

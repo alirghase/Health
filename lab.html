@@ -1218,7 +1218,8 @@
     stale.hidden = !old; stale.replaceChildren();
     if (old) {
       // Stale sync is usually a broken key, so the fix sits in the warning itself, not inside the fold.
-      stale.replaceChildren(`Steps haven't synced since ${ago(lastAt)}. If Send to Lab says "Unknown sync key", make a new key and paste it into the Shortcut. Then set an iPhone automation to run it daily at 19:45.`);
+      stale.replaceChildren(`Steps haven't synced since ${ago(lastAt)}. `, el("a", { href: "shortcuts://run-shortcut?name=Send%20to%20Lab" }, "Sync now"),
+        `. If Send to Lab says "Unknown sync key", make a new key and paste it into the Shortcut. If it works by hand but not on its own, the phone was locked at 21:00: add the morning automation in `, el("a", { href: "health-setup.html" }, "How to connect"), ".");
       if (user && S.healthReady && S.key && !S.newKey) stale.append(el("div", { style: "height:8px" }), el("button", { type: "button", class: "btn-primary", onclick: newKeyConfirm }, "New key"));
       $("healthBox").open = true;
     }
@@ -1302,5 +1303,6 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && current !== undefined) start(current); });
 })();
 </script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
 </html>

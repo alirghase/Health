@@ -1826,5 +1826,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   addEventListener("storage", e => { if (e.key === KEY && !user) reload(); });
 })();
 </script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
 </html>

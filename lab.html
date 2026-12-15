@@ -833,16 +833,24 @@
         el("button", { type: "button", class: "btn-primary", onclick: e => stravaConnect(e.currentTarget) }, "Connect Strava"));
       return box;
     }
+    // Keeps what you typed across re-renders, and says what's wrong right under the button.
+    const typed = S.stravaForm || {};
     const f = el("form", {},
-      el("input", { name: "id", inputmode: "numeric", autocomplete: "off", placeholder: "Client ID (a number)", "aria-label": "Strava Client ID", required: true }),
-      el("input", { name: "secret", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Client Secret", "aria-label": "Strava Client Secret", required: true }),
-      el("button", { type: "submit", class: "btn-primary" }, "Save and connect Strava"));
+      el("input", { name: "id", inputmode: "numeric", autocomplete: "off", placeholder: "Client ID (a number)", "aria-label": "Strava Client ID", required: true, value: typed.id || "" }),
+      el("input", { name: "secret", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Client Secret", "aria-label": "Strava Client Secret", required: true, value: typed.secret || "" }),
+      el("button", { type: "submit", class: "btn-primary" }, "Save and connect Strava"),
+      S.stravaErr ? el("p", { class: "ferr", role: "alert", style: "color:var(--warn);font-weight:600;margin:10px 0 0" }, S.stravaErr) : null);
     f.addEventListener("submit", async e => {
-      e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; b.textContent = "Saving…";
-      try { S.strava = await stravaCall("setup", { client_id: f.elements.id.value, client_secret: f.elements.secret.value }); S.stravaErr = null; await stravaConnect(b); }
+      e.preventDefault();
+      const b = f.querySelector("button");
+      S.stravaForm = { id: f.elements.id.value, secret: f.elements.secret.value };
+      const v = stravaKeys(S.stravaForm.id, S.stravaForm.secret);
+      if (v.error) { S.stravaErr = v.error; renderRuns(); return; }
+      b.disabled = true; b.textContent = "Saving…";
+      try { S.strava = await stravaCall("setup", { client_id: v.id, client_secret: v.secret }); S.stravaErr = null; S.stravaForm = null; await stravaConnect(b); }
       catch (x) { S.stravaErr = x.message; renderRuns(); }
     });
-    box.append(el("p", {}, el("b", {}, "Connect Strava"), " (once, about 3 minutes). Your runs then come in on their own."), err || "",
+    box.append(el("p", {}, el("b", {}, "Connect Strava"), " (once, about 3 minutes). Your runs then come in on their own."),
       el("ol", {},
         el("li", {}, "Open ", el("a", { href: "https://www.strava.com/settings/api", target: "_blank", rel: "noopener" }, "strava.com/settings/api"), " (signed in to Strava) and create an app. Tap a value to copy it:",
           el("br"), "Application name ", copyVal("Health"), el("br"), "Category ", el("b", {}, "Data Importer"), el("br"),
@@ -851,6 +859,16 @@
         el("li", {}, "Copy the ", el("b", {}, "Client ID"), " and ", el("b", {}, "Client Secret"), " (tap Show) from that page into here:")),
       f);
     return box;
+  }
+  // The two values from strava.com/settings/api, forgiving about spaces and swapped boxes.
+  // Client ID is a short number; Client Secret is 40 letters and numbers (0-9, a-f) once "show" is tapped.
+  function stravaKeys(idIn, secretIn) {
+    let id = String(idIn || "").replace(/\s+/g, ""), secret = String(secretIn || "").replace(/\s+/g, "").toLowerCase();
+    if (/^[0-9a-f]{40}$/i.test(id) && /^\d{1,12}$/.test(secret)) [id, secret] = [secret, id.toLowerCase()];
+    if (!/^\d{1,12}$/.test(id)) return { error: `Client ID should be just a number (like 123456)${id ? `; that box has ${id.length} characters` : ""}. It's the first item on strava.com/settings/api.` };
+    if (/[•*·]/.test(secret)) return { error: "The Client Secret came through hidden (dots). On strava.com/settings/api tap \"show\" next to Client Secret, then copy it." };
+    if (!/^[0-9a-f]{40}$/.test(secret)) return { error: `Client Secret should be 40 letters and numbers; that box has ${secret.length}. On strava.com/settings/api tap "show" next to Client Secret and copy all of it (not the Access Token).` };
+    return { id, secret };
   }
   async function stravaDisconnect() {
     if (!confirm("Disconnect Strava? Runs already here stay; new ones stop coming in.")) return;

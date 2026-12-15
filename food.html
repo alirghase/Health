@@ -260,7 +260,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
 
   <section class="panel" id="picker" aria-label="Add food">
     <div class="panel-head">
-      <h2>Add food</h2>
+      <h2 id="pickerTitle">Add food</h2>
       <div class="seg" id="mealSeg" role="group" aria-label="Meal"></div>
     </div>
     <input class="search" id="search" type="search" placeholder="Search foods (e.g. chicken, tuna)" autocomplete="off">
@@ -1279,6 +1279,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
         ul));
     }
 
+    // Adding to another day says so, since the date at the top is off screen by then.
+    $("pickerTitle").textContent = state.date === todayStr() ? "Add food" : `Add to ${prettyDate(state.date)}`;
     // meal selector
     const seg = $("mealSeg"); seg.replaceChildren();
     for (const m of MEALS) seg.append(el("button", { type: "button", "aria-pressed": String(state.meal === m.id), onclick: () => { state.meal = m.id; render(); } }, m.name));
@@ -1790,9 +1792,21 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   setInterval(() => rollDay(false), 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) rollDay(true); });
 
+  // Links from Today land on Add food: #add (today), #yesterday, or #day=YYYY-MM-DD (a past day to fill in).
+  function openFromLink() {
+    const h = location.hash, m = /^#day=(\d{4}-\d{2}-\d{2})$/.exec(h);
+    const day = h === "#yesterday" ? shiftDate(todayStr(), -1) : m && m[1] <= todayStr() ? m[1] : h === "#add" ? todayStr() : null;
+    if (!day) return;
+    state.date = day; render();
+    history.replaceState(null, "", location.pathname + location.search);   // a reload later starts on the page as normal
+    $("picker").scrollIntoView({ block: "start" });
+  }
+  addEventListener("hashchange", openFromLink);
+
   // ---- start ----
   try { if (localStorage.getItem(CHART_KEY) === "kcal") state.chart = "kcal"; } catch {}
   render();
+  openFromLink();
   renderBanner();
   if (sb) {
     let started = false;

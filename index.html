@@ -338,7 +338,7 @@ section.block { margin-top: 36px; }
 
   function fixFor(it, r) {
     if (it.key === "weigh") return "#weigh";
-    if (it.key === "kcal" || it.key === "protein") return "food.html";
+    if (it.key === "kcal" || it.key === "protein") return "food.html#add";
     if (it.key === "steps") return it.state === "hit" || data.steps[r.date] != null ? null : "health-setup.html";
     if (it.key === "train") return it.free ? null : "train.html";
     return null;

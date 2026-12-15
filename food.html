@@ -128,6 +128,7 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .tile small { grid-column: 1; color: var(--muted); font-size: 13px; }
 .tile .p { grid-column: 1; font-size: 13px; color: var(--ink); font-weight: 500; }
 .tile .k { color: var(--muted); font-weight: 400; }
+.tile .other { color: var(--acc-text); font-weight: 500; padding: 6px 0; display: inline-block; }
 .tile .rm { position: absolute; right: 42px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--faint); width: 28px; height: 28px; border-radius: 50%; font-size: 16px; display: grid; place-items: center; }
 .browse { border: 0; background: transparent; color: var(--acc-text); font-weight: 600; font-size: 16px; padding: 10px 0; text-align: left; }
 .custom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -259,7 +260,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
 
   <section class="panel" id="picker" aria-label="Add food">
     <div class="panel-head">
-      <h2>Add food</h2>
+      <h2 id="pickerTitle">Add food</h2>
       <div class="seg" id="mealSeg" role="group" aria-label="Meal"></div>
     </div>
     <input class="search" id="search" type="search" placeholder="Search foods (e.g. chicken, tuna)" autocomplete="off">
@@ -576,6 +577,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     { id: "weight", name: "Weight", unit: "kg", dir: -1, how: "Weight: after the toilet, before food or drink." },
     { id: "neck", name: "Neck", unit: "cm", dir: 0, how: "Neck: just below the Adam’s apple, tape level. With waist and height it gives the body-fat estimate." },
     { id: "chest", name: "Chest", unit: "cm", dir: 0, how: "Chest: across the nipples, arms by your sides, after a breath out." },
+    { id: "shoulders", name: "Shoulders", unit: "cm", dir: 1, how: "Shoulders: all the way round at the widest point (the outside of both shoulders), arms relaxed by your sides, after a breath out. Easier with someone holding the tape. With your waist it gives the V-taper (shoulders ÷ waist)." },
     { id: "arm", name: "Arm, flexed", unit: "cm", dir: 1, how: "Arm: the widest part of your upper arm, flexed. Holding steady while your waist drops means you’re keeping muscle." },
     { id: "thigh", name: "Thigh", unit: "cm", dir: 0, how: "Thigh: the widest part, standing with weight on both legs." },
     { id: "fat", name: "Body fat, scale", unit: "%", dir: -1, how: "Body fat, scale: the smart scale's reading at your weigh-in. It swings a few points with water, so watch the trend. The tape estimate (waist and neck) wins when you have one." },
@@ -591,6 +593,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     date: todayStr(),
     meal: defaultMeal(),
     query: "",
+    lookup: null,   // Open Food Facts results for a search: { q, status: "loading" | "done" | "error", items }
     browse: false,       // the full food list, instead of just your usual foods
   };
 
@@ -1150,6 +1153,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   }
   function setProfile(patch) { state.profile = { ...state.profile, ...patch }; queueProfile(patch); render(); }
   // Custom foods are saved as added/removed (by id), so another phone's custom foods are never wiped.
+  const sameName = s => String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+  const findCustom = name => state.custom.find(c => sameName(c.name) === sameName(name));
   function setCustom(list) {
     const before = new Set(state.custom.map(keyOf)), after = new Set(list.map(keyOf));
     state.custom = list;
@@ -1277,6 +1282,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
         ul));
     }
 
+    // Adding to another day says so, since the date at the top is off screen by then.
+    $("pickerTitle").textContent = state.date === todayStr() ? "Add food" : `Add to ${prettyDate(state.date)}`;
     // meal selector
     const seg = $("mealSeg"); seg.replaceChildren();
     for (const m of MEALS) seg.append(el("button", { type: "button", "aria-pressed": String(state.meal === m.id), onclick: () => { state.meal = m.id; render(); } }, m.name));
@@ -1310,6 +1317,36 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const yKey = y.map(e => e.name).sort().join("|");
     for (const r of list) if (r.items.map(e => e.name).sort().join("|") !== yKey) row.append(btn(r.items.length > 2 ? `${r.items[0].name} + ${r.items.length - 1} more` : r.items.map(e => e.name).join(" + "), r.items, r.n > 1 ? `${r.n}× in 30 days` : prettyDate(r.last)));
     groups.append(el("div", { class: "group" }, el("span", { class: "label" }, `Repeat a ${meal.name === "Snacks" ? "snack" : meal.name.toLowerCase()}`), row));
+  }
+
+  // The foods you actually eat (last 21 days), the ones you have at this meal first, then most often overall.
+  function usualFoods(byName, meal) {
+    const count = new Map(), inMeal = new Map();
+    const bump = (m, n) => m.set(n, (m.get(n) || 0) + 1);
+    for (let i = 0; i < 21; i++) for (const e of entries(shiftDate(todayStr(), -i))) if (byName.has(e.name)) {
+      bump(count, e.name);
+      if (e.meal === meal) bump(inMeal, e.name);
+    }
+    return [...count.keys()].sort((a, b) => (inMeal.get(b) || 0) - (inMeal.get(a) || 0) || count.get(b) - count.get(a)).slice(0, 6).map(n => byName.get(n));
+  }
+  // Grams last logged for a food: the newest entry on any day (so it follows you across phones), else this phone's memory.
+  function usualGrams(name) {
+    for (const d of Object.keys(state.days).sort().reverse()) {
+      const e = entries(d).filter(x => x.name === name && x.per100 && x.grams > 0).pop();
+      if (e) return Math.round(e.grams);
+    }
+    return lastGrams(name);
+  }
+  // A usual food logged by weight: one tap adds the grams you had last time; "Other amount" opens the weigh box.
+  function usualWeighedTile(g, [, name, serving, protein, kcal, piece]) {
+    const grams = usualGrams(name), item = { name, serving, protein, kcal, piece };
+    const k = kcal ? Math.round(kcal * grams / 100) : null;
+    const other = ev => { ev.preventDefault(); ev.stopPropagation(); openWeigh(item); };
+    return el("button", { class: "tile", type: "button", "data-grams": String(grams), onclick: () => { rememberGrams(name, grams); addEntry({ ...item, grams }); } },
+      el("b", {}, name),
+      el("span", { class: "p" }, `${fmt(protein * grams / 100)} g`, k != null ? el("span", { class: "k" }, ` · ${kc(k)} kcal`) : null, el("span", { class: "k" }, ` · ${grams} g`)),
+      el("small", {}, el("span", { class: "other", role: "button", tabindex: "0", "aria-label": `Other amount of ${name}`,
+        onclick: other, onkeydown: ev => { if (ev.key === "Enter" || ev.key === " ") other(ev); } }, "Other amount ›")));
   }
 
   function renderGroups() {
@@ -1347,10 +1384,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       renderMealRow(groups);
       const byName = new Map();
       for (const g of all) for (const it of g.items) if (!byName.has(it[1])) byName.set(it[1], [g, it]);
-      const count = new Map();
-      for (let i = 0; i < 21; i++) for (const e of entries(shiftDate(todayStr(), -i))) if (byName.has(e.name)) count.set(e.name, (count.get(e.name) || 0) + 1);
-      const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => byName.get(n));
-      if (top.length) section("Your usual", top.map(([g, it]) => tile(g, it)));
+      const top = usualFoods(byName, state.meal);
+      if (top.length) section("Your usual", top.map(([g, it]) => g.per100 ? usualWeighedTile(g, it) : tile(g, it)));
       else { const g = all.find(g => g.group === "Staples") || all[0]; section(g.group, g.items.map(it => tile(g, it))); }
       groups.append(el("button", { class: "browse", type: "button", onclick: () => { state.browse = true; renderGroups(); } }, `All ${total} foods`));
       return;
@@ -1371,7 +1406,57 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
           $("customForm").scrollIntoView({ block: "center" });
         } }, `Add “${name}” as your own food`));
     }
+    if (q.length >= 3) renderLookup(groups);
     if (!q) groups.append(el("button", { class: "browse", type: "button", onclick: () => { state.browse = false; renderGroups(); $("picker").scrollIntoView({ block: "start" }); } }, "Show fewer"));
+  }
+
+  // ---- look a branded food up online (Open Food Facts), so a new food doesn't mean typing the label ----
+  // Only the search text is sent. One request per tap (their limit is 10 searches a minute), UK products only.
+  const OFF_URL = "https://world.openfoodfacts.org/cgi/search.pl";
+  function offItem(p) {
+    const n = p.nutriments || {}, protein = Number(n.proteins_100g);
+    let kcal = Number(n["energy-kcal_100g"]);
+    if (!(kcal >= 0) && Number(n.energy_100g) >= 0) kcal = Number(n.energy_100g) / 4.184;   // kJ only
+    const product = String(p.product_name || "").trim(), brand = String(p.brands || "").split(",")[0].trim();
+    if (!product || !(protein >= 0) || !(kcal >= 0)) return null;
+    const name = brand && !product.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${product}` : product;
+    return { name, protein: round1(protein), kcal: Math.round(kcal), quantity: String(p.quantity || "").trim() };
+  }
+  async function lookUp(query) {
+    state.lookup = { q: query, status: "loading", items: [] }; renderGroups();
+    try {
+      const url = `${OFF_URL}?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=10` +
+        "&fields=product_name,brands,quantity,nutriments&tagtype_0=countries&tag_contains_0=contains&tag_0=united-kingdom";
+      const res = await fetch(url);
+      const data = await res.json();   // a busy server answers with an HTML page, which lands in catch
+      const items = (data.products || []).map(offItem).filter(Boolean).slice(0, 6);
+      if (state.lookup?.q === query) state.lookup = { q: query, status: "done", items };
+    } catch {
+      if (state.lookup?.q === query) state.lookup = { q: query, status: "error", items: [] };
+    }
+    renderGroups();
+  }
+  // Tapping a result saves it to My foods (by weight) and asks for the grams, like any food logged by weight.
+  function useLookedUp(it) {
+    const item = { name: it.name, serving: it.quantity ? `pack ${it.quantity}` : "", protein: it.protein, kcal: it.kcal };
+    if (!findCustom(it.name)) setCustom([...state.custom, { id: uid(), ...item, per100: true }]);
+    state.query = ""; state.lookup = null; $("search").value = ""; renderGroups();
+    openWeigh(item);
+  }
+  function renderLookup(groups) {
+    const query = state.query.trim(), L = state.lookup?.q === query ? state.lookup : null;
+    const box = el("div", { class: "group lookup" }, el("span", { class: "label" }, "Look it up"));
+    if (!L) box.append(el("button", { class: "browse", type: "button", id: "lookUp", onclick: () => lookUp(query) }, `Find “${query}” online (label values)`));
+    else if (L.status === "loading") box.append(el("p", { class: "hint" }, "Looking it up…"));
+    else if (L.status === "error") box.append(el("p", { class: "hint" }, "Couldn't look it up (no signal, or the database is busy). Try again in a minute, or type the label below."),
+      el("button", { class: "browse", type: "button", id: "lookUp", onclick: () => lookUp(query) }, "Try again"));
+    else if (!L.items.length) box.append(el("p", { class: "hint" }, `Nothing online for “${query}”. Try fewer words, or type the label below.`));
+    else box.append(el("div", { class: "tiles" }, ...L.items.map(it => el("button", { class: "tile", type: "button", onclick: () => useLookedUp(it) },
+        el("b", {}, it.name),
+        el("span", { class: "p" }, `${fmt(it.protein)} g per 100 g`, el("span", { class: "k" }, ` · ${kc(it.kcal)} kcal`)),
+        it.quantity ? el("small", {}, it.quantity) : null))),
+      el("p", { class: "hint" }, "From Open Food Facts, which anyone can edit: check it against the pack."));
+    groups.append(box);
   }
 
   function renderHistory() {
@@ -1700,7 +1785,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const kcal = $("cKcal").value === "" ? null : Number($("cKcal").value);
     if (!name || !(protein >= 0) || (kcal != null && !(kcal >= 0))) return;
     const per100 = $("cPer100").checked;
-    if ($("cSave").checked && !state.custom.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+    if ($("cSave").checked && !findCustom(name)) {
       setCustom([...state.custom, { id: uid(), name, serving: "", protein, ...(kcal != null && { kcal }), ...(per100 && { per100: true }) }]);
     }
     // Per 100 g: ask for the grams next, like the built-in foods logged by weight.
@@ -1760,9 +1845,21 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   setInterval(() => rollDay(false), 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) rollDay(true); });
 
+  // Links from Today land on Add food: #add (today), #yesterday, or #day=YYYY-MM-DD (a past day to fill in).
+  function openFromLink() {
+    const h = location.hash, m = /^#day=(\d{4}-\d{2}-\d{2})$/.exec(h);
+    const day = h === "#yesterday" ? shiftDate(todayStr(), -1) : m && m[1] <= todayStr() ? m[1] : h === "#add" ? todayStr() : null;
+    if (!day) return;
+    state.date = day; render();
+    history.replaceState(null, "", location.pathname + location.search);   // a reload later starts on the page as normal
+    $("picker").scrollIntoView({ block: "start" });
+  }
+  addEventListener("hashchange", openFromLink);
+
   // ---- start ----
   try { if (localStorage.getItem(CHART_KEY) === "kcal") state.chart = "kcal"; } catch {}
   render();
+  openFromLink();
   renderBanner();
   if (sb) {
     let started = false;
@@ -1782,5 +1879,6 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   addEventListener("storage", e => { if (e.key === KEY && !user) reload(); });
 })();
 </script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
 </html>

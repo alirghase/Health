@@ -52,6 +52,9 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
 - **Close the gap:** today, while protein is short of target, up to three one-tap options from foods you've
   eaten in the last 14 days that would close it (1–2 servings, or the grams of a by-weight food up to 400 g),
   preferring ones that fit the calories left.
+- **Your usual:** with no search, the foods you've eaten in the last 21 days, the ones you have at the selected meal first.
+  A usual food logged by weight shows the grams you had last time (from your newest entry, so it follows you across
+  phones) and adds them in one tap; **Other amount ›** opens the weigh box. Tests: `tests/test_food_usual.py`.
 - **Repeat a meal:** above Your usual, yesterday's meal for the slot you're adding to, and up to four meals you've
   had in that slot in the last 30 days (most often first). One tap logs them again; Undo takes them all back.
 - **Repeat a day:** an empty day offers **Repeat my last logged day**, which copies every food from the
@@ -65,6 +68,10 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
 - **Aldi range:** Aldi's salmon, trout, white fish, tuna, mackerel, chicken, turkey, beef and lamb, air-fried
   and weighed cooked (hot smoked fish is ready to eat). Each has quick buttons for 1 or 2 fillets or steaks
   at their typical cooked weight, so you can log without scales; weigh it for an exact figure.
+- **Look it up:** any search of 3+ letters offers **Find “…” online**, which asks Open Food Facts for UK products with
+  that name (one request per tap; only the search text is sent). Results show protein and calories per 100 g; a tap
+  saves the food to **My foods** by weight and opens the weigh box. Open Food Facts is crowd-edited, so check the pack.
+  Saving a food whose name only differs by case, spacing or "&" vs "and" doesn't add a duplicate. Tests: `tests/test_food_lookup.py`.
 - **Your own foods:** type a name, its protein and (optionally) its calories; it's saved to **My foods**
   for one-tap adds.
 - **Last 7 days:** protein or calories (switch at the top) for each day against its target. Tap a day
@@ -79,16 +86,19 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
   count as missed. Signed in, it adds your Train sessions from the same 28 days (same account), with each
   lift's first and latest top set, and asks whether your lifts are holding while your waist drops. Nothing is
   sent anywhere; it only goes to the clipboard.
+- **From Today:** Today's calories and protein rows, and its food nudges, open Food on **Add food** (`food.html#add`).
+  "Log yesterday" opens yesterday (`#yesterday`), and an unlogged day opens that day (`#day=YYYY-MM-DD`); the picker
+  says which day you're adding to. Tests: `tests/test_food_links.py`.
 - **New day:** coming back to the app on a new day always jumps to today, so breakfast never lands on yesterday.
 
 Add it to your home screen for an app icon (`manifest.webmanifest`).
 
 ## Runs (Strava)
 
-Strava writes runs to Apple Health; Send to Lab sends them to `health_runs_sync` (same sync key), and Progress shows
-the best 5 km, recent runs with pace, and the gap to the next 5 km checkpoint. Runs of 5 km+ also count toward the 5 km
-benchmark on Today and Train. Runs can be typed in on Progress too. Setup: [`shortcut/RUNS.md`](shortcut/RUNS.md).
-Database: [`supabase/2026-12-13-runs.sql`](supabase/2026-12-13-runs.sql).
+Progress pulls runs straight from Strava's API through the `strava` Edge Function, and shows the best 5 km (Strava's own
+fastest 5 km inside a run, or a 5 km+ run at average pace), recent runs with pace, and the gap to the next 5 km
+checkpoint. Runs also count toward the 5 km benchmark on Today and Train, and can be typed in. Setup and details:
+[`shortcut/RUNS.md`](shortcut/RUNS.md). Database: [`supabase/2026-12-13-runs.sql`](supabase/2026-12-13-runs.sql).
 
 ## Weight page
 
@@ -183,7 +193,9 @@ trend and target comes from [`score.js`](score.js), so Progress and Today never 
 - **iPhone Health** (bottom, folded): an Apple Shortcut sends steps from the Health app (see
   [health-setup.html](health-setup.html)). It calls `health_sync` with a per-account sync key; only the key's
   SHA-256 is stored, and the function can only add Health rows to the key's own account. If the last sync is
-  over 36 hours old a red note says so: set an iPhone automation to run the Shortcut daily at 21:00.
+  over 36 hours old a red note says so: set an iPhone automation to run the Shortcut daily at 21:00. A run on a locked
+  phone sends nothing (Health is locked too), so Today shows **Sync now** (runs the Shortcut) whenever yesterday's steps
+  are missing, and health-setup.html suggests a second automation that fires when you open an app.
 
 The check-in, "What moves what", the rings and the distance, flights, speed, energy and water charts are gone
 from the page; their data stays in the database.
@@ -208,6 +220,11 @@ device, or ones this page failed to load, are never dropped; custom foods are ad
 If the load fails, a banner says so with a **Retry** button, and your changes stay on the phone (and on
 screen) until a load works, then go online. Closing the app, losing signal or switching apps doesn't lose
 them: they're laid back on top of the server copy after every reload.
+
+**Offline and slow signal.** `sw.js` (a service worker) keeps a copy of the pages, scripts and supabase-js. Pages
+load from the network first, so a new version shows on the next open; with no signal, or none after 3 seconds, the
+cached copy opens instead. Your data and sign-in always go to Supabase and are never cached by it.
+Tests: `tests/test_offline.py`.
 
 **Signed out**, the page still works, but the log is saved only in that browser's local storage,
 and clearing the browser deletes it.

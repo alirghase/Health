@@ -1,37 +1,28 @@
 # Runs from Strava
 
-Strava saves each run to Apple Health as a running workout. Send to Lab picks them up and the Progress tab
-shows them under **5 km**: your best 5 km (runs of 5 km or more, at their average pace), recent runs and pace,
-against the next checkpoint target. The same runs count toward the 5 km benchmark on Today and Train.
+Progress → **5 km** shows your best 5 km, the gap to the next checkpoint target, recent runs with pace, and a box to
+type a run in. Runs count toward the 5 km benchmark on Today and Train too.
 
-Once, in Strava: **Settings → Applications, Services, and Devices → Health**, connect it and allow it to write workouts.
+## How runs get in
 
-## Add it to Send to Lab (iPhone, about 2 minutes, no re-signing)
+**Strava, directly (the main way).** The `strava` Edge Function (`supabase/functions/strava`) pulls runs from Strava's
+API each time Progress opens (at most every 10 minutes): Run, Trail Run and Virtual Run, with moving time, distance and
+Strava's own fastest 5 km inside each run. The first connect brings in the last 180 days.
 
-Add these at the **very end** of Send to Lab, after everything else. If you have no runs that week, it sends
-an empty list and the app says "Synced 0 runs". If this part ever fails, steps and weight were already sent.
+Set up once, from Progress → 5 km → Connect Strava (the page walks you through it):
+1. At strava.com/settings/api, create an app: name Health, category Data Importer, website
+   https://alirghase.github.io/Health, Authorization Callback Domain `ruyopifsnvlkmzqbxnsi.supabase.co`.
+2. Paste the Client ID and Client Secret into Progress and tap **Save and connect Strava**, then **Authorize** in Strava.
 
-1. Shortcuts → Send to Lab → tap **•••** to edit. Scroll to the bottom.
-2. Search actions for **Find Workouts** and add it. Filter: **Type is Running**, **Start Date is in the last 14 days**.
-3. Add **Repeat with Each** with Workouts as its input.
-4. Inside the repeat, add **Text** and build this line (tap a variable, then **Repeat Item** and pick the property):
-   `Start Date` | `Distance` | `Duration`
-   For Start Date, tap it → Date Format **Custom** → `yyyy-MM-dd'T'HH:mm`. Type the two `|` characters yourself.
-   It should read like `2026-12-13T11:40|5.02 km|25:34`.
-5. Below **End Repeat**: long-press the last **Get Contents of URL** → Duplicate, and drag the copy to the bottom.
-   In the copy:
-   - change the end of the URL from `health_sync` to `health_runs_sync`;
-   - in the request body, delete `speed` and add a Text field named `runs` whose value is **Repeat Results**.
-6. Tap Done and run it once. The Progress tab shows the run, and iPhone Health lists "runs" in the last sync.
+The client secret and Strava tokens live in `strava_app` and `strava_links`, which only the function can read
+(no grants to the app or the public API). **Disconnect** revokes access at Strava and forgets the tokens; runs stay.
 
-Distance can be km, mi or m. Duration can be `25:34`, `1:02:10`, `25 min 34 sec` or a number of seconds.
-Runs faster than 2:30/km or slower than 20:00/km are skipped as GPS glitches or walks.
+**Typed in.** Date, km and time (mm:ss) → Add. × deletes a run.
 
-## No Shortcut? Type it in
+**Shortcut (not used).** `health_runs_sync` accepts `start|distance|duration` lines with the sync key, but iPhone
+Shortcuts has no action that reads workouts (checked 13 Dec 2026: there is no "Find Workouts"), so nothing sends them. Since 15 Dec 2026 it is closed to the public API (`supabase/2026-12-15-close-runs-rpc.sql`); the file says how to reopen it.
 
-Progress → 5 km → date, distance and time (mm:ss) → **Add**. Tap × on a run to delete it.
+## Database and function
 
-## Database (once)
-
-Run `supabase/2026-12-13-runs.sql` in the Supabase SQL editor. It adds the `health_runs` table and the
-`health_runs_sync` function and changes nothing that exists. Safe to run twice.
+`supabase/2026-12-13-runs.sql` (safe to run twice), then deploy `supabase/functions/strava` with JWT verification off
+(it checks the session itself; Strava's redirect back carries no session). Test: `deno run -A supabase/functions/strava/test.ts`.

@@ -63,6 +63,8 @@ a.next:active { transform: scale(.985); }
 .warns a:active { opacity: .55; }
 .warns p { margin: 0; font-size: 15px; line-height: 1.45; }
 .warns b { display: block; margin-top: 4px; font-size: 15px; font-weight: 650; color: var(--warn); }
+.warns.sync { margin: 4px 0 14px; }
+.warns.sync:empty { display: none; }
 
 section.block { margin-top: 36px; }
 .block .section-label { margin-bottom: 14px; }
@@ -137,6 +139,7 @@ section.block { margin-top: 36px; }
     <p class="msg err stale" id="stale" hidden></p>
   </header>
 
+  <ul class="warns sync" id="sync" aria-label="Sync"></ul>
   <ul class="checks" id="checks" aria-label="Today's five checks"></ul>
   <div id="next"></div>
   <ul class="warns" id="warns" aria-label="Warnings"></ul>
@@ -207,8 +210,8 @@ section.block { margin-top: 36px; }
   const chevron = () => el("svg", { class: "chev", viewBox: "0 0 8 14", "aria-hidden": "true" }, el("path", { d: "M1.5 1.5L6.5 7l-5 5.5", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }));
 
   // ---- data: the last 60 days of food, weigh-ins, steps and sessions ----
-  const data = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set() };
-  const state = { ready: false, error: null, loadedAt: 0, day: Sc.today(), dirty: false };
+  const data = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set(), lastSyncAt: null };
+  const state = { ready: false, error: null, loadedAt: 0, day: Sc.today(), dirty: false, stravaErr: null, stravaAt: 0 };
 
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
   let user = null;
@@ -216,21 +219,23 @@ section.block { margin-top: 36px; }
 
   async function load() {
     const since = Sc.shift(Sc.today(), -DAYS);
-    const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set(), workouts: [], runs: [] };
+    const next = { entries: {}, weights: {}, body: {}, steps: {}, trained: new Set(), workouts: [], runs: [], lastSyncAt: null };
     await HealthPlan.load(sb, user);   // your weight plan, from your private profile
     if (user) {
-      const [f, b, h, w, r5] = await Promise.all([
+      const [f, b, h, w, r5, k] = await Promise.all([
         sb.from("protein_days").select("date,entries").gte("date", since),
         sb.from("body_measurements").select("date,measures").gte("date", since),
         sb.from("health_days").select("date,steps").gte("date", since),
         sb.from("workouts").select("date,entries"),   // all of them: benchmarks look at the whole history
-        sb.from("health_runs").select("date,distance_km,duration_s"),   // 5 km runs count towards the 5 km benchmark
+        sb.from("health_runs").select("date,distance_km,duration_s,best_5k_s"),   // 5 km runs count towards the 5 km benchmark
+        sb.from("health_sync_keys").select("last_sync_at").maybeSingle(),       // when the Shortcut last got through
       ]);
       for (const r of must(f)) next.entries[r.date] = Array.isArray(r.entries) ? r.entries : [];
       for (const r of must(b)) next.body[r.date] = r.measures && typeof r.measures === "object" ? r.measures : {};
       for (const r of must(h)) if (r.steps != null) next.steps[r.date] = Number(r.steps);
       for (const r of must(w)) { next.trained.add(r.date); next.workouts.push(r); }
       next.runs = r5.error ? [] : Sc.runRows(r5.data);   // no table yet = no runs, never a failed load
+      next.lastSyncAt = k.error ? null : k.data?.last_sync_at ?? null;
       // Weigh-ins saved without signal sit on top until they upload.
       for (const [d, kg] of Object.entries(readJSON(PENDING, {}))) setBody(next.body, d, kg);
     } else {
@@ -305,6 +310,7 @@ section.block { margin-top: 36px; }
     renderNext(L.nextAction({ hour, day: r, steps: data.steps[now] ?? null, trainingDay: Sc.isTrainingDay(now), trained: data.trained.has(now),
       yesterdayLogged: yesterday >= T.start.date ? results[yesterday].food.logged : null }));
     renderWarnings(L.warnings({ now, results, steps: data.steps, trained: [...data.trained].sort(), weighins: weighins(), signedIn: !!user }));
+    renderSync(now);
     renderWeek(now, results);
     renderWeight(now, Sc.status(weighins(), now));
   }
@@ -338,7 +344,7 @@ section.block { margin-top: 36px; }
 
   function fixFor(it, r) {
     if (it.key === "weigh") return "#weigh";
-    if (it.key === "kcal" || it.key === "protein") return "food.html";
+    if (it.key === "kcal" || it.key === "protein") return "food.html#add";
     if (it.key === "steps") return it.state === "hit" || data.steps[r.date] != null ? null : "health-setup.html";
     if (it.key === "train") return it.free ? null : "train.html";
     return null;
@@ -364,6 +370,30 @@ section.block { margin-top: 36px; }
     const body = [el("div", {}, el("small", {}, "Next"), el("span", {}, a.text))];
     if (a.href) body.push(el("svg", { viewBox: "0 0 9 16", "aria-hidden": "true" }, el("path", { d: "M1.5 1.5L7.5 8l-6 6.5", fill: "none", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round", "stroke-linejoin": "round" })));
     $("next").replaceChildren(a.href ? el("a", { class: "next", href: a.href, onclick: a.href === "#weigh" ? goWeigh : null }, ...body) : el("div", { class: "next" }, ...body));
+  }
+
+  // Sync problems sit above the checks, outside the 2-warning cap, so a missed night can't hide behind food warnings.
+  function renderSync(now) {
+    const list = [L.syncNudge({ now, steps: data.steps, signedIn: !!user, lastSyncAt: data.lastSyncAt })];
+    if (user && state.stravaErr) list.push({ text: `Runs aren't coming in from Strava: ${state.stravaErr}`, fix: "Open Progress to fix it", href: "lab.html" });
+    $("sync").replaceChildren(...list.filter(Boolean).map(w => el("li", {}, el("a", { href: w.href, "data-key": w.key || "strava" }, el("p", {}, w.text, el("b", {}, w.fix))))));
+  }
+
+  // ---- Strava: pull new runs whenever Today opens, not only when Progress does (the function also caps it at once per 10 min) ----
+  async function stravaSync() {
+    if (!user || Date.now() - state.stravaAt < 10 * 60e3) return;
+    state.stravaAt = Date.now();
+    let res, body;
+    try {
+      const { data: s } = await sb.auth.getSession();
+      res = await fetch(`${SUPABASE_URL}/functions/v1/strava`, { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${s?.session?.access_token || ""}` },
+        body: JSON.stringify({ action: "sync" }) });
+      body = await res.json().catch(() => ({}));
+    } catch { return; }   // no signal: nothing to report, the next open tries again
+    // A refused sync needs you (reconnect, sign in); rate limits and blips fix themselves.
+    state.stravaErr = !res.ok && res.status !== 429 && res.status < 500 ? (body.error || `error ${res.status}`) : null;
+    if (res.ok && body.added > 0) await refresh(true); else render();
   }
 
   function renderWarnings(list) {
@@ -513,6 +543,7 @@ section.block { margin-top: 36px; }
     renderFoot();
     await refresh(true);
     await flushPending();
+    stravaSync();
   }
   render();
   let current;
@@ -532,8 +563,10 @@ section.block { margin-top: 36px; }
     flushPending();
     render();
     refresh(rolled);
+    stravaSync();
   });
 })();
 </script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
 </html>

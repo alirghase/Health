@@ -24,6 +24,7 @@
     start: { date: "2026-12-07", kg: null },
     milestoneKg: null, finalKg: null, floorKg: null,
     body: {},                            // measurement targets, also from your private profile
+    ideal: {},                           // the long-term end state per measure, after June (also private)
     planRatePerWeek: 0.007,              // 0.7% of body weight a week (Garthe 2011, Helms 2014)
     maintenanceDays: ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-31"],
     checkpoints: [
@@ -176,6 +177,9 @@
     T.body = {};
     for (const [k, v] of Object.entries(p.body && typeof p.body === "object" ? p.body : {}))
       if (BODY.some(m => m.id === k) && Array.isArray(v) && v.length === 3 && v.every(x => num(x) != null)) T.body[k] = v.map(Number);
+    T.ideal = {};
+    for (const [k, v] of Object.entries(p.ideal && typeof p.ideal === "object" ? p.ideal : {}))
+      if (BODY.some(m => m.id === k) && num(v) != null) T.ideal[k] = Number(v);
   }
 
   /* ---- body-measurement benchmarks ----
@@ -187,7 +191,9 @@
     { id: "navy", name: "Body fat, tape", unit: "%", dir: -1, tol: 1.5, dp: 1, derived: true },
     { id: "fat", name: "Body fat, scale", unit: "%", dir: -1, tol: 2, dp: 1 },
     { id: "whtr", name: "Waist ÷ height", unit: "", dir: -1, tol: 0.006, dp: 2, derived: true },
+    { id: "sw", name: "Shoulders ÷ waist", unit: "", dir: 1, tol: 0.01, dp: 2, derived: true },
     { id: "cw", name: "Chest ÷ waist", unit: "", dir: 1, tol: 0.01, dp: 2, derived: true },
+    { id: "shoulders", floor: true, name: "Shoulders", unit: "cm", dir: 1, tol: 1, dp: 1 },
     { id: "chest", floor: true, name: "Chest", unit: "cm", dir: 1, tol: 1, dp: 1 },
     { id: "arm", floor: true, name: "Arm, flexed", unit: "cm", dir: 1, tol: 0.5, dp: 1 },
     { id: "thigh", floor: true, name: "Thigh", unit: "cm", dir: 1, tol: 1, dp: 1 },
@@ -208,13 +214,15 @@
       if (m.id === "navy") return navyBodyFat(x("waist"), x("neck"), h);
       if (m.id === "whtr") return x("waist") && h ? x("waist") / h : null;
       if (m.id === "cw") return x("waist") && x("chest") ? x("chest") / x("waist") : null;
+      if (m.id === "sw") return x("waist") && x("shoulders") ? x("shoulders") / x("waist") : null;
       return x(m.id);
     };
-    return BODY.filter(m => T.body[m.id]).map(m => {
+    // A measure shows if it has checkpoint targets, an ideal, or both. Ideal-only rows get no verdict.
+    return BODY.filter(m => T.body[m.id] || T.ideal[m.id] != null).map(m => {
       const ser = dates.map(d => ({ date: d, v: val(m, body[d]) })).filter(x => x.v != null);
-      const cps = T.body[m.id], ci = D.findIndex(d => d >= now), next = ci < 0 ? 2 : ci;
-      const out = { ...m, cps, next, first: ser[0] || null, last: ser.at(-1) || null, count: ser.length };
-      if (!out.last) return out;
+      const cps = T.body[m.id] || null, ci = D.findIndex(d => d >= now), next = ci < 0 ? 2 : ci;
+      const out = { ...m, cps, ideal: T.ideal[m.id] ?? null, series: ser, next, first: ser[0] || null, last: ser.at(-1) || null, count: ser.length, state: null };
+      if (!out.last || !cps) return out;
       // Where you should be on the day of your last reading.
       let aim;
       if (m.floor) aim = cps[next];
@@ -240,7 +248,9 @@
     const cur = tr[tr.length - 1].trend, recent = weighins.filter(x => daysBetween(x.date, now) < 21 && daysBetween(x.date, now) >= 0);
     const span = recent.length ? daysBetween(recent.map(x => x.date).sort()[0], now) : 0;
     const plan = planKg(now), gap = plan != null ? cur - plan : null, goal = T.milestoneKg;
-    const base = { trendKg: cur, planKg: plan, gap, toGo: goal != null ? Math.max(0, cur - goal) : null, count: recent.length, need: 10 };
+    // readyOn: the first day pace can be judged if you weigh in every day from now.
+    const readyOn = [recent.length ? shift(recent.map(x => x.date).sort()[0], 14) : shift(now, 14), shift(now, Math.max(0, 10 - recent.length))].sort()[1];
+    const base = { trendKg: cur, planKg: plan, gap, toGo: goal != null ? Math.max(0, cur - goal) : null, count: recent.length, need: 10, span, readyOn };
     if (recent.length < 10 || span < 14) return { ...base, ready: false };
     const s = slope(weighins, now, 21), perWeek = -s * 7, pct = perWeek / cur;
     const eta = goal != null && perWeek > 0.05 ? shift(now, Math.round((cur - goal) / perWeek * 7)) : null;
@@ -249,6 +259,87 @@
     else if (pct > 0.011) state = "too fast";
     else if (gap < -0.75) state = "ahead";
     return { ...base, ready: true, perWeek, pct, eta, state };
+  }
+
+  /* ---- the coach's calls: what to change this week, in plain words ----
+     Three short calls on Progress, each from data the app already has:
+     pace     Weekly averages against the plan (weeklyTargets rows). The training plan's rule: more than 0.3 kg ahead of
+              plan two weeks running, or losing over 1% a week, means eat 250 kcal more on lifting days so the cut doesn't
+              eat muscle. Two weeks behind means tighten logging, then trim. The first 14 days of a cut drop water and
+              glycogen, so being ahead then is expected and changes nothing.
+     focus    Last full week's habits (days hit), and the one furthest off: protein and lifting first, because those
+              are what keep muscle on a diet.
+     strength Best set per move in the last 14 days against the 14 before (sessions = [{date, sets:{id:[{n,kg}] or [n]}, kg?:{id:kg}}]).
+              Holding or gaining strength while the scale drops is the best sign the loss is fat.
+     inp = { weeks, status, last:{kcalHit,proteinHit,stepsHit,sessions,kcal,logged}, sessions, now } */
+  const C = { aheadKg: 0.3, fastPct: 0.01, early: 14, addKcal: 250 };
+  T.coach = C;
+  function strengthTrend(sessions, now = today()) {
+    const best = (from, to) => {
+      const out = {};
+      for (const r of sessions || []) {
+        const d = daysBetween(r.date, now);
+        if (d < from || d >= to) continue;
+        for (const [id, sets] of Object.entries(r.sets || {})) for (const x of sets || []) {
+          // A set is {n, kg} (Train) or a bare rep count with the session's kg per move in r.kg (Progress).
+          const n = Number(x && typeof x === "object" ? x.n : x), kg = Number((x && typeof x === "object" && x.kg) || (r.kg && r.kg[id]) || 0);
+          if (!(n > 0)) continue;
+          // Weighted: estimated 1-rep max (Epley); bodyweight: reps (or seconds).
+          const v = kg > 0 ? kg * (1 + Math.min(n, 15) / 30) : n;
+          if (!(id in out) || v > out[id]) out[id] = v;
+        }
+      }
+      return out;
+    };
+    const a = best(0, 14), b = best(14, 28), up = [], down = [], same = [];
+    const timed = new Set((sessions || []).flatMap(r => r.timed || []));   // Progress marks moves logged in seconds
+    for (const id of Object.keys(a)) {
+      if (!(id in b) || timed.has(id) || /^run-|plank|hold|hang/.test(id)) continue;   // time moves: lower or higher can both be good, leave them out
+      const ch = (a[id] - b[id]) / b[id];
+      (ch > 0.02 ? up : ch < -0.05 ? down : same).push(id);
+    }
+    return { up, down, same, compared: up.length + down.length + same.length };
+  }
+  function coach({ weeks = [], status: st = {}, last = null, sessions = [], now = today() } = {}) {
+    const calls = [], kg = v => (Math.round(Math.abs(v) * 10) / 10).toFixed(1);
+    const sinceStart = T.start.kg ? daysBetween(T.start.date, now) : 99;
+    const done = weeks.filter(r => !r.goal && r.actual && shift(r.date, 6) < now), w1 = done.at(-1), w2 = done.at(-2);
+    const lifting = "Mon, Tue, Thu and Fri";
+    if (w1) {
+      const fast = st.ready && st.pct > C.fastPct, ahead2 = w2 && w1.diff < -C.aheadKg && w2.diff < -C.aheadKg;
+      if (sinceStart < C.early && w1.diff < 0)
+        calls.push({ key: "pace", tone: "good", head: `Ahead of plan by ${kg(w1.diff)} kg`, text: `Expected in the first two weeks: that's mostly water and glycogen. Don't add food yet; this is judged properly from ${parse(shift(T.start.date, C.early)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}.` });
+      else if (fast || ahead2)
+        calls.push({ key: "pace", tone: "warn", head: fast ? `Losing ${(st.pct * 100).toFixed(1)}% a week: too fast` : `Ahead of plan two weeks running`,
+          text: `Eat ${C.addKcal} kcal more on lifting days (${lifting}), ideally as carbs before or after training. Faster than ~1% a week costs muscle, and chest is the priority.` });
+      else if (w2 && w1.state === "behind" && w2.state === "behind")
+        calls.push({ key: "pace", tone: "warn", head: `Behind plan two weeks running (+${kg(w1.diff)} kg)`, text: "First, log every bite for a week, oils and drinks too. If it's still behind next Monday, trim 150 kcal a day or add 2,000 steps." });
+      else if (w1.state === "behind")
+        calls.push({ key: "pace", tone: "info", head: `Last week ${kg(w1.diff)} kg behind plan`, text: "One week is noise (salt, sleep, a late meal). Hold course and check again next Monday." });
+      else
+        calls.push({ key: "pace", tone: "good", head: w1.diff < -0.05 ? `On plan, ${kg(w1.diff)} kg ahead` : w1.diff > 0.05 ? `On plan, ${kg(w1.diff)} kg over the line` : "Exactly on plan", text: "Change nothing. Same food, same steps, same sessions." });
+    }
+    if (last) {
+      const per = T.sessionsPerWeek, low = (T.kcalMin || 0);
+      const habits = [
+        { key: "protein", n: last.proteinHit, of: 7, text: `Protein ${T.proteinPass} g+ on ${last.proteinHit} of 7 days. It's the biggest lever for keeping muscle on a cut: get 40 g at breakfast so dinner isn't catching up.` },
+        { key: "sessions", n: last.sessions, of: per, text: `${last.sessions} of ${per} lifting sessions. Lifting is what tells your body to keep muscle while you diet. Lay your kit out the night before.` },
+        { key: "kcal", n: last.kcalHit, of: 7, text: `Calories inside ${low.toLocaleString("en-GB")}–${T.kcalMax.toLocaleString("en-GB")} on ${last.kcalHit} of 7 days. ` +
+          (last.kcal > T.kcalMax ? `Average ${Math.round(last.kcal).toLocaleString("en-GB")}: plan dinner at lunchtime so the evening fits.` : (last.logged ?? 7) < 7 ? `${7 - last.logged} day${7 - last.logged === 1 ? "" : "s"} not logged: those count as misses.` : last.kcal != null && last.kcal < low ? `Average ${Math.round(last.kcal).toLocaleString("en-GB")}, under the floor: eat at least ${low.toLocaleString("en-GB")}, or you'll lose muscle and stall.` : "Plan dinner at lunchtime so no single day runs over.") },
+        { key: "steps", n: last.stepsHit, of: 7, text: `10k steps on ${last.stepsHit} of 7 days. A 20-minute walk after lunch is about 2,500 steps.` },
+      ];
+      const miss = habits.filter(h => h.n < h.of - (h.of === 7 ? 1 : 0));   // 6 of 7 is fine; every session counts
+      if (!miss.length) calls.push({ key: "focus", tone: "good", head: "Every habit held last week", text: "Protein, calories, steps and sessions all on target. Keep the same routine." });
+      else { const h = miss.reduce((a, b) => b.n / b.of < a.n / a.of ? b : a); calls.push({ key: "focus", tone: "warn", head: `This week's focus: ${{ protein: "protein", sessions: "lifting", kcal: "calories", steps: "steps" }[h.key]}`, text: h.text }); }
+    }
+    const s = strengthTrend(sessions, now);
+    if (s.compared >= 2) {
+      if (s.down.length > s.up.length)
+        calls.push({ key: "strength", tone: "warn", head: `Strength down on ${s.down.length} of ${s.compared} moves`, text: `Compared with the 2 weeks before. On a cut that's the first sign of losing muscle: sleep 7 h+, keep protein at ${T.protein} g, and eat ${C.addKcal} kcal more on lifting days.` });
+      else
+        calls.push({ key: "strength", tone: "good", head: s.up.length ? `Stronger on ${s.up.length} of ${s.compared} moves` : `Strength held on ${s.compared} moves`, text: "Compared with the 2 weeks before. Holding strength while the scale drops means the loss is fat, not muscle." });
+    }
+    return calls;
   }
 
   // ---- maintenance calories (what you'd eat to hold your weight) ----
@@ -368,9 +459,10 @@
     });
   }
   // ---- runs (Strava -> Apple Health -> Send to Lab, or typed in on Progress) ----
-  /* A run's 5 km time: only runs of 5 km or more count (4.95 allows for GPS), at the run's average pace.
-     On a longer run that overstates the 5 km time a little, so it never flatters you. */
+  /* A run's 5 km time: Strava's own fastest 5 km inside the run when it sent one (best_5k_s), otherwise
+     runs of 5 km or more (4.95 allows for GPS) at their average pace, which never flatters a longer run. */
   function run5k(r) {
+    if (r && Number(r.best_5k_s) > 0) return Math.round(Number(r.best_5k_s));
     const km = Number(r && r.distance_km), s = Number(r && r.duration_s);
     if (!(km >= 4.95) || !(s > 0)) return null;
     return Math.round(s * 5 / km);
@@ -384,5 +476,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { BODY, navyBodyFat, bodyBenchmarks, run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit };
+  root.Score = { BODY, navyBodyFat, bodyBenchmarks, run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit, coach, strengthTrend };
 })(typeof window !== "undefined" ? window : globalThis);

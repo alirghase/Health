@@ -68,6 +68,10 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
 - **Aldi range:** Aldi's salmon, trout, white fish, tuna, mackerel, chicken, turkey, beef and lamb, air-fried
   and weighed cooked (hot smoked fish is ready to eat). Each has quick buttons for 1 or 2 fillets or steaks
   at their typical cooked weight, so you can log without scales; weigh it for an exact figure.
+- **Look it up:** any search of 3+ letters offers **Find “…” online**, which asks Open Food Facts for UK products with
+  that name (one request per tap; only the search text is sent). Results show protein and calories per 100 g; a tap
+  saves the food to **My foods** by weight and opens the weigh box. Open Food Facts is crowd-edited, so check the pack.
+  Saving a food whose name only differs by case, spacing or "&" vs "and" doesn't add a duplicate. Tests: `tests/test_food_lookup.py`.
 - **Your own foods:** type a name, its protein and (optionally) its calories; it's saved to **My foods**
   for one-tap adds.
 - **Last 7 days:** protein or calories (switch at the top) for each day against its target. Tap a day

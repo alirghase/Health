@@ -66,7 +66,7 @@ def run():
         also = page.locator("#proj .also").inner_text()
         assert "0.7% of body weight a week: 0.7 kg this week" in also, also
         assert "Then 88 kg by" in also, also
-        assert "more weigh-ins" in also, also          # only 4 weigh-ins: own pace not ready yet
+        assert "Your own pace adds a second date from" in also, also   # only 4 weigh-ins: own pace not ready yet
         # Grey goal line (solid, faint) and a dashed projection.
         assert page.locator("#proj svg line[stroke='var(--faint)']").count() == 1
         assert page.locator("#proj svg polyline[stroke-dasharray='5 5']").count() == 1

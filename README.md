@@ -82,6 +82,9 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
   count as missed. Signed in, it adds your Train sessions from the same 28 days (same account), with each
   lift's first and latest top set, and asks whether your lifts are holding while your waist drops. Nothing is
   sent anywhere; it only goes to the clipboard.
+- **From Today:** Today's calories and protein rows, and its food nudges, open Food on **Add food** (`food.html#add`).
+  "Log yesterday" opens yesterday (`#yesterday`), and an unlogged day opens that day (`#day=YYYY-MM-DD`); the picker
+  says which day you're adding to. Tests: `tests/test_food_links.py`.
 - **New day:** coming back to the app on a new day always jumps to today, so breakfast never lands on yesterday.
 
 Add it to your home screen for an app icon (`manifest.webmanifest`).

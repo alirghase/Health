@@ -21,12 +21,16 @@ t("over the cap beats everything after the weigh-in", () => {
   assert.equal(a.key, "kcal"); assert.match(a.text, /^Over by 300 kcal\. Kitchen's closed\. Done eating today\.$/);
 });
 t("over the cap and short on protein: lean protein only", () => assert.match(next(19, { weight: 90, entries: [e(100, 2100)] }).text, /Lean protein only: 50 g to go/));
-t("yesterday unlogged", () => assert.equal(next(9, { weight: 90 }, { yesterdayLogged: false }).key, "yesterday"));
+t("yesterday unlogged: opens yesterday on Food", () => {
+  const a = next(9, { weight: 90 }, { yesterdayLogged: false });
+  assert.equal(a.key, "yesterday"); assert.equal(a.href, "food.html#yesterday");
+});
 t("training day, no session, morning", () => assert.match(next(9, { weight: 90 }).text, /^Training day\./));
 t("training day, no session, 18:00", () => assert.match(next(18, { weight: 90 }).text, /25-minute version counts/));
 t("protein behind 14:00 pace (50% = 80 g)", () => {
   const a = next(14.5, { weight: 90, trained: true, entries: [e(62, 700)] });
   assert.equal(a.key, "protein"); assert.equal(a.text, "Eat 20 g protein now: 62 of 80 g due by 14:00. 1,300 kcal left.");
+  assert.equal(a.href, "food.html#add");
 });
 t("protein on pace at 13:59 (only 25% due)", () => assert.notEqual(next(13.98, { weight: 90, trained: true, entries: [e(45, 500)] }).key, "protein"));
 t("protein behind with few kcal left: lean only", () => assert.match(next(21, { weight: 90, trained: true, entries: [e(110, 1800)] }).text, /Lean only\.$/));
@@ -55,6 +59,7 @@ const D = i => S.shift(NOW, -i);
 t("unlogged days since plan start only (7 Dec)", () => {
   const w = L.warnings({ now: NOW, results: results({ [D(1)]: { entries: [e(160, 1900)] } }), steps: {}, trained: [NOW], weighins: [], signedIn: false });
   assert.equal(w[0].key, "unlogged"); assert.match(w[0].text, /^3 of the last 4 days have no food logged/);
+  assert.equal(w[0].href, "food.html#day=2026-12-09");   // opens the most recent blank day, ready to add food
 });
 t("over cap on 2 of last 3, with cost", () => {
   const spec = { [D(1)]: { entries: [e(160, 2500)] }, [D(2)]: { entries: [e(160, 1900)] }, [D(3)]: { entries: [e(160, 4038)] }, [D(4)]: { entries: [e(160, 1800)] } };

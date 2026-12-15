@@ -35,11 +35,11 @@
       return { key: "weigh", text: "Weigh in now. Before food or water.", href: "#weigh" };
 
     if (f.kcal > cap)
-      return { key: "kcal", href: "food.html", text: `Over by ${int(f.kcal - cap)} kcal. Kitchen's closed.` +
+      return { key: "kcal", href: "food.html#add", text: `Over by ${int(f.kcal - cap)} kcal. Kitchen's closed.` +
         (f.protein < T.proteinPass ? ` Lean protein only: ${int(up(T.proteinPass - f.protein, 5))} g to go.` : " Done eating today.") };
 
     if (ctx.yesterdayLogged === false)
-      return { key: "yesterday", text: "Log yesterday's food from memory. An estimate beats a blank.", href: "food.html" };
+      return { key: "yesterday", text: "Log yesterday's food from memory. An estimate beats a blank.", href: "food.html#yesterday" };
 
     if (ctx.trainingDay && !ctx.trained) {
       const text = h >= 20 ? "Session still owed. 25 minutes now keeps the point."
@@ -51,7 +51,7 @@
     const due = proteinDue(h, T.protein);
     if (f.protein < due.g) {
       const lean = kcalLeft < proteinLeft * 6 ? " Lean only." : "";
-      return { key: "protein", href: "food.html",
+      return { key: "protein", href: "food.html#add",
         text: `Eat ${int(up(due.g - f.protein, 10))} g protein now: ${int(f.protein)} of ${int(due.g)} g due by ${hhmm(due.at)}. ${int(Math.max(0, kcalLeft))} kcal left.${lean}` };
     }
 
@@ -86,7 +86,7 @@
     // 1. Unlogged days in the last 7.
     const unlogged = past(7).filter(d => !r(d) || !r(d).food.logged);
     if (unlogged.length)
-      out.push({ key: "unlogged", href: "food.html",
+      out.push({ key: "unlogged", href: `food.html#day=${unlogged[0]}`,
         text: unlogged.length === 1
           ? `${short(unlogged[0])} has no food logged, so it scored 0 and the week's average is a guess.`
           : `${unlogged.length} of the last ${Math.min(7, past(7).length)} days have no food logged. Each one scored 0 and the week's average is a guess.`,
@@ -97,7 +97,7 @@
     const over = last3.filter(d => r(d).food.kcal > r(d).cap);
     if (over.length >= 2) {
       const excess = over.reduce((s, d) => s + r(d).food.kcal - r(d).cap, 0);
-      out.push({ key: "over", href: "food.html",
+      out.push({ key: "over", href: "food.html#add",
         text: `Over the cap on ${over.length} of the last 3 days (${over.map(d => int(r(d).food.kcal)).join(", ")}). That's ${int(excess)} kcal of deficit gone, about ${int(excess / 7.7)} g of fat.`,
         fix: "Today: log before you eat." });
     }
@@ -128,7 +128,7 @@
     // 5. Protein under 150 g two finished days running (logged days; an empty day is warning 1).
     const [y1, y2] = past(2);
     if (y1 && y2 && [y1, y2].every(d => r(d) && r(d).food.logged && r(d).food.protein < T.proteinPass))
-      out.push({ key: "protein", href: "food.html",
+      out.push({ key: "protein", href: "food.html#add",
         text: `Protein short two days running (${int(r(y2).food.protein)} g, ${int(r(y1).food.protein)} g). In an 800 kcal deficit you pay for that in muscle.`,
         fix: "First meal today: 50 g." });
 

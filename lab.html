@@ -89,6 +89,14 @@
 .week .n.prev { color: var(--muted); font-weight: 600; }
 .week .good { color: var(--acc-text); }
 .week .bad { color: var(--warn); }
+.coach .call { display: grid; grid-template-columns: 10px 1fr; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.coach .call:first-child { border-top: 0; padding-top: 2px; }
+.coach .call i { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--faint); }
+.coach .call.good i { background: var(--acc); }
+.coach .call.warn i { background: var(--warn); }
+.coach .call b { font-size: 15px; }
+.coach .call.warn b { color: var(--warn); }
+.coach .call p { grid-column: 2; margin: 0; color: var(--muted, inherit); font-size: 14px; line-height: 1.4; }
 /* Charts */
 .seg { display: inline-flex; background: var(--fill); border-radius: 9px; padding: 2px; }
 .seg button { border: 0; background: transparent; border-radius: 7px; padding: 5px 11px; font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -225,6 +233,11 @@
     <div class="grade"><div class="big" id="gradeBig">–</div><div class="gs" id="gradeSub"></div></div>
     <div class="wkdots" id="wkdots" aria-label="This week, Monday to Sunday"></div>
     <div class="gline"><span id="streakText">Streak</span><span id="lastGrade"></span></div>
+  </section>
+
+  <section class="block coach" aria-label="Coach" id="coach" hidden>
+    <div class="head"><span class="section-label">Coach</span><span class="side" id="coachSide"></span></div>
+    <div id="coachBody"></div>
   </section>
 
   <section class="block" aria-label="Weekly review">
@@ -371,7 +384,8 @@
   const setsOf = list => (Array.isArray(list) ? list : []).map(r => Number(r?.reps ?? r?.secs)).filter(v => v > 0);
   // A Train row: best-set numbers per move, plus the heaviest kg for weighted ones.
   const fromRow = r => ({ date: r.date, sets: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, setsOf(v)]).filter(([, v]) => v.length)),
-    kg: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, Math.max(0, ...(Array.isArray(v) ? v : []).map(x => Number(x?.kg) || 0))]).filter(([, v]) => v > 0)) });
+    kg: Object.fromEntries(Object.entries(r.entries || {}).map(([k, v]) => [k, Math.max(0, ...(Array.isArray(v) ? v : []).map(x => Number(x?.kg) || 0))]).filter(([, v]) => v > 0)),
+    timed: Object.keys(r.entries || {}).filter(k => Array.isArray(r.entries[k]) && r.entries[k].some(x => x?.secs != null)) });
   async function load() {
     await HealthPlan.load(sb, user);   // your weight plan, from your private profile
     if (user) {
@@ -445,7 +459,7 @@
     const t = todayStr();
     $("today").textContent = toDate(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
     const R = results(t);
-    renderGrade(R); renderWeek(R); renderHero(); renderBody(); renderMaint(); renderRuns(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
+    renderGrade(R); renderCoach(R); renderWeek(R); renderHero(); renderBody(); renderMaint(); renderRuns(); renderSupps(); renderGroom(); renderCharts(); renderHealth(); renderFoot();
   }
 
   // ---- this week: won days Mon–Sun, the streak, last week's grade ----
@@ -473,6 +487,26 @@
     $("lastGrade").replaceChildren("Last week ", el("b", {}, `${gradeOf(lastWon)} · ${lastWon}/7`));
   }
 
+  /* Before pace can be judged (10 weigh-ins over 14 days): how many so far, and the day it'll be ready if you weigh in
+     every morning, rather than a countdown that can read "13 of 10" when the count is there but the days aren't. */
+  const dayLong = d => toDate(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const building = st => `Building trend: ${st.count} weigh-in${st.count === 1 ? "" : "s"} over ${st.span ?? 0} day${st.span === 1 ? "" : "s"}. Pace shows from ${dayLong(st.readyOn)} if you weigh in daily.`;
+
+  /* ---- the coach: up to three calls for this week (Score.coach has the rules) ----
+     Pace against the plan, last week's weakest habit, and whether strength is holding while the scale drops. */
+  function renderCoach(R) {
+    const t = todayStr(), w = weighins(), sec = $("coach");
+    const goal = TT.milestoneKg, tr = Sc.trend(w);
+    const weeks = goal != null && tr.length ? Sc.weeklyTargets(w, goal, tr.at(-1).trend, t) : [];
+    const lastMon = shift(Sc.mondayOf(t), -7), last = weekStats(lastMon, R);
+    const any = last.logged || last.sessions || last.stepsHit || last.proteinHit;
+    const calls = Sc.coach({ weeks, status: Sc.status(w, t), last: any ? last : null, sessions: S.sessions || [], now: t });
+    if (!calls.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    $("coachSide").textContent = `week of ${short(Sc.mondayOf(t))}`;
+    $("coachBody").replaceChildren(...calls.map(c => el("div", { class: `call ${c.tone}`, "data-key": c.key }, el("i"), el("b", {}, c.head), el("p", {}, c.text))));
+  }
+
   // ---- the trend against the plan, to your milestone ----
   function renderHero() {
     const w = weighins(), st = Sc.status(w, todayStr());
@@ -483,7 +517,7 @@
     if (goal == null || TT.start.kg == null) {
       // No plan loaded (signed out, or not set in your profile yet): the trend number only.
       $("trendLabel").textContent = "Weight trend"; $("goal").hidden = true;
-      $("heroSub").replaceChildren(st.ready ? `${r1(st.perWeek)} kg a week.` : `Building trend: ${st.count} of 10 weigh-ins over 14 days.`);
+      $("heroSub").replaceChildren(st.ready ? `${r1(st.perWeek)} kg a week.` : building(st));
       return;
     }
     $("trendLabel").textContent = `Trend to ${+r1(goal)} kg`;
@@ -491,7 +525,7 @@
     const gap = now - st.planKg;
     const sub = [el("b", {}, `${r1(Math.max(0, now - goal))} kg to ${+r1(goal)}`), ` · plan today ${r1(st.planKg)} kg (`, el("span", { class: gap > 0.75 ? "warn" : null }, `${gap > 0 ? "+" : gap < 0 ? "−" : "±"}${r1(Math.abs(gap))}`), ").", el("br")];
     if (st.ready) sub.push(`Pace ${(st.pct * 100).toFixed(1)}% BW/week (${r1(st.perWeek)} kg). `, st.eta ? [`${+r1(goal)} kg by `, el("b", {}, when(st.eta)), "."] : "No ETA at this pace.");
-    else sub.push(`Building trend: ${st.count} of 10 weigh-ins over 14 days.`);
+    else sub.push(building(st));
     $("heroSub").replaceChildren(...sub.flat());
     // Start to milestone, both from your plan.
     const start = TT.start.kg, span = start - goal;
@@ -652,7 +686,7 @@
     if (TT.finalKg != null && TT.finalKg < goal) { const f = Sc.projection(now, t, TT.finalKg); if (f) also.push(el("br"), `Then ${+r1(TT.finalKg)} kg by `, el("b", {}, short(f.date) + " " + f.date.slice(0, 4)), "."); }
     also.push(el("br"), st.ready
       ? (st.eta ? [`Your own last 3 weeks (${r1(st.perWeek)} kg a week) say `, el("b", {}, when(st.eta)), "."] : "Your last 3 weeks show no loss yet, so no date at your own pace.")
-      : `Your own pace adds a second date after ${Math.max(0, 10 - st.count)} more weigh-in${10 - st.count === 1 ? "" : "s"} (10 over 14 days).`);
+      : `Your own pace adds a second date from ${dayLong(st.readyOn)} (it needs 10 weigh-ins over 14 days).`);
     const plot = el("div", { class: "pplot" }), weeks7 = Sc.weeklyTargets(w, goal, now, t);
     box.replaceChildren(say, el("p", { class: "also" }, ...also.flat()), plot,
       el("div", { class: "key" }, el("span", {}, el("i"), "Trend"), el("span", {}, el("i", { class: "k-dash" }), "Projection"),
@@ -1040,7 +1074,7 @@
       kcal: avg(vals(kcalOn)), kcalHit: days.filter(d => R[d]?.items[1].state === "hit").length,
       proteinHit: days.filter(d => R[d]?.items[2].state === "hit").length,
       steps: avg(vals(stepsOn)), stepsHit: days.filter(d => R[d]?.items[3].state === "hit").length,
-      sessions: days.filter(trainedOn).length, won: days.filter(d => R[d]?.won).length,
+      sessions: days.filter(trainedOn).length, logged: days.filter(d => kcalOn(d) != null).length, won: days.filter(d => R[d]?.won).length,
     };
   }
   function renderWeek(R) {

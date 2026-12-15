@@ -128,6 +128,7 @@ h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-t
 .tile small { grid-column: 1; color: var(--muted); font-size: 13px; }
 .tile .p { grid-column: 1; font-size: 13px; color: var(--ink); font-weight: 500; }
 .tile .k { color: var(--muted); font-weight: 400; }
+.tile .other { color: var(--acc-text); font-weight: 500; padding: 6px 0; display: inline-block; }
 .tile .rm { position: absolute; right: 42px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--faint); width: 28px; height: 28px; border-radius: 50%; font-size: 16px; display: grid; place-items: center; }
 .browse { border: 0; background: transparent; color: var(--acc-text); font-weight: 600; font-size: 16px; padding: 10px 0; text-align: left; }
 .custom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1313,6 +1314,36 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     groups.append(el("div", { class: "group" }, el("span", { class: "label" }, `Repeat a ${meal.name === "Snacks" ? "snack" : meal.name.toLowerCase()}`), row));
   }
 
+  // The foods you actually eat (last 21 days), the ones you have at this meal first, then most often overall.
+  function usualFoods(byName, meal) {
+    const count = new Map(), inMeal = new Map();
+    const bump = (m, n) => m.set(n, (m.get(n) || 0) + 1);
+    for (let i = 0; i < 21; i++) for (const e of entries(shiftDate(todayStr(), -i))) if (byName.has(e.name)) {
+      bump(count, e.name);
+      if (e.meal === meal) bump(inMeal, e.name);
+    }
+    return [...count.keys()].sort((a, b) => (inMeal.get(b) || 0) - (inMeal.get(a) || 0) || count.get(b) - count.get(a)).slice(0, 6).map(n => byName.get(n));
+  }
+  // Grams last logged for a food: the newest entry on any day (so it follows you across phones), else this phone's memory.
+  function usualGrams(name) {
+    for (const d of Object.keys(state.days).sort().reverse()) {
+      const e = entries(d).filter(x => x.name === name && x.per100 && x.grams > 0).pop();
+      if (e) return Math.round(e.grams);
+    }
+    return lastGrams(name);
+  }
+  // A usual food logged by weight: one tap adds the grams you had last time; "Other amount" opens the weigh box.
+  function usualWeighedTile(g, [, name, serving, protein, kcal, piece]) {
+    const grams = usualGrams(name), item = { name, serving, protein, kcal, piece };
+    const k = kcal ? Math.round(kcal * grams / 100) : null;
+    const other = ev => { ev.preventDefault(); ev.stopPropagation(); openWeigh(item); };
+    return el("button", { class: "tile", type: "button", "data-grams": String(grams), onclick: () => { rememberGrams(name, grams); addEntry({ ...item, grams }); } },
+      el("b", {}, name),
+      el("span", { class: "p" }, `${fmt(protein * grams / 100)} g`, k != null ? el("span", { class: "k" }, ` · ${kc(k)} kcal`) : null, el("span", { class: "k" }, ` · ${grams} g`)),
+      el("small", {}, el("span", { class: "other", role: "button", tabindex: "0", "aria-label": `Other amount of ${name}`,
+        onclick: other, onkeydown: ev => { if (ev.key === "Enter" || ev.key === " ") other(ev); } }, "Other amount ›")));
+  }
+
   function renderGroups() {
     const norm = t => t.toLowerCase().replace(/-/g, " ");   // "air fried" finds "air-fried"
     const q = norm(state.query.trim());
@@ -1348,10 +1379,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
       renderMealRow(groups);
       const byName = new Map();
       for (const g of all) for (const it of g.items) if (!byName.has(it[1])) byName.set(it[1], [g, it]);
-      const count = new Map();
-      for (let i = 0; i < 21; i++) for (const e of entries(shiftDate(todayStr(), -i))) if (byName.has(e.name)) count.set(e.name, (count.get(e.name) || 0) + 1);
-      const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n]) => byName.get(n));
-      if (top.length) section("Your usual", top.map(([g, it]) => tile(g, it)));
+      const top = usualFoods(byName, state.meal);
+      if (top.length) section("Your usual", top.map(([g, it]) => g.per100 ? usualWeighedTile(g, it) : tile(g, it)));
       else { const g = all.find(g => g.group === "Staples") || all[0]; section(g.group, g.items.map(it => tile(g, it))); }
       groups.append(el("button", { class: "browse", type: "button", onclick: () => { state.browse = true; renderGroups(); } }, `All ${total} foods`));
       return;

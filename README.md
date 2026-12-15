@@ -52,6 +52,9 @@ the bottom move between Today, Food, [Train](train.html) and [Progress](lab.html
 - **Close the gap:** today, while protein is short of target, up to three one-tap options from foods you've
   eaten in the last 14 days that would close it (1–2 servings, or the grams of a by-weight food up to 400 g),
   preferring ones that fit the calories left.
+- **Your usual:** with no search, the foods you've eaten in the last 21 days, the ones you have at the selected meal first.
+  A usual food logged by weight shows the grams you had last time (from your newest entry, so it follows you across
+  phones) and adds them in one tap; **Other amount ›** opens the weigh box. Tests: `tests/test_food_usual.py`.
 - **Repeat a meal:** above Your usual, yesterday's meal for the slot you're adding to, and up to four meals you've
   had in that slot in the last 30 days (most often first). One tap logs them again; Undo takes them all back.
 - **Repeat a day:** an empty day offers **Repeat my last logged day**, which copies every food from the

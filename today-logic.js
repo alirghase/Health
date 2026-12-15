@@ -132,14 +132,7 @@
         text: `Protein short two days running (${int(r(y2).food.protein)} g, ${int(r(y1).food.protein)} g). In an 800 kcal deficit you pay for that in muscle.`,
         fix: "First meal today: 50 g." });
 
-    // 6. Steps not synced for 2+ days.
-    if (ctx.signedIn && past(2).length === 2 && past(2).every(d => ctx.steps[d] == null)) {
-      const synced = Object.keys(ctx.steps).filter(d => d < now && ctx.steps[d] != null).sort().pop();
-      const gap = synced ? Sc.daysBetween(synced, now) - 1 : null;
-      out.push({ key: "steps", href: "health-setup.html",
-        text: synced ? `Steps haven't synced since ${short(synced)}: ${gap} days scored a miss on steps.` : "Steps have never synced, so every day scores a miss on steps.",
-        fix: "Run the Health Shortcut. It backfills 7 days." });
-    }
+    // 6. Steps not syncing is syncNudge's job: it shows above the warnings, so two other warnings can't hide it.
 
     // 7. Pace, only once the trend is trustworthy (10+ weigh-ins over 14+ days).
     const st = Sc.status(ctx.weighins || [], now);
@@ -156,5 +149,22 @@
     return out.slice(0, 2);
   }
 
-  root.TodayLogic = { nextAction, warnings, proteinDue, stepsDue };
+  /* Missed steps sync. The 21:00 automation sends nothing when the phone is locked (Health is encrypted then),
+     so a missing yesterday is the signal, not a 2-day gap. One tap runs the Shortcut; it backfills 7 days.
+     ctx = { now, steps: date -> steps, signedIn, lastSyncAt: ISO time of the last sync or null }
+     returns null or { key, text, fix, href } */
+  const SHORTCUT_URL = "shortcuts://run-shortcut?name=" + encodeURIComponent("Send to Lab");
+  function syncNudge(ctx) {
+    const Sc = S(), now = ctx.now, start = Sc.T.start.date, yesterday = Sc.shift(now, -1);
+    if (!ctx.signedIn || yesterday < start || ctx.steps[yesterday] != null) return null;
+    let missing = 0;
+    for (let d = yesterday; d >= start && ctx.steps[d] == null && missing < 7; d = Sc.shift(d, -1)) missing++;
+    const synced = Object.keys(ctx.steps).filter(d => d < now && ctx.steps[d] != null).sort().pop();
+    const text = !synced && !ctx.lastSyncAt ? "Steps have never synced, so every day scores a miss on steps."
+      : missing === 1 ? "Yesterday's steps haven't arrived, so it scores a miss on steps until they do."
+      : `Steps missing for ${missing === 7 ? "7+" : missing} days${synced ? ` (last day in: ${short(synced)})` : ""}. Each scores a miss until they arrive.`;
+    return { key: "sync", text, fix: "Sync now", href: SHORTCUT_URL };
+  }
+
+  root.TodayLogic = { nextAction, warnings, syncNudge, proteinDue, stepsDue, SHORTCUT_URL };
 })(typeof window !== "undefined" ? window : globalThis);

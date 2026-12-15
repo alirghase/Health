@@ -183,7 +183,9 @@ trend and target comes from [`score.js`](score.js), so Progress and Today never 
 - **iPhone Health** (bottom, folded): an Apple Shortcut sends steps from the Health app (see
   [health-setup.html](health-setup.html)). It calls `health_sync` with a per-account sync key; only the key's
   SHA-256 is stored, and the function can only add Health rows to the key's own account. If the last sync is
-  over 36 hours old a red note says so: set an iPhone automation to run the Shortcut daily at 21:00.
+  over 36 hours old a red note says so: set an iPhone automation to run the Shortcut daily at 21:00. A run on a locked
+  phone sends nothing (Health is locked too), so Today shows **Sync now** (runs the Shortcut) whenever yesterday's steps
+  are missing, and health-setup.html suggests a second automation that fires when you open an app.
 
 The check-in, "What moves what", the rings and the distance, flights, speed, energy and water charts are gone
 from the page; their data stays in the database.
@@ -208,6 +210,11 @@ device, or ones this page failed to load, are never dropped; custom foods are ad
 If the load fails, a banner says so with a **Retry** button, and your changes stay on the phone (and on
 screen) until a load works, then go online. Closing the app, losing signal or switching apps doesn't lose
 them: they're laid back on top of the server copy after every reload.
+
+**Offline and slow signal.** `sw.js` (a service worker) keeps a copy of the pages, scripts and supabase-js. Pages
+load from the network first, so a new version shows on the next open; with no signal, or none after 3 seconds, the
+cached copy opens instead. Your data and sign-in always go to Supabase and are never cached by it.
+Tests: `tests/test_offline.py`.
 
 **Signed out**, the page still works, but the log is saved only in that browser's local storage,
 and clearing the browser deletes it.

@@ -20,7 +20,7 @@ The client secret and Strava tokens live in `strava_app` and `strava_links`, whi
 **Typed in.** Date, km and time (mm:ss) → Add. × deletes a run.
 
 **Shortcut (not used).** `health_runs_sync` accepts `start|distance|duration` lines with the sync key, but iPhone
-Shortcuts has no action that reads workouts (checked 13 Dec 2026: there is no "Find Workouts"), so nothing sends them.
+Shortcuts has no action that reads workouts (checked 13 Dec 2026: there is no "Find Workouts"), so nothing sends them. Since 15 Dec 2026 it is closed to the public API (`supabase/2026-12-15-close-runs-rpc.sql`); the file says how to reopen it.
 
 ## Database and function
 

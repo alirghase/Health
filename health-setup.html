@@ -48,7 +48,11 @@ ul.fix li { padding: 14px 0; border-bottom: .5px solid var(--line); font-size: 1
     <li>Optional, to run it every evening: in Shortcuts tap <span class="tap">Automation</span>, <span class="tap">+</span>, <b>Time of Day</b>, <b>21:00</b>, <b>Daily</b>, <b>Run Immediately</b>, then pick <b>Send to Lab</b>.</li>
   </ol>
 
-  <p class="tip"><b>Good to know.</b> If a 21:00 run sends nothing because the phone was locked, that's fine: every run sends the whole last 7 days.</p>
+  <p class="tip"><b>Why a night gets missed.</b> iPhone locks Health data while the phone is locked, so a 21:00 run on a locked phone sends nothing. Every run sends the whole last 7 days, so any later run fills the gap. Two ways to make sure one happens:</p>
+  <ul class="fix">
+    <li><b>Sync now:</b> the Today screen shows a <b>Sync now</b> line when yesterday's steps are missing. One tap runs the Shortcut.</li>
+    <li><b>A second automation, when the phone is unlocked:</b> <span class="tap">Automation</span>, <span class="tap">+</span>, <b>App</b>, pick an app you open every morning (WhatsApp, Mail), <b>Is Opened</b>, <b>Run Immediately</b>, then <b>Send to Lab</b>. Running it more than once a day is harmless: day totals only ever go up.</li>
+  </ul>
 
   <h2>If something's off</h2>
   <ul class="fix">
@@ -57,5 +61,6 @@ ul.fix li { padding: 14px 0; border-bottom: .5px solid var(--line); font-size: 1
   </ul>
   <p class="foot"><a href="lab.html">Back to the Lab</a></p>
 </div>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
 </html>

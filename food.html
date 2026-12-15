@@ -593,6 +593,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     date: todayStr(),
     meal: defaultMeal(),
     query: "",
+    lookup: null,   // Open Food Facts results for a search: { q, status: "loading" | "done" | "error", items }
     browse: false,       // the full food list, instead of just your usual foods
   };
 
@@ -1152,6 +1153,8 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
   }
   function setProfile(patch) { state.profile = { ...state.profile, ...patch }; queueProfile(patch); render(); }
   // Custom foods are saved as added/removed (by id), so another phone's custom foods are never wiped.
+  const sameName = s => String(s).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+  const findCustom = name => state.custom.find(c => sameName(c.name) === sameName(name));
   function setCustom(list) {
     const before = new Set(state.custom.map(keyOf)), after = new Set(list.map(keyOf));
     state.custom = list;
@@ -1403,7 +1406,57 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
           $("customForm").scrollIntoView({ block: "center" });
         } }, `Add “${name}” as your own food`));
     }
+    if (q.length >= 3) renderLookup(groups);
     if (!q) groups.append(el("button", { class: "browse", type: "button", onclick: () => { state.browse = false; renderGroups(); $("picker").scrollIntoView({ block: "start" }); } }, "Show fewer"));
+  }
+
+  // ---- look a branded food up online (Open Food Facts), so a new food doesn't mean typing the label ----
+  // Only the search text is sent. One request per tap (their limit is 10 searches a minute), UK products only.
+  const OFF_URL = "https://world.openfoodfacts.org/cgi/search.pl";
+  function offItem(p) {
+    const n = p.nutriments || {}, protein = Number(n.proteins_100g);
+    let kcal = Number(n["energy-kcal_100g"]);
+    if (!(kcal >= 0) && Number(n.energy_100g) >= 0) kcal = Number(n.energy_100g) / 4.184;   // kJ only
+    const product = String(p.product_name || "").trim(), brand = String(p.brands || "").split(",")[0].trim();
+    if (!product || !(protein >= 0) || !(kcal >= 0)) return null;
+    const name = brand && !product.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${product}` : product;
+    return { name, protein: round1(protein), kcal: Math.round(kcal), quantity: String(p.quantity || "").trim() };
+  }
+  async function lookUp(query) {
+    state.lookup = { q: query, status: "loading", items: [] }; renderGroups();
+    try {
+      const url = `${OFF_URL}?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=10` +
+        "&fields=product_name,brands,quantity,nutriments&tagtype_0=countries&tag_contains_0=contains&tag_0=united-kingdom";
+      const res = await fetch(url);
+      const data = await res.json();   // a busy server answers with an HTML page, which lands in catch
+      const items = (data.products || []).map(offItem).filter(Boolean).slice(0, 6);
+      if (state.lookup?.q === query) state.lookup = { q: query, status: "done", items };
+    } catch {
+      if (state.lookup?.q === query) state.lookup = { q: query, status: "error", items: [] };
+    }
+    renderGroups();
+  }
+  // Tapping a result saves it to My foods (by weight) and asks for the grams, like any food logged by weight.
+  function useLookedUp(it) {
+    const item = { name: it.name, serving: it.quantity ? `pack ${it.quantity}` : "", protein: it.protein, kcal: it.kcal };
+    if (!findCustom(it.name)) setCustom([...state.custom, { id: uid(), ...item, per100: true }]);
+    state.query = ""; state.lookup = null; $("search").value = ""; renderGroups();
+    openWeigh(item);
+  }
+  function renderLookup(groups) {
+    const query = state.query.trim(), L = state.lookup?.q === query ? state.lookup : null;
+    const box = el("div", { class: "group lookup" }, el("span", { class: "label" }, "Look it up"));
+    if (!L) box.append(el("button", { class: "browse", type: "button", id: "lookUp", onclick: () => lookUp(query) }, `Find “${query}” online (label values)`));
+    else if (L.status === "loading") box.append(el("p", { class: "hint" }, "Looking it up…"));
+    else if (L.status === "error") box.append(el("p", { class: "hint" }, "Couldn't look it up (no signal, or the database is busy). Try again in a minute, or type the label below."),
+      el("button", { class: "browse", type: "button", id: "lookUp", onclick: () => lookUp(query) }, "Try again"));
+    else if (!L.items.length) box.append(el("p", { class: "hint" }, `Nothing online for “${query}”. Try fewer words, or type the label below.`));
+    else box.append(el("div", { class: "tiles" }, ...L.items.map(it => el("button", { class: "tile", type: "button", onclick: () => useLookedUp(it) },
+        el("b", {}, it.name),
+        el("span", { class: "p" }, `${fmt(it.protein)} g per 100 g`, el("span", { class: "k" }, ` · ${kc(it.kcal)} kcal`)),
+        it.quantity ? el("small", {}, it.quantity) : null))),
+      el("p", { class: "hint" }, "From Open Food Facts, which anyone can edit: check it against the pack."));
+    groups.append(box);
   }
 
   function renderHistory() {
@@ -1732,7 +1785,7 @@ details[open].panel > summary .chev { transform: rotate(90deg); }
     const kcal = $("cKcal").value === "" ? null : Number($("cKcal").value);
     if (!name || !(protein >= 0) || (kcal != null && !(kcal >= 0))) return;
     const per100 = $("cPer100").checked;
-    if ($("cSave").checked && !state.custom.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+    if ($("cSave").checked && !findCustom(name)) {
       setCustom([...state.custom, { id: uid(), name, serving: "", protein, ...(kcal != null && { kcal }), ...(per100 && { per100: true }) }]);
     }
     // Per 100 g: ask for the grams next, like the built-in foods logged by weight.

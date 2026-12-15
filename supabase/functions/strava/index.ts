@@ -147,9 +147,12 @@ async function handle(req: Request) {
   switch (body.action) {
     case "status": return status(uid);
     case "setup": {
-      const id = String(body.client_id ?? "").trim(), secret = String(body.client_secret ?? "").trim().toLowerCase();
-      if (!/^\d{1,12}$/.test(id)) throw new Fail("Client ID is the number on your Strava API page.");
-      if (!/^[0-9a-f]{20,80}$/.test(secret)) throw new Fail("Client Secret is the long letters-and-numbers code (tap Show on your Strava API page).");
+      let id = String(body.client_id ?? "").replace(/\s+/g, ""), secret = String(body.client_secret ?? "").replace(/\s+/g, "").toLowerCase();
+      if (/^[0-9a-f]{40}$/i.test(id) && /^\d{1,12}$/.test(secret)) [id, secret] = [secret, id.toLowerCase()];   // boxes swapped
+      // Shape only, never the values, so a rejected paste can be diagnosed from the logs.
+      const shape = { idLen: id.length, idDigits: /^\d+$/.test(id), secretLen: secret.length, secretHex: /^[0-9a-f]+$/.test(secret) };
+      if (!/^\d{1,12}$/.test(id)) { console.log("setup rejected", shape); throw new Fail(`Client ID should be just a number (like 123456); that box has ${id.length} characters.`); }
+      if (!/^[0-9a-f]{20,80}$/.test(secret)) { console.log("setup rejected", shape); throw new Fail(`Client Secret should be 40 letters and numbers; that box has ${secret.length}. Tap "show" next to it on strava.com/settings/api and copy all of it.`); }
       must(await admin.from("strava_app").upsert({ owner: uid, client_id: id, client_secret: secret, set_at: new Date().toISOString() }, { onConflict: "owner" }));
       return status(uid);
     }

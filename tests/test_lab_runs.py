@@ -40,12 +40,14 @@ window.supabase = { createClient: () => {
 } };
 """ % runs
 
+setup_bodies = []
 def strava_stub(state, calls):
     """Fake "strava" Edge Function. state: dict that the actions change."""
     def handle(route):
         req = route.request
         if req.method == "OPTIONS": return route.fulfill(status=200, body="ok")
         body = json.loads(req.post_data or "{}"); a = body.get("action"); calls.append(a)
+        if a == "setup": setup_bodies.append(body)
         assert req.headers.get("authorization", "") == "Bearer tok", "no session token sent"
         if a == "setup":
             if not body.get("client_id", "").isdigit(): return route.fulfill(status=400, json={"error": "Client ID is the number on your Strava API page."})
@@ -98,12 +100,19 @@ def run():
         assert "ruyopifsnvlkmzqbxnsi.supabase.co" in page.locator("#strava").inner_text()
         page.fill("#strava input[name=id]", "abc"); page.fill("#strava input[name=secret]", "f" * 40)
         page.click("#strava form button")
-        page.locator("#strava", has_text="Client ID is the number").wait_for(timeout=3000)
-        page.fill("#strava input[name=id]", "123456"); page.fill("#strava input[name=secret]", "f" * 40)
+        page.locator("#strava .ferr", has_text="Client ID should be just a number").wait_for(timeout=3000)
+        assert page.input_value("#strava input[name=secret]") == "f" * 40, "typed secret was wiped"
+        assert calls.count("setup") == 0, "bad input shouldn't reach the server"
+        page.fill("#strava input[name=id]", "123456"); page.fill("#strava input[name=secret]", "••••••••")
+        page.click("#strava form button")
+        page.locator("#strava .ferr", has_text="hidden").wait_for(timeout=3000)
+        # Swapped boxes are fixed, not refused.
+        page.fill("#strava input[name=id]", "ab" * 20); page.fill("#strava input[name=secret]", " 123456 ")
         with page.expect_navigation(url="https://www.strava.com/**", timeout=5000):
             page.click("#strava form button")
         assert calls[-2:] == ["setup", "start"], calls
-        assert not [e for e in errs if "400" not in e], errs   # the 400 above is expected
+        assert setup_bodies[-1] == {"action": "setup", "client_id": "123456", "client_secret": "ab" * 20}, setup_bodies
+        assert not errs, errs
         browser.close()
 
         # Back from Strava, connected: the status line, new runs reloaded, and the address bar tidied.

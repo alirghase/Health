@@ -1,7 +1,7 @@
 # Health
 
-Log protein and calories by meal through the day, against a protein target set from your target
-weight and a 2,000 kcal daily cap.
+A web app for logging meals, workouts and body measurements, with daily check-ins and progress charts.
+Built with HTML, CSS and JavaScript, with Supabase for signed-in storage and a service worker for offline access.
 
 Live at **https://alirghase.github.io/Health/**. The home page (`index.html`) is **Today**; the Food tab described
 below lives at [`food.html`](food.html) (it was `index.html` until the tabs were restructured). The tabs at

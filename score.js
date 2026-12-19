@@ -75,10 +75,13 @@
      now: the date string for "today" (pending items only exist today). */
   function scoreDay(d, now = today(), presets) {
     const isToday = d.date === now, f = food(d.entries, presets);
-    const cap = T.maintenanceDays.includes(d.date) ? T.kcalMaintenance : T.kcalMax;
+    const away = travelWeek(d.date);
+    const cap = !away && T.maintenanceDays.includes(d.date) ? T.kcalMaintenance : T.kcalMax;
     const item = (key, label, hit, pendingOk, detail) => ({ key, label, detail, state: hit ? "hit" : (isToday && pendingOk) ? "pending" : "miss" });
     const items = [
-      item("weigh", "Weigh-in", d.weight != null, true, d.weight != null ? `${d.weight.toFixed(1)} kg` : "not logged"),
+      away && d.weight == null
+        ? { key: "weigh", label: "Weigh-in", state: "hit", detail: "paused · travel", free: true }
+        : item("weigh", "Weigh-in", d.weight != null, true, d.weight != null ? `${d.weight.toFixed(1)} kg` : "not logged"),
       item("kcal", "Calories", f.logged && f.kcal >= T.kcalMin && f.kcal <= cap, f.kcal <= cap,
         !f.logged ? "no food logged" : `${Math.round(f.kcal).toLocaleString("en-GB")} / ${cap.toLocaleString("en-GB")}`),
       item("protein", "Protein", f.protein >= T.proteinPass, true, `${Math.round(f.protein)} / ${T.protein} g`),
@@ -169,9 +172,15 @@
     return rows;
   }
   // Your weight plan, from your private profile (see plan.js). null clears it.
+  function travelWeek(date) {
+    if (!T.travelStart) return 0;
+    const day = daysBetween(T.travelStart, date);
+    return day >= 0 && day < 28 ? Math.floor(day / 7) + 1 : 0;
+  }
   function setPlan(p) {
     const num = v => (v != null && v !== "" && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
     p = p || {};
+    T.travelStart = /^\d{4}-\d{2}-\d{2}$/.test(p.travelStart) && parse(p.travelStart).getDay() === 1 ? p.travelStart : null;
     T.start.kg = num(p.startKg); T.milestoneKg = num(p.milestoneKg); T.finalKg = num(p.finalKg); T.floorKg = num(p.floorKg);
     // Body-measurement targets at the three checkpoints, e.g. { waist: [91, 87, 81], ... }. Private, like the weights.
     T.body = {};
@@ -476,5 +485,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { BODY, navyBodyFat, bodyBenchmarks, run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit, coach, strengthTrend };
+  root.Score = { travelWeek, BODY, navyBodyFat, bodyBenchmarks, run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit, coach, strengthTrend };
 })(typeof window !== "undefined" ? window : globalThis);

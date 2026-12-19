@@ -166,12 +166,14 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 <script src="score.js"></script>
+<script src="plan.js"></script>
 </head>
 <body>
 <div class="app train">
   <nav class="appnav" aria-label="App"><a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.6 2.6 5-5.3"/></svg>Today</a><a href="food.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v5M13 3v5M17 3c-1.7 1-2.5 3-2.5 6s1 4 2.5 4v8"/></svg>Food</a><a href="train.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></svg>Train</a><a href="lab.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16l4-5 3.2 2.8L19 7"/></svg>Progress</a></nav>
   <div class="top"><h1 class="title">Train</h1><span class="date" id="date"></span></div>
 
+  <div id="travel"></div>
   <div id="today"></div>
   <div class="group" id="moves"></div>
   <div class="savebar" id="savebar">
@@ -315,7 +317,25 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   // pump day with an easy run on Wednesday, parkrun plus a short circuit on Saturday, and a light Sunday.
   // Chest gets about 16 hard sets a week over 3 days. In the gym, the first ladder version is dumbbells or machines;
   // pick the barbell version when the gym has one (it carries its own lower rep range).
+  Object.assign(EX, {
+    "kneeling-press": { name: "Knee push-ups", cue: "Keep shoulders, hips and knees in line. Lower your chest slowly and press up." },
+    "floor-row": { name: "Elbow floor rows", cue: "Lie on your back, knees bent, elbows near your sides. Press elbows down to lift your upper back slightly. Pause and lower. Keep pressure off your neck." },
+    "prone-pull": { name: "Prone pulldowns", cue: "Lie face down, reaching forwards. Draw elbows towards your ribs, squeeze for two seconds and reach again. Keep your neck relaxed." },
+    "travel-squat": { name: "Bodyweight squats", cue: "Keep heels down. Sit between your hips to a comfortable depth, then stand." },
+    "floor-calf": { name: "Calf raises", cue: "Stand on level ground. Rise on both toes, pause and lower slowly." },
+    "floor-bridge": { name: "Glute bridges", cue: "Lie on your back with knees bent. Drive through both feet and squeeze your glutes without arching." },
+    "dead-bug": { name: "Dead bugs", each: "side", cue: "On your back, knees above hips. Extend opposite arm and leg slowly. Keep your lower back still." },
+    "travel-split": { name: "Split squats", each: "leg", cue: "Take a staggered stance. Bend both knees, keeping the front heel down. Shorten the range if needed." }
+  });
+  const bw = (id, lo, hi, rest = 75, alt = []) => ({ key: "travel-" + id, ladder: [...alt, id], start: alt.length, sets: 2, lo, hi, rest });
+  const tripDay = (id, name, warm, ...moves) => ({ id: "travel-" + id, name, warm, moves, mins: 25 });
   const WEEK = {
+    travel: {
+      1: tripDay("mon", "Upper A", WARM.upper, bw("push-up", 6, 12, 90, ["kneeling-press"]), bw("floor-row", 8, 12), bw("prone-pull", 8, 12), bw("plank", 20, 40, 45)),
+      2: tripDay("tue", "Lower A", WARM.legs, bw("travel-squat", 10, 15), bw("lunge", 6, 10), bw("floor-bridge", 10, 15), bw("dead-bug", 6, 10, 45)),
+      4: tripDay("thu", "Upper B", WARM.upper, bw("push-up", 6, 12, 90, ["kneeling-press"]), bw("prone-pull", 8, 12), bw("pike-push-up", 4, 8, 90, ["close-push-up"]), bw("floor-row", 8, 12)),
+      5: tripDay("fri", "Lower B", WARM.legs, bw("travel-split", 6, 10), bw("single-leg-rdl", 6, 10), bw("single-bridge", 8, 12, 60, ["floor-bridge"]), bw("floor-calf", 12, 20, 45))
+    },
     home: {
       1: { id: "home-mon", name: "Upper A · chest first", mins: 45, warm: WARM.upper, moves: [
         { key: "push-deficit", ladder: ["push-up", "deficit-push-up", "archer-push-up"], start: 1, sets: 4, lo: 8, hi: 15, ...P1 },
@@ -636,7 +656,14 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     if (p === phase) return;
     phase = p; chosen = null; writeKey(PHASE_KEY, p); writeKey(SINCE_KEY, todayStr()); render();
   }
-  const sessionFor = date => WEEK[phase][dow(date)] || null;
+  function sessionFor(date) {
+    const week = Score.travelWeek(date);
+    if (!week) return WEEK[phase][dow(date)] || null;
+    const s = WEEK.travel[dow(date)];
+    if (!s) return null;
+    const sets = week === 3 ? 3 : 2;
+    return { ...s, mins: sets === 3 ? 30 : 22, moves: s.moves.map(m => ({ ...m, sets })) };
+  }
   const weekRows = date => { const mon = mondayOf(date), sun = shift(mon, 6); return rows.filter(r => r.date >= mon && r.date <= sun); };
   // A fixed day is done when its session was logged on any day this week, or (old plan) anything was logged that day.
   function doneFor(s, date) {
@@ -646,7 +673,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   // Strength days earlier this week with nothing logged, since you switched to this phase.
   function missed(date) {
     const since = readKey(SINCE_KEY) || "0000", mon = mondayOf(date);
-    return STRENGTH_DAYS.map(d => ({ d, on: shift(mon, d - 1), s: WEEK[phase][d] })).filter(x => x.on < date && x.on >= since && !doneFor(x.s, date));
+    return STRENGTH_DAYS.map(d => ({ d, on: shift(mon, d - 1), s: sessionFor(shift(mon, d - 1)) })).filter(x => x.on < date && x.on >= since && !doneFor(x.s, date));
   }
   // Gym week number, from the Monday of the first Gym-phase session.
   function gymWeek(date) {
@@ -901,6 +928,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
   const hasDraft = () => Object.keys(draft).some(k => draft[k] !== "" && draft[k] != null);
   // Sets this session: deload weeks 2, gym week 1 one fewer.
   function context() {
+    if (Score.travelWeek(sessDate)) return { check: -1 };
     const wk = phase === "gym" ? gymWeek(sessDate) : null;
     return { wk, deload: phase === "gym" && DELOADS.includes(wk), first: phase === "gym" && wk === 1, check: checkIn(sessDate) };
   }
@@ -912,11 +940,32 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     $("date").textContent = sessDate === t ? longDate(t) : `For ${longDate(sessDate)}`;
     const s = viewing();
     if (s) renderSession(s); else renderRest();
-    renderGoal(); renderHist(); renderSettings();
+    const week = Score.travelWeek(sessDate), start = Score.T.travelStart;
+    const preview = start && sessDate < start && Score.daysBetween(sessDate, start) <= 7;
+    const box = $("travel");
+    box.replaceChildren();
+    if (week || preview) {
+      const tips = ["Two sets. Start near the low end with two good reps left.",
+        "Two sets. Add one rep or five seconds if comfortable.",
+        "Three sets. Keep the reps steady and rest between sets.",
+        "Two easy sets. Return to the low end and leave three reps in reserve."];
+      const menu = el("details", { class: "warm", open: !!preview },
+        el("summary", {}, "Four-week schedule"),
+        ...Object.values(WEEK.travel).map(day => el("p", { class: "note" }, el("b", {}, DAY[day.dow] + " · " + day.name + " — "),
+          day.moves.map(m => { const c = cfgOf(m, m.ladder[m.start]); return c.name + " " + rangeStr(c) + unitWord(c) + eachWord(c); }).join(", "))),
+        el("p", { class: "note" }, "Wed, Sat and Sun · Rest or take an easy walk."),
+        el("ol", {}, ...tips.map(tip => el("li", {}, tip))));
+      box.append(el("p", { class: "sess" }, "Bodyweight · " + (week ? "Week " + week + " of 4" : "Coming up")),
+        el("p", { class: "note acc" }, longDate(start) + " – " + longDate(shift(start, 27)) + " · No equipment · Weigh-ins paused during the programme"),
+        el("p", { class: "note" }, week ? tips[week - 1] : "Four sessions a week, 22–30 minutes each."), menu);
+    }
+    $("goal").hidden = $("goal").previousElementSibling.hidden = $("settings").hidden = !!week;
+    if (!week) renderGoal();
+    renderHist(); renderSettings();
   }
 
   function missedLine() {
-    if (chosen) return null;
+    if (chosen || Score.travelWeek(sessDate)) return null;
     const m = missed(sessDate);
     if (!m.length) return null;
     const name = x => `${dayShort(x.d)} ${x.s.name}`, target = m.at(-1);
@@ -960,6 +1009,9 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
     const row = rows.find(r => r.date === sessDate && r.session === s.id), ctx = context();
     const slots = s.moves.map(slot => { const id = versionFor(slot, row), c = cfgOf(slot, id); return { slot, id, c, hist: histOf(id, row) }; });
     for (const x of slots) { x.n = setsFor(x.c, ctx); x.a = advise(x.c, x.hist, { nSets: x.n, deload: ctx.deload }); }
+    if (Score.travelWeek(sessDate) === 4) {
+      for (const x of slots) x.a = { aim: Array(x.n).fill(x.c.lo), text: "Easy week. Leave three reps in reserve." };
+    }
     // The headline: the day, the session, how big it is. On gym days, the main lift and what to beat.
     const headBits = s.run ? [`~${s.mins} min`] : [`${slots.length} ${slots.length === 1 ? "move" : "moves"}`, `~${s.mins} min`]; if (row) headBits.push("saved ✓");
     const title = chosen ? `${DAY[s.dow]}'s ${s.name}, today` : `${DAY[dow(sessDate)]} · ${s.name}`;
@@ -1248,6 +1300,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
 
   async function start(u) {
     user = u; renderFoot();
+    await HealthPlan.load(sb, user);
     const msg = $("msg");
     if (user) {
       try { const n = await migrateLocal(); if (n) { msg.className = "msg"; msg.textContent = `Moved ${n} workout${n === 1 ? "" : "s"} from this phone online.`; } }

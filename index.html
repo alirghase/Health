@@ -139,6 +139,7 @@ section.block { margin-top: 36px; }
     <p class="msg err stale" id="stale" hidden></p>
   </header>
 
+  <a id="trip" class="next" href="train.html" hidden></a>
   <ul class="warns sync" id="sync" aria-label="Sync"></ul>
   <ul class="checks" id="checks" aria-label="Today's five checks"></ul>
   <div id="next"></div>
@@ -298,6 +299,12 @@ section.block { margin-top: 36px; }
   function render() {
     const now = Sc.today(), d = new Date(), hour = d.getHours() + d.getMinutes() / 60;
     $("date").textContent = Sc.parse(now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const week = Sc.travelWeek(now), start = T.travelStart;
+    const show = week || (start && now < start && Sc.daysBetween(now, start) <= 7);
+    $("trip").style.display = show ? "block" : "none";
+    $("trip").hidden = !show;
+    $("trip").textContent = week ? "Bodyweight · Week " + week + " of 4 · View training →"
+      : show ? "Preview your four-week bodyweight plan →" : "";
     renderCheckpoint(now);
     const stale = $("stale");
     stale.hidden = !(state.ready && state.error);
@@ -343,7 +350,7 @@ section.block { margin-top: 36px; }
   }
 
   function fixFor(it, r) {
-    if (it.key === "weigh") return "#weigh";
+    if (it.key === "weigh") return it.free ? null : "#weigh";
     if (it.key === "kcal" || it.key === "protein") return "food.html#add";
     if (it.key === "steps") return it.state === "hit" || data.steps[r.date] != null ? null : "health-setup.html";
     if (it.key === "train") return it.free ? null : "train.html";
@@ -418,6 +425,8 @@ section.block { margin-top: 36px; }
   }
 
   function renderWeight(now, st) {
+    $("weigh").hidden = !!Sc.travelWeek(now);
+    if ($("weigh").hidden) return;
     const unit = v => [v, el("small", {}, "kg")];
     const kgOr = v => v != null ? `${fmt(v)} kg` : "–";
     $("togoLabel").textContent = T.milestoneKg != null ? `To ${+fmt(T.milestoneKg)} kg` : "To goal";

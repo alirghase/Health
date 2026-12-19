@@ -135,6 +135,7 @@
     // 6. Steps not syncing is syncNudge's job: it shows above the warnings, so two other warnings can't hide it.
 
     // 7. Pace, only once the trend is trustworthy (10+ weigh-ins over 14+ days).
+    if (Sc.travelWeek(now)) return out.slice(0, 2);
     const st = Sc.status(ctx.weighins || [], now);
     if (st.ready && st.state === "behind")
       out.push({ key: "pace", href: "food.html",

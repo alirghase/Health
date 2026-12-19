@@ -956,7 +956,7 @@ details.warm ol { margin: 4px 0 0; padding-left: 20px; }
         el("p", { class: "note" }, "Wed, Sat and Sun · Rest or take an easy walk."),
         el("ol", {}, ...tips.map(tip => el("li", {}, tip))));
       box.append(el("p", { class: "sess" }, "Bodyweight · " + (week ? "Week " + week + " of 4" : "Coming up")),
-        el("p", { class: "note acc" }, longDate(start) + " – " + longDate(shift(start, 27)) + " · No equipment · Weigh-ins paused during the programme"),
+        el("p", { class: "note acc" }, longDate(start) + " – " + longDate(shift(start, 27)) + " · No equipment · " + (sessDate < Score.T.weighResume ? "Weigh-ins resume " + longDate(Score.T.weighResume) : "Daily weigh-ins active")),
         el("p", { class: "note" }, week ? tips[week - 1] : "Four sessions a week, 22–30 minutes each."), menu);
     }
     $("goal").hidden = $("goal").previousElementSibling.hidden = $("settings").hidden = !!week;

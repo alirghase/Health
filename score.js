@@ -79,7 +79,7 @@
     const cap = !away && T.maintenanceDays.includes(d.date) ? T.kcalMaintenance : T.kcalMax;
     const item = (key, label, hit, pendingOk, detail) => ({ key, label, detail, state: hit ? "hit" : (isToday && pendingOk) ? "pending" : "miss" });
     const items = [
-      away && d.weight == null
+      weighPaused(d.date) && d.weight == null
         ? { key: "weigh", label: "Weigh-in", state: "hit", detail: "paused · travel", free: true }
         : item("weigh", "Weigh-in", d.weight != null, true, d.weight != null ? `${d.weight.toFixed(1)} kg` : "not logged"),
       item("kcal", "Calories", f.logged && f.kcal >= T.kcalMin && f.kcal <= cap, f.kcal <= cap,
@@ -177,10 +177,16 @@
     const day = daysBetween(T.travelStart, date);
     return day >= 0 && day < 28 ? Math.floor(day / 7) + 1 : 0;
   }
+  function weighPaused(date) {
+    return !!travelWeek(date) && date < T.weighResume;
+  }
   function setPlan(p) {
     const num = v => (v != null && v !== "" && Number.isFinite(Number(v)) && Number(v) > 0) ? Number(v) : null;
     p = p || {};
     T.travelStart = /^\d{4}-\d{2}-\d{2}$/.test(p.travelStart) && parse(p.travelStart).getDay() === 1 ? p.travelStart : null;
+    T.weighResume = T.travelStart && /^\d{4}-\d{2}-\d{2}$/.test(p.weighResume)
+      && p.weighResume >= T.travelStart && p.weighResume <= shift(T.travelStart, 28)
+      ? p.weighResume : T.travelStart && shift(T.travelStart, 28);
     T.start.kg = num(p.startKg); T.milestoneKg = num(p.milestoneKg); T.finalKg = num(p.finalKg); T.floorKg = num(p.floorKg);
     // Body-measurement targets at the three checkpoints, e.g. { waist: [91, 87, 81], ... }. Private, like the weights.
     T.body = {};
@@ -485,5 +491,5 @@
   // 1499 s is how "under 25:00" is stored.
   const fmtGoal = (g, v) => g.kind === "time" ? (v === 1499 ? "under 25:00" : `${Math.floor(v / 60)}:${pad(Math.round(v % 60))}`) : g.kind === "lift" ? `${v}×5` : String(v);
 
-  root.Score = { travelWeek, BODY, navyBodyFat, bodyBenchmarks, run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit, coach, strengthTrend };
+  root.Score = { travelWeek, weighPaused, BODY, navyBodyFat, bodyBenchmarks, run5k, runRows, mmss, pace, normRows, goalSeries, adaptGoals, fmtGoal, T, ymd, parse, shift, daysBetween, today, mondayOf, isTrainingDay, food, entryKcal, entryProtein, scoreDay, streak, trend, slope, planKg, projection, weeklyTargets, setPlan, status, maintenance, deficit, coach, strengthTrend };
 })(typeof window !== "undefined" ? window : globalThis);

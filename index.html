@@ -425,7 +425,7 @@ section.block { margin-top: 36px; }
   }
 
   function renderWeight(now, st) {
-    $("weigh").hidden = !!Sc.travelWeek(now);
+    $("weigh").hidden = Sc.weighPaused(now);
     if ($("weigh").hidden) return;
     const unit = v => [v, el("small", {}, "kg")];
     const kgOr = v => v != null ? `${fmt(v)} kg` : "–";

@@ -114,3 +114,15 @@ t("no plan: weight numbers are null, nothing breaks", () => {
   assert.equal(S.T.milestoneKg, 88); assert.ok(S.planKg(NOW) < 100);
 });
 console.log(`\n${n} passed`);
+
+t("Morning weigh-ins can resume mid-programme without ending bodyweight training", () => {
+  S.setPlan({ travelStart: "2026-12-21", weighResume: "2027-01-01" });
+  for (const date of ["2026-12-31", "2027-01-01"]) {
+    const day = S.scoreDay({ date, entries: [], weight: null }, date);
+    assert.equal(S.travelWeek(date), 2);
+    assert.equal(day.cap, 2000);
+    assert.equal(day.points, date === "2026-12-31" ? 1 : 0);
+    assert.equal(L.nextAction({ hour: 7, day }).key === "weigh", date === "2027-01-01");
+  }
+  S.setPlan(null);
+});
